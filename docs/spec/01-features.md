@@ -23,10 +23,10 @@
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
 | AUTH-01 | Đăng ký email + mật khẩu (≥ 8 ký tự, có chữ và số) + tên hiển thị (1–50 ký tự). Tạo `users/{uid}` với `role = user`, `status = active`, `stats` = 0, `settings` mặc định (03 §users) | P0 |
-| AUTH-02 | Đăng nhập email/mật khẩu và **Google Sign-In**. Google lần đầu → tự tạo `users/{uid}` như AUTH-01 (tên, ảnh từ Google) | P0 |
+| AUTH-02 | Đăng nhập email/mật khẩu và **Google Sign-In**. Google lần đầu → tự tạo `users/{uid}` như AUTH-01 (tên, ảnh từ Google). Sai thông tin → một thông báo chung "Email hoặc mật khẩu không đúng." (không nói sai email hay sai mật khẩu). Nút Google trong app thật dùng logo và kiểu nút theo hướng dẫn thương hiệu Google Sign-In (mockup chỉ vẽ chữ) | P0 |
 | AUTH-03 | Quên mật khẩu: nhập email → `sendPasswordResetEmail`; luôn báo "Nếu email tồn tại, liên kết đặt lại đã được gửi" (không tiết lộ email có tồn tại hay không) | P0 |
 | AUTH-04 | Điều hướng theo vai trò: `user` → U01; `admin` → A01. Admin có nút "Về chế độ đọc" (A01) và "Chế độ quản trị" (U27) | P0 |
-| AUTH-05 | Tài khoản bị khoá: khi đăng nhập **hoặc** khi đang dùng mà `status` đổi thành `locked` (lắng nghe `users/{uid}`) → hiện C06 (kèm `statusReason`) và đăng xuất | P0 |
+| AUTH-05 | Tài khoản bị khoá: khi đăng nhập **hoặc** khi đang dùng mà `status` đổi thành `locked` (lắng nghe `users/{uid}`) → hiện C06 (kèm `statusReason`, vẫn giữ phiên đăng nhập để đọc được lý do; Rules chặn mọi thao tác ghi vì `isActive()` sai). Nút "Đăng xuất" trên C06 (hoặc nút Back) → đăng xuất → C03. Khi hiện C06: dừng trình phát và đồng hồ phiên trên máy, **không** ghi Firestore (Rules đã chặn); phiên `active` còn lại được xử lý như app bị kill ở lần mở sau khi được mở khoá | P0 |
 | AUTH-06 | Hồ sơ (U27): đổi tên hiển thị, ảnh từ Google (không upload), xem email, số liệu tóm tắt, lối vào Bookmark/Thiết bị/Đơn/Lịch sử phiên/Cài đặt, Đăng xuất | P1 |
 | AUTH-07 | Onboarding 3 trang lần đầu mở app (C02) — có nhắc "mở khoá màn hình khi chạm bookmark" | P2 |
 | AUTH-08 | Cài đặt (U28): Switch tự tạm dừng phiên đọc (`users.settings.autoPause`); dòng "Tạm dừng sau" là **lối tắt** hiện `awayTimeoutSec` của góc đọc mặc định ("2 phút · Góc đọc phòng ngủ"), chạm → U26 (giá trị chỉ lưu ở `devices.settings`); chưa liên kết góc đọc → Switch disabled kèm dòng "Liên kết góc đọc để dùng", ẩn dòng "Tạm dừng sau". Mục tiêu đọc mỗi ngày (5–240 phút), nhắc check-in, giao diện sáng/tối/hệ thống, phiên bản app (chạm 7 lần → màn debug, chỉ bản dev) | P1 |

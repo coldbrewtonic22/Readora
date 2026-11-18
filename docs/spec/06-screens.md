@@ -42,7 +42,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | C03 | Đăng nhập | Quân | Email, mật khẩu (hiện/ẩn), Đăng nhập, Đăng nhập với Google, Quên mật khẩu, Tạo tài khoản |
 | C04 | Đăng ký | Quân | Tên hiển thị, email, mật khẩu, nhập lại mật khẩu; lỗi ngay dưới ô |
 | C05 | Quên mật khẩu | Quân | Email → Gửi liên kết; trạng thái đã gửi |
-| C06 | Tài khoản bị khoá | Quân | Biểu tượng `lock`, lý do khoá, "Liên hệ admin@readora.app", Đăng xuất |
+| C06 | Tài khoản bị khoá | Quân | Biểu tượng `lock`, email, lý do khoá ("Spam đơn bookmark" — Gia Bảo), "Nếu bạn nghĩ đây là nhầm lẫn, liên hệ admin@readora.app.", Đăng xuất (Primary), Sao chép email admin (Text) |
 
 ## 3. Màn hình người dùng
 
