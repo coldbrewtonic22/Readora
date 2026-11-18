@@ -1,0 +1,165 @@
+# 10 — Dữ liệu mẫu (mockup + seed demo)
+
+> **Một bộ dữ liệu duy nhất** cho cả mockup Figma (Claude Chat) và công cụ seed dữ liệu demo trong app (Nhi, STAT). Mọi màn hình, mọi biểu đồ phải khớp các con số ở đây. Nguồn gốc: danh sách sách yêu thích của Quân ([../Books.md](../Books.md)), đã chuẩn hoá ngày 18/11/2026.
+
+## 1. Quy ước
+
+- **Thời điểm "hiện tại" trong mockup:** tối **thứ Tư 11/11/2026, 20:15**.
+- **Người dùng mẫu:** **Lan Chi** — `lanchi@example.com`, role `user`.
+- **Tên sách:** dùng **tên bản dịch tiếng Việt** khi chắc chắn có bản dịch phổ biến; nếu không chắc → **giữ tên tiếng Anh**.
+- **Số trang:** xấp xỉ, chỉ để demo (không cần khớp ấn bản thật).
+- **Bìa:** luôn là **BookCover tự vẽ** (không dùng ảnh bìa thật). Màu = `cover/((index − 1) % 8 + 1)` theo cột `#` để mockup ổn định (app thật dùng `hash(title) % 8`).
+- **Trích đoạn:** **chỉ** lấy từ tác phẩm **miền công cộng** và **tự dịch** từ nguyên tác (bản dịch tiếng Việt đã xuất bản có bản quyền của dịch giả). Cột "PD" = public domain.
+- Hai cuốn trong danh sách gốc có tên nhạy cảm khi trình bày trước lớp đã được thay: *The Subtle Art of Not Giving a F\*ck* → **Nhà giả kim**; *Why Men Love Bitches* → **Tư duy nhanh và chậm**.
+
+## 2. Thể loại (seed `genres`)
+
+| id | Tên | order |
+|---|---|---|
+| `vn-lit` | Văn học Việt Nam | 1 |
+| `world-lit` | Văn học nước ngoài | 2 |
+| `mystery` | Trinh thám | 3 |
+| `self-help` | Kỹ năng sống | 4 |
+| `psychology` | Tâm lý | 5 |
+| `science` | Khoa học | 6 |
+| `history` | Lịch sử | 7 |
+| `philosophy` | Triết học | 8 |
+| `business` | Kinh tế | 9 |
+| `children` | Thiếu nhi | 10 |
+| `comics` | Truyện tranh | 11 |
+| `tech` | Công nghệ | 12 |
+| `other` | Khác | 13 |
+
+## 3. Thư viện 22 cuốn của Lan Chi
+
+Viết tắt trạng thái: **R** đang đọc · **W** muốn đọc · **F** đã đọc · **A** bỏ dở. Định dạng: 📖 `paper` · 📱 `ebook` · 🎧 `audio` (biểu tượng chỉ dùng trong tài liệu này, **không** dùng emoji trong app).
+
+| # | Tên hiển thị | Tên gốc | Tác giả | Định dạng | Thể loại | TT | Tiến độ | Bắt đầu | Xong | ★ | PD |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Không gia đình | Sans famille | Hector Malot | paper | world-lit, children | F | 520/520 | 02/03/2025 | 28/03/2025 | 5 | ✅ |
+| 2 | Bố già | The Godfather | Mario Puzo | paper | world-lit, mystery | F | 600/600 | 18/01/2026 | 14/02/2026 | 5 | |
+| 3 | Nhà giả kim | O Alquimista | Paulo Coelho | paper | world-lit, philosophy | F | 228/228 | 15/02/2026 | 22/02/2026 | 4 | |
+| 4 | Kafka bên bờ biển | Umibe no Kafuka | Haruki Murakami | ebook | world-lit | F | 620/620 | 05/09/2025 | 30/10/2025 | 4 | |
+| 5 | Atomic Habits | Atomic Habits | James Clear | paper | self-help, psychology | F | 320/320 | 02/01/2026 | 17/01/2026 | 5 | |
+| 6 | Chiến tranh và hòa bình | Война и мир | Lev Tolstoy | **audio** (LibriVox *War and Peace*, tiếng Anh) | world-lit, history | R | 6 giờ 40 phút / ≈ 61 giờ | 25/10/2026 | | | ✅ |
+| 7 | Suối nguồn | The Fountainhead | Ayn Rand | paper | world-lit, philosophy | A | 210/1200 | 10/05/2026 | (bỏ 21/06/2026) | | |
+| 8 | Sapiens: Lược sử loài người | Sapiens | Yuval Noah Harari | paper | history, science | R | 145/560 | 02/11/2026 | | | |
+| 9 | Why We Sleep | Why We Sleep | Matthew Walker | paper | science, psychology | W | 0/368 | | | | |
+| 10 | Đêm trắng | Белые ночи | Fyodor Dostoevsky | paper | world-lit | F | 120/120 | 08/04/2026 | 11/04/2026 | 5 | ✅ |
+| 11 | Chàng ngốc | Идиот | Fyodor Dostoevsky | paper | world-lit, philosophy | F | 760/760 | 01/08/2026 | 19/09/2026 | 4 | ✅ |
+| 12 | Tội ác và hình phạt | Преступление и наказание | Fyodor Dostoevsky | paper | world-lit, psychology | F | 680/680 | 14/04/2026 | 26/05/2026 | 5 | ✅ |
+| 13 | Anh em nhà Karamazov | Братья Карамазовы | Fyodor Dostoevsky | paper | world-lit, philosophy | **R** | **312/980** | 20/10/2026 | | | ✅ |
+| 14 | The Song of Achilles | The Song of Achilles | Madeline Miller | ebook | world-lit | W | 0/416 | | | | |
+| 15 | Tư duy nhanh và chậm | Thinking, Fast and Slow | Daniel Kahneman | paper | psychology, business | F | 610/610 | 25/02/2026 | 30/03/2026 | 4 | |
+| 16 | Algorithms to Live By | Algorithms to Live By | Brian Christian, Tom Griffiths | paper | science, tech | W | 0/368 | | | | |
+| 17 | Hai số phận | Kane and Abel | Jeffrey Archer | paper | world-lit | F | 744/744 | 05/10/2026 | 03/11/2026 | 5 | |
+| 18 | Trăm năm cô đơn | Cien años de soledad | Gabriel García Márquez | paper | world-lit | F | 520/520 | 10/06/2025 | 20/07/2025 | 5 | |
+| 19 | Đồi gió hú | Wuthering Heights | Emily Brontë | **audio** (LibriVox, tiếng Anh) | world-lit | F | ≈ 12 giờ / 12 giờ | 20/09/2026 | 12/10/2026 | 4 | ✅ |
+| 20 | Bạch dạ hành | Byakuyakō | Keigo Higashino | paper | mystery, world-lit | F | 864/864 | 02/08/2026 | 28/08/2026 | 5 | |
+| 21 | 1984 | Nineteen Eighty-Four | George Orwell | paper | world-lit, philosophy | F | 400/400 | 01/07/2026 | 15/07/2026 | 5 | ✅ (VN) |
+| 22 | Rừng Na Uy | Noruwei no Mori | Haruki Murakami | paper | world-lit | F | 556/556 | 15/07/2026 | 31/07/2026 | 4 | |
+
+> *1984*: George Orwell mất 1950 → miền công cộng tại Việt Nam (50 năm sau khi tác giả mất) nhưng **chưa** ở Mỹ → không có trên LibriVox; trích đoạn tự dịch vẫn dùng được cho mockup.
+
+### Tổng hợp (phải khớp ở U01, U02, U18, U27, A01)
+
+| Chỉ số | Giá trị |
+|---|---|
+| Tổng sách | 22 |
+| Đang đọc | 3 (#6 🎧, #8, #13) |
+| Muốn đọc | 3 (#9, #14, #16) |
+| Đã đọc | 15 (12 trong 2026 + 3 trong 2025) |
+| Bỏ dở | 1 (#7) |
+| **Sách đọc xong năm 2026** | **12** |
+| Theo tháng 2026 | T1: 1 (#5) · T2: 2 (#2, #3) · T3: 1 (#15) · T4: 1 (#10) · T5: 1 (#12) · T6: 0 · T7: 2 (#21, #22) · T8: 1 (#20) · T9: 1 (#11) · T10: 1 (#19) · T11: 1 (#17) · T12: 0 |
+| Theo quý 2026 | Q1: 4 · Q2: 2 · Q3: 4 · Q4: 2 |
+| Tổng giờ năm 2026 | **86 giờ** = 67 giờ đọc + 19 giờ nghe |
+| Tốc độ đọc 30 ngày | **38 trang/giờ** |
+| Sổ tay | **142 mục** (96 trích đoạn, 46 ghi chú) |
+| Streak hiện tại / dài nhất | **12 ngày** / **21 ngày** |
+| Hôm nay | **42 / 60 phút** (mục tiêu 60; toàn bộ từ phiên đọc đang chạy) → LED Ring sáng **11/16** chấm (`floor(42/60×16)`) |
+| Thể loại đã đọc (top 6, 2026) | Văn học nước ngoài 10 · Triết học 3 · Tâm lý 3 · Trinh thám 2 · Kỹ năng sống 1 · Kinh tế 1 |
+| Phân bố sao (15 sách đã đọc) | 5★: 9 · 4★: 6 |
+
+## 4. Trạng thái "đang diễn ra" lúc 20:15 ngày 11/11/2026
+
+| Thứ | Giá trị |
+|---|---|
+| Phiên đọc đang chạy (U10) | **Anh em nhà Karamazov**, bắt đầu 19:33, đồng hồ **42:18**, bắt đầu từ **trang 298**; dòng phụ "Hôm nay 42/60 phút" |
+| Mục tiêu đọc mỗi ngày của Lan Chi | **60 phút** (`settings.dailyGoalMinutes = 60`) |
+| Góc đọc | **Góc đọc phòng ngủ** — `rd-k7m2q9x4wp3h` — online, **Có người**, đèn chế độ đọc, độ sáng 180 |
+| Bookmark | **Bookmark xanh** (`tg7k2m9q4x3p`) → Anh em nhà Karamazov · **Bookmark đỏ** (`tg3n8w5r1c6v`) → Sapiens · 1 bookmark kho chưa có chủ (`tg9b4d2h7j5k`) dùng cho trạng thái U09 "Nhận bookmark này?" |
+| Sách nói đang nghe dở | **Chiến tranh và hòa bình** — Chương 12 "Book One: Chapter XII" · **18:42** / 24:10 · tốc độ 1.25× |
+| Lần đọc trước của Karamazov | Hôm qua (10/11/2026), 45 phút, trang 271 → 298 |
+| Ghi chú gần nhất của Karamazov | "Ivan nói như thể đang tự cãi với chính mình. Đọc lại đoạn này sau." — tr. 287 |
+| Quote ngẫu nhiên ở Trang chủ | "Trên hết, đừng tự dối lòng mình." — *Anh em nhà Karamazov*, tr. 54 |
+
+## 5. Trích đoạn mẫu (tự dịch từ nguyên tác miền công cộng)
+
+| Sách | Trang / mốc | Nội dung (`content`) | Cảm nghĩ (`reflection`) |
+|---|---|---|---|
+| Anh em nhà Karamazov | tr. 54 | Trên hết, đừng tự dối lòng mình. | Câu ngắn nhất mà khó làm nhất. |
+| Anh em nhà Karamazov | tr. 287 | *(note `during`)* Ivan nói như thể đang tự cãi với chính mình. Đọc lại đoạn này sau. | |
+| Đêm trắng | tr. 118 | Trời ơi! Trọn một khoảnh khắc hạnh phúc! Chẳng lẽ thế còn chưa đủ cho cả một đời người sao? | Kết thúc buồn mà dịu dàng. |
+| Chàng ngốc | tr. 402 | Cái đẹp sẽ cứu rỗi thế giới. | |
+| Tội ác và hình phạt | tr. 311 | Đau khổ và giày vò luôn là điều không tránh khỏi với một trí tuệ lớn và một trái tim sâu sắc. | Raskolnikov tự hành hạ mình nhiều hơn mọi hình phạt. |
+| Chiến tranh và hòa bình | 🎧 Chương 12 · 18:42 | *(đánh dấu nhanh, không có nội dung)* | |
+| Chiến tranh và hòa bình | 🎧 Chương 3 · 07:15 | *(note `during`)* Buổi dạ tiệc nhà Anna Pavlovna giới thiệu gần hết nhân vật — nên ghi lại tên. | |
+| Đồi gió hú | 🎧 Chương 9 · 14:32 | Dù linh hồn chúng ta làm bằng gì, linh hồn anh ấy và của tôi là một. | Câu nổi tiếng nhất, nghe bằng giọng đọc lại thấm hơn. |
+| 1984 | tr. 44 | Ai kiểm soát quá khứ thì kiểm soát tương lai; ai kiểm soát hiện tại thì kiểm soát quá khứ. | |
+| Không gia đình | tr. 12 | *(note `final`)* Cuốn sách tuổi thơ. Đọc lại vẫn khóc ở đoạn cụ Vitalis. | |
+| Hai số phận | — | *(note `final`)* Hai cuộc đời song song, kết thúc gọn gàng. 5 sao. | |
+
+**Ví dụ tìm kiếm (U17):** truy vấn `hanh phuc` (không dấu) → kết quả trích đoạn *Đêm trắng*, tô sáng "**hạnh phúc**".
+
+## 6. Phiên đọc gần đây (U12)
+
+| Ngày | Sách | Giờ | Thực đọc | Trang | Kích hoạt |
+|---|---|---|---|---|---|
+| 11/11 | Anh em nhà Karamazov | 19:33 – (đang chạy) | 42:18 | 298 → | NFC |
+| 10/11 | Anh em nhà Karamazov | 20:05 – 20:55 | 45 phút | 271 → 298 | NFC |
+| 10/11 | Chiến tranh và hòa bình | 07:10 – 07:32 | 22 phút | 🎧 Ch.11 → Ch.12 | Trình phát |
+| 10/11 | Sapiens | 12:30 – 12:52 | 20 phút | 131 → 145 | Thủ công |
+| 09/11 | Anh em nhà Karamazov | 21:00 – 21:41 | 38 phút | 248 → 271 | NFC |
+
+## 7. Sách nói LibriVox gợi ý (U29)
+
+Tên tiếng Anh như trên LibriVox; thời lượng xấp xỉ, **cần xác minh ở POC**.
+
+| Tên trên LibriVox | Tác giả | Ngôn ngữ | ≈ Thời lượng | Liên quan sách mẫu |
+|---|---|---|---|---|
+| War and Peace | Leo Tolstoy | English | 61 giờ | #6 |
+| Crime and Punishment | Fyodor Dostoyevsky | English | 22 giờ | #12 |
+| The Brothers Karamazov | Fyodor Dostoyevsky | English | 37 giờ | #13 |
+| The Idiot | Fyodor Dostoyevsky | English | 24 giờ | #11 |
+| White Nights and Other Stories | Fyodor Dostoyevsky | English | 9 giờ | #10 |
+| Wuthering Heights | Emily Brontë | English | 12 giờ | #19 |
+| Nobody's Boy | Hector Malot | English | 13 giờ | #1 |
+
+## 8. Dữ liệu cho phân hệ Admin
+
+| Tên | Email | Role | Trạng thái | Sách | Giờ đọc | Hoạt động cuối |
+|---|---|---|---|---|---|---|
+| Lan Chi | lanchi@example.com | user | active | 22 | 86 | hôm nay |
+| Minh Khang | minhkhang@example.com | user | active | 14 | 41 | hôm qua |
+| Thu Hà | thuha@example.com | user | active | 31 | 120 | hôm nay |
+| Gia Bảo | giabao@example.com | user | **locked** (lý do: "Spam đơn bookmark") | 3 | 2 | 12 ngày trước |
+| Ngọc Anh | ngocanh@example.com | user | active | 9 | 17 | 3 ngày trước |
+| Đức Huy | duchuy@example.com | user | active | 6 | 11 | 1 tuần trước |
+| Quản trị Readora | admin@readora.app | **admin** | active | 0 | 0 | hôm nay |
+
+- Tổng quan (A01): **7** người dùng · **5** hoạt động 7 ngày · **85** sách · **277** giờ đọc · thiết bị **2/3** online · **2** đơn bookmark chờ xử lý.
+- Đơn bookmark: `#RD-0012` Thu Hà, 3 bookmark (Pending) · `#RD-0011` Minh Khang, 2 bookmark (Pending) · `#RD-0009` Lan Chi, 2 bookmark (Shipped) · `#RD-0007` Ngọc Anh, 1 bookmark (Completed).
+- Thiết bị: `rd-k7m2q9x4wp3h` "Góc đọc phòng ngủ" (Lan Chi, online, fw 1.0.0) · `rd-p2x8n4v6b1q7` "Bàn học" (Thu Hà, online, fw 1.0.0) · `rd-m5c3z9t2y8w4` "Thiết bị mới" (chưa liên kết, offline).
+- Danh mục sách: 85 bản ghi, **9 chưa xác minh**.
+
+## 9. Công cụ seed dữ liệu demo (Nhi — STAT)
+
+Màn hình debug (chỉ bản dev, ẩn sau 7 lần chạm vào số phiên bản ở U28) có nút **"Tạo dữ liệu demo"**:
+1. Xoá dữ liệu của tài khoản hiện tại (xác nhận 2 bước).
+2. Tạo 22 sách theo §3, entries theo §5 + entries ngẫu nhiên cho đủ **142** mục.
+3. Sinh phiên đọc/nghe từ 01/01/2026 đến hôm nay sao cho khớp tổng giờ, tốc độ, streak, số sách theo tháng ở §3.
+4. Tạo check-in tương ứng (streak hiện tại 12, dài nhất 21).
+5. Ghi `users/{uid}.stats` khớp các con số trên.
+
+Ngày giờ seed tính **tương đối với ngày chạy** (ví dụ "streak 12 ngày kết thúc hôm nay") để demo ngày 14/12 vẫn đúng.

@@ -1,0 +1,26 @@
+# Secrets
+app/env/*.json
+!app/env/*.example.json
+firmware/include/secrets.h
+
+# Flutter / Dart
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/android/.gradle/
+app/android/local.properties
+app/android/app/release/
+*.iml
+
+# PlatformIO
+firmware/.pio/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Claude local settings
+.claude/settings.local.json
