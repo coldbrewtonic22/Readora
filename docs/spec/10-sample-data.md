@@ -88,7 +88,8 @@ Viết tắt trạng thái: **R** đang đọc · **W** muốn đọc · **F** �
 | Thứ | Giá trị |
 |---|---|
 | Phiên đọc đang chạy (U10) | **Anh em nhà Karamazov**, bắt đầu 19:33, đồng hồ **42:18**, bắt đầu từ **trang 298**; dòng phụ "Hôm nay 42/60 phút" |
-| Mục tiêu đọc mỗi ngày của Lan Chi | **60 phút** (`settings.dailyGoalMinutes = 60`) |
+| Cài đặt của Lan Chi (U28) | `autoPause = true` · `dailyGoalMinutes = 60` (mặc định của app là 20) · `reminderEnabled = true` (nhắc 21:00; mặc định của app là `false`) · `themeMode = system` (khung sáng = điện thoại đang ở chế độ sáng, khung tối = đang ở chế độ tối) · `defaultDeviceId = rd-k7m2q9x4wp3h`. "Tạm dừng sau" lấy từ góc đọc: 2 phút |
+| Phiên bản app | **1.0.0** (`version: 1.0.0+1` trong `pubspec.yaml`) |
 | Góc đọc | **Góc đọc phòng ngủ** — `rd-k7m2q9x4wp3h` — online, **Có người**, thiết bị mặc định — chi tiết U26 ở bảng dưới |
 | Bookmark | 4 bookmark của Lan Chi (bảng dưới) + 1 bookmark kho chưa có chủ (`tg9b4d2h7j5k`) dùng cho trạng thái U09 "Nhận bookmark này?" |
 

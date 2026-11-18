@@ -29,7 +29,7 @@
 | AUTH-05 | Tài khoản bị khoá: khi đăng nhập **hoặc** khi đang dùng mà `status` đổi thành `locked` (lắng nghe `users/{uid}`) → hiện C06 (kèm `statusReason`) và đăng xuất | P0 |
 | AUTH-06 | Hồ sơ (U27): đổi tên hiển thị, ảnh từ Google (không upload), xem email, số liệu tóm tắt, lối vào Bookmark/Thiết bị/Đơn/Lịch sử phiên/Cài đặt, Đăng xuất | P1 |
 | AUTH-07 | Onboarding 3 trang lần đầu mở app (C02) — có nhắc "mở khoá màn hình khi chạm bookmark" | P2 |
-| AUTH-08 | Cài đặt (U28): tự tạm dừng phiên đọc (bật/tắt + 1–10 phút), mục tiêu đọc mỗi ngày (5–240 phút), nhắc check-in, giao diện sáng/tối/hệ thống, phiên bản app (chạm 7 lần → màn debug, chỉ bản dev) | P1 |
+| AUTH-08 | Cài đặt (U28): Switch tự tạm dừng phiên đọc (`users.settings.autoPause`); dòng "Tạm dừng sau" là **lối tắt** hiện `awayTimeoutSec` của góc đọc mặc định ("2 phút · Góc đọc phòng ngủ"), chạm → U26 (giá trị chỉ lưu ở `devices.settings`); chưa liên kết góc đọc → Switch disabled kèm dòng "Liên kết góc đọc để dùng", ẩn dòng "Tạm dừng sau". Mục tiêu đọc mỗi ngày (5–240 phút), nhắc check-in, giao diện sáng/tối/hệ thống, phiên bản app (chạm 7 lần → màn debug, chỉ bản dev) | P1 |
 
 **AC:**
 - Gọi trực tiếp Firestore để tự sửa `role` của mình → bị Security Rules từ chối.

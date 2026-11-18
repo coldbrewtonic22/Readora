@@ -281,7 +281,7 @@ String normalizeVi(String input) {
 
 ## 9. Gói phụ thuộc
 
-Dùng bản ổn định mới nhất tại thời điểm tạo dự án; `pubspec.lock` được commit để cả nhóm cùng phiên bản. Không tự ý thêm package mới — đề xuất trong nhóm chat trước.
+Dùng bản ổn định mới nhất tại thời điểm tạo dự án; `pubspec.lock` được commit để cả nhóm cùng phiên bản. Phiên bản app: `version: 1.0.0+1` (U28 hiện "1.0.0"). Không tự ý thêm package mới — đề xuất trong nhóm chat trước.
 
 | Nhóm | Package |
 |---|---|

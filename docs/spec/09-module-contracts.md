@@ -60,7 +60,7 @@ enum UserRole { user, admin }
 enum UserStatus { active, locked }
 class UserStats { final int totalBooks, finishedBooks, totalReadingSec, totalListeningSec,
                   entryCount, currentStreak, longestStreak; /* fromMap/toMap */ }
-class UserSettings { final bool autoPause; final int awayTimeoutSec; final int dailyGoalMinutes;
+class UserSettings { final bool autoPause; final int dailyGoalMinutes;   // awayTimeoutSec nằm ở devices.settings
                      final ThemeMode themeMode; final String? defaultDeviceId; final bool reminderEnabled; }
 class AppUser { final String uid, displayName, email; final String? photoUrl;
                 final UserRole role; final UserStatus status; final String? statusReason;

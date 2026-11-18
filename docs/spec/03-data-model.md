@@ -55,7 +55,6 @@ devices/{deviceId}                   thiết bị góc đọc ESP32
 | `stats.longestStreak` | int | ✅ | 0 | CHK | |
 | `settings` | map | ✅ | xem dưới | profile | |
 | `settings.autoPause` | bool | ✅ | `true` | SES | tự tạm dừng phiên **đọc** theo cảm biến |
-| `settings.awayTimeoutSec` | int | ✅ | 120 | IOT | 60–600 |
 | `settings.dailyGoalMinutes` | int | ✅ | 20 | CHK | 5–240 |
 | `settings.themeMode` | `system` \| `light` \| `dark` | ✅ | `system` | profile | |
 | `settings.defaultDeviceId` | string? | ✅ nullable | `null` | IOT | |
@@ -230,7 +229,7 @@ devices/{deviceId}                   thiết bị góc đọc ESP32
 |---|---|---|
 | `name` | string | ví dụ "Góc đọc phòng ngủ" |
 | `ownerUid` | string? | `null` = chưa liên kết |
-| `settings` | map | `awayTimeoutSec` (120), `luxThreshold` (50), `readingBrightness` (180), `welcomeEnabled` (true) |
+| `settings` | map | `awayTimeoutSec` (120, 60–600), `luxThreshold` (50), `readingBrightness` (180, 0–255), `welcomeEnabled` (true). **Nơi lưu duy nhất** của `awayTimeoutSec` — firmware đếm thời gian vắng (04-iot §5.2); `users.settings` không có field này |
 | `firmwareVersion` | string? | app cập nhật khi đọc `status` qua MQTT |
 | `lastSeenAt` | Timestamp? | app cập nhật khi thấy online |
 | `claimedAt` | Timestamp? | |
