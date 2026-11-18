@@ -370,6 +370,7 @@ Nếu cần bản HTML (ví dụ để import bằng html.to.design): mỗi file
 | 18/11/2026 | Năm 2026 = 191 giờ (172 đọc + 19 nghe); thêm §6b thời gian theo ngày/tuần + lịch nhiệt; lớp "Đang chạy" (STAT-10); sao theo năm 7/5 | Đề xuất của Claude Chat: 67 giờ đọc ↔ 97 trang/giờ mâu thuẫn với 38 |
 | 18/11/2026 | Thêm Switch, Checkbox (`check_box` / `check_box_outline_blank`); radio chỉ cho chọn một; chữ trên ô heat luôn `ink`; XS dùng thêm ở sheet U19 | Đề xuất của Claude Chat (U13, U23, U26, U28 cần) |
 | 18/11/2026 | Bookmark/đơn RD-0009/góc đọc có số liệu đầy đủ (10-sample-data §4); độ sáng hiện % (180 → 71%) | Đề xuất của Claude Chat |
+| 18/11/2026 | Dữ liệu Admin đầy đủ (ngày tạo tài khoản, biểu đồ A01, 6 đơn, RD-0012, kho, 9 bản ghi danh mục) ở 10-sample-data §8; Top app bar có biến thể Admin / Admin sub | Đề xuất của Claude Chat; sửa Lan Chi tạo 01/03/2025, Algorithms nguồn Google Books, Đức Huy 8 ngày |
 | 18/11/2026 | Thêm `lock_open` cho lời nhắc mở khoá màn hình; nút Google ở mockup chỉ có chữ | Đề xuất của Claude Chat: dùng `lock` cho ý "hãy mở khoá" là ngược nghĩa |
 | 18/11/2026 | U28: "Tạm dừng sau" là lối tắt sang U26 (giá trị thuộc góc đọc); cài đặt của Lan Chi và phiên bản 1.0.0 ở 10-sample-data §4 | Đề xuất của Claude Chat: tránh lưu `awayTimeoutSec` hai nơi |
 | 18/11/2026 | Slider có thuộc tính `Giá trị` (77% / 71%) trong Figma | Instance không cho đổi kích thước lớp con; giữ quy tắc không detach |

@@ -277,20 +277,54 @@ Tên tiếng Anh như trên LibriVox; thời lượng xấp xỉ, **cần xác m
 
 ## 8. Dữ liệu cho phân hệ Admin
 
-| Tên | Email | Role | Trạng thái | Sách | Giờ đọc | Hoạt động cuối |
-|---|---|---|---|---|---|---|
-| Lan Chi | lanchi@example.com | user | active | 22 | 191 | hôm nay |
-| Minh Khang | minhkhang@example.com | user | active | 14 | 41 | hôm qua |
-| Thu Hà | thuha@example.com | user | active | 31 | 120 | hôm nay |
-| Gia Bảo | giabao@example.com | user | **locked** (lý do: "Spam đơn bookmark") | 3 | 2 | 12 ngày trước |
-| Ngọc Anh | ngocanh@example.com | user | active | 9 | 17 | 3 ngày trước |
-| Đức Huy | duchuy@example.com | user | active | 6 | 11 | 1 tuần trước |
-| Quản trị Readora | admin@readora.app | **admin** | active | 0 | 0 | hôm nay |
+| Tên | Email | Role | Trạng thái | Sách | Giờ đọc | Hoạt động cuối | Tạo tài khoản |
+|---|---|---|---|---|---|---|---|
+| Lan Chi | lanchi@example.com | user | active | 22 | 191 | hôm nay | 01/03/2025 |
+| Minh Khang | minhkhang@example.com | user | active | 14 | 41 | hôm qua | 21/09/2026 |
+| Thu Hà | thuha@example.com | user | active | 31 | 120 | hôm nay | 15/02/2026 |
+| Gia Bảo | giabao@example.com | user | **locked** 30/10/2026 (lý do: "Spam đơn bookmark") | 3 | 2 | 12 ngày trước (30/10) | 26/10/2026 |
+| Ngọc Anh | ngocanh@example.com | user | active | 9 | 17 | 3 ngày trước | 12/10/2026 |
+| Đức Huy | duchuy@example.com | user | active | 6 | 11 | **8 ngày trước** (03/11) | 19/10/2026 |
+| Quản trị Readora | admin@readora.app | **admin** | active | 0 | 0 | hôm nay | 05/01/2026 |
 
-- Tổng quan (A01): **7** người dùng · **5** hoạt động 7 ngày · **85** sách · **382** giờ đọc · thiết bị **2/3** online · **2** đơn bookmark chờ xử lý.
-- Đơn bookmark: `#RD-0012` Thu Hà, 3 bookmark (Pending) · `#RD-0011` Minh Khang, 2 bookmark (Pending) · `#RD-0009` Lan Chi, 2 bookmark (Shipped) · `#RD-0007` Ngọc Anh, 1 bookmark (Completed).
-- Thiết bị: `rd-k7m2q9x4wp3h` "Góc đọc phòng ngủ" (Lan Chi, online, fw 1.0.0) · `rd-p2x8n4v6b1q7` "Bàn học" (Thu Hà, online, fw 1.0.0) · `rd-m5c3z9t2y8w4` "Thiết bị mới" (chưa liên kết, offline).
-- Danh mục sách: 85 bản ghi, **9 chưa xác minh**.
+- Lan Chi tạo tài khoản **01/03/2025** (trước khi bắt đầu *Không gia đình* 02/03/2025 và ghi chú 28/03/2025 ở §5 — `createdAt` của entry không thể sớm hơn ngày tạo tài khoản).
+- "5 hoạt động 7 ngày" = Lan Chi, Thu Hà, Minh Khang, Ngọc Anh, Quản trị. Đức Huy (8 ngày) và Gia Bảo (12 ngày) nằm ngoài.
+- A02 chip lọc: Tất cả 7 · Hoạt động 6 · Bị khoá 1 · Admin 1.
+
+**A01 — tổng quan:** **7** người dùng · **5** hoạt động 7 ngày · **85** sách · **382** giờ đọc và nghe · thiết bị **2/3** online · **2** đơn bookmark chờ xử lý (RD-0012, RD-0011). Biểu đồ "Người dùng mới theo tuần", 8 tuần (tuần bắt đầu thứ Hai): 21/09 → **1** · 28/09 → 0 · 05/10 → 0 · 12/10 → **1** · 19/10 → **1** · 26/10 → **1** · 02/11 → 0 · 09/11 → 0.
+
+**A07 — đơn bookmark** (mã tăng theo ngày tạo):
+
+| Mã | Khách | Bookmark | Gửi yêu cầu | Trạng thái |
+|---|---|---|---|---|
+| RD-0012 | Thu Hà | 3 | 10/11/2026 | Chờ xử lý |
+| RD-0011 | Minh Khang | 2 | 08/11/2026 | Chờ xử lý |
+| RD-0010 | Đức Huy | 1 | 05/11/2026 | Đã huỷ (khách tự huỷ 06/11) |
+| RD-0009 | Lan Chi | 2 | 03/11/2026 | Đã gửi hàng 09/11 (chi tiết ở §4) |
+| RD-0008 | Gia Bảo | 20 trống | 28/10/2026 | Đã huỷ (admin huỷ 30/10, lý do "Spam đơn bookmark") |
+| RD-0007 | Ngọc Anh | 1 | 20/10/2026 | Hoàn tất 28/10 |
+
+**A08 — RD-0012** (vẽ "minh hoạ lúc admin nhận xử lý RD-0012", giống cách làm U23; A01/A07 lúc 20:15 vẫn "Chờ xử lý"): Thu Hà · 0912 345 678 · 8 Lê Lợi, Phường Sài Gòn, TP.HCM *(dữ liệu giả)*. Item: 1 × *Bạch dạ hành* (đã ghi ✓) · 1 × *Trăm năm cô đơn* (đang chờ chạm thẻ) · 1 bookmark trống (chưa ghi).
+
+**A09 — kho bookmark:** đã ghi **8** thẻ chính hãng · **7** đã có chủ · **1** chưa có chủ. Danh sách hiện `tg9b4d2h7j5k` (chưa có chủ, ghi 01/11/2026), `tg3n8w5r1c6v` (Lan Chi nhận 02/11/2026) và dòng "6 thẻ khác đã có chủ".
+
+**A04 — danh mục:** 85 bản ghi, **9 chưa xác minh** — đều do người dùng lưu qua tra cứu. ISBN **minh hoạ** (đầu 978-604, đúng chữ số kiểm tra), trừ *Algorithms to Live By* dùng ISBN thật đã có ở U05/U06.
+
+| Sách | ISBN | Nguồn |
+|---|---|---|
+| Anh em nhà Karamazov | 978-604-1-00001-8 | Google Books |
+| Sapiens: Lược sử loài người | 978-604-1-00002-5 | Google Books |
+| Hai số phận | 978-604-1-00003-2 | Google Books |
+| Bạch dạ hành | 978-604-1-00004-9 | Google Books |
+| Rừng Na Uy | 978-604-1-00005-6 | Google Books |
+| Tư duy nhanh và chậm | 978-604-1-00006-3 | Google Books |
+| Algorithms to Live By | 978-1-62779-036-9 | Google Books (khớp U06 "Điền sẵn từ Google Books") |
+| Why We Sleep | 978-604-1-00007-0 | OpenLibrary |
+| 1984 | 978-604-1-00008-7 | OpenLibrary |
+
+**A05:** sửa bản ghi *Sapiens* — 560 trang, nguồn Google Books, **NXB để trống** (cho thấy chỗ cần bổ sung), nút "Đánh dấu đã xác minh".
+
+**Thiết bị (A10, A11):** `rd-k7m2q9x4wp3h` "Góc đọc phòng ngủ" (Lan Chi, online, fw 1.0.0) · `rd-p2x8n4v6b1q7` "Bàn học" (Thu Hà, online, fw 1.0.0) · `rd-m5c3z9t2y8w4` "Thiết bị mới" (chưa liên kết, offline). `secrets.h` trên A11 chỉ hiện chỗ giữ `<cluster>`, `<mật khẩu thiết bị>` — không bao giờ hiện bí mật thật.
 
 ## 9. Công cụ seed dữ liệu demo (Nhi — STAT)
 
