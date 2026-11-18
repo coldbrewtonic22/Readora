@@ -310,6 +310,10 @@ class HiveMqttService implements MqttService { ... }     // thật
 class FakeMqttService implements MqttService { ... }     // bản dev, nút giả lập
 final mqttServiceProvider        = Provider<MqttService>(...);
 final defaultDeviceStateProvider = StreamProvider<DeviceState?>(...);   // U01, U10
+
+// features/devices/domain/brightness.dart — MQTT/Firestore lưu 0–255, UI (U10, U26) hiện %
+int brightnessToPercent(int value) => (value * 100 / 255).round();      // 180 → 71
+int percentToBrightness(int percent) => (percent.clamp(1, 100) * 255 / 100).round();
 ```
 
 ## 9. AUDIO — Nhi
@@ -369,11 +373,17 @@ List<SearchHit> search(String query, {required SearchScope scope,
 // features/stats/domain/stats_calculator.dart  (Dart thuần, unit test)
 Map<int, int> finishedByMonth(List<Book> books, int year);       // 1..12 → số sách
 Map<int, int> finishedByQuarter(List<Book> books, int year);     // 1..4
-List<({String date, int readSec, int listenSec, int manualSec})> timeByDay(
-    List<ReadingSession> s, List<Checkin> c, DateTime from, DateTime to);
-List<({DateTime weekStart, int readSec, int listenSec, int manualSec})> timeByWeek(...);
+// s chỉ gồm phiên completed; active (nếu có) chỉ cộng vào liveSec của ngày/tuần chứa `now` (STAT-10)
+List<({String date, int readSec, int listenSec, int manualSec, int liveSec})> timeByDay(
+    List<ReadingSession> s, List<Checkin> c, DateTime from, DateTime to,
+    {ReadingSession? active, required DateTime now});
+List<({DateTime weekStart, int readSec, int listenSec, int manualSec, int liveSec})> timeByWeek(
+    List<ReadingSession> s, List<Checkin> c, DateTime from, DateTime to,
+    {ReadingSession? active, required DateTime now});
 double pagesPerHour(List<ReadingSession> sessions);               // bỏ kind = listen
+int pagesReadInYear(List<ReadingSession> sessions, int year);     // tổng pagesRead phiên read
 Map<String, int> genreDistribution(List<Book> books, int year);
+Map<int, int> ratingDistribution(List<Book> books, int year);     // 1..5 → số sách xong trong năm
 ```
 
 ## 11. ADMIN — Quân (điều phối)

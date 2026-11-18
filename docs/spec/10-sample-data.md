@@ -73,13 +73,15 @@ Viết tắt trạng thái: **R** đang đọc · **W** muốn đọc · **F** �
 | **Sách đọc xong năm 2026** | **12** |
 | Theo tháng 2026 | T1: 1 (#5) · T2: 2 (#2, #3) · T3: 1 (#15) · T4: 1 (#10) · T5: 1 (#12) · T6: 0 · T7: 2 (#21, #22) · T8: 1 (#20) · T9: 1 (#11) · T10: 1 (#19) · T11: 1 (#17) · T12: 0 |
 | Theo quý 2026 | Q1: 4 · Q2: 2 · Q3: 4 · Q4: 2 |
-| Tổng giờ năm 2026 | **86 giờ** = 67 giờ đọc + 19 giờ nghe |
-| Tốc độ đọc 30 ngày | **38 trang/giờ** |
+| Tổng giờ năm 2026 | **191 giờ** = 172 giờ đọc + 19 giờ nghe (Đồi gió hú 12 giờ + Chiến tranh và hòa bình 6 giờ 40 phút) |
+| Số trang đã đọc năm 2026 | **6.535 trang** = 5.882 (11 cuốn giấy/ebook xong trong 2026) + Suối nguồn 210 + Karamazov 298 + Sapiens 145 |
+| Tốc độ đọc 30 ngày | **38 trang/giờ** (6.535 trang / 172 giờ ≈ 38; trung bình ≈ 33 phút đọc mỗi ngày) |
 | Sổ tay | **142 mục** (96 trích đoạn, 46 ghi chú) |
 | Streak hiện tại / dài nhất | **12 ngày** / **21 ngày** |
 | Hôm nay | **42 / 60 phút** (mục tiêu 60; toàn bộ từ phiên đọc đang chạy) → LED Ring sáng **11/16** chấm (`floor(42/60×16)`) |
 | Thể loại đã đọc (top 6, 2026) | Văn học nước ngoài 10 · Triết học 3 · Tâm lý 3 · Trinh thám 2 · Kỹ năng sống 1 · Kinh tế 1 |
-| Phân bố sao (15 sách đã đọc) | 5★: 9 · 4★: 6 |
+| Phân bố sao **năm 2026** (12 cuốn — U18 theo bộ chọn năm) | 5★: **7** (#2, #5, #10, #12, #17, #20, #21) · 4★: **5** (#3, #11, #15, #19, #22) |
+| Phân bố sao toàn bộ (15 cuốn — dùng ở U27 nếu cần) | 5★: 9 · 4★: 6 |
 
 ## 4. Trạng thái "đang diễn ra" lúc 20:15 ngày 11/11/2026
 
@@ -87,8 +89,44 @@ Viết tắt trạng thái: **R** đang đọc · **W** muốn đọc · **F** �
 |---|---|
 | Phiên đọc đang chạy (U10) | **Anh em nhà Karamazov**, bắt đầu 19:33, đồng hồ **42:18**, bắt đầu từ **trang 298**; dòng phụ "Hôm nay 42/60 phút" |
 | Mục tiêu đọc mỗi ngày của Lan Chi | **60 phút** (`settings.dailyGoalMinutes = 60`) |
-| Góc đọc | **Góc đọc phòng ngủ** — `rd-k7m2q9x4wp3h` — online, **Có người**, đèn chế độ đọc, độ sáng 180 |
-| Bookmark | **Bookmark xanh** (`tg7k2m9q4x3p`) → Anh em nhà Karamazov · **Bookmark đỏ** (`tg3n8w5r1c6v`) → Sapiens · 1 bookmark kho chưa có chủ (`tg9b4d2h7j5k`) dùng cho trạng thái U09 "Nhận bookmark này?" |
+| Góc đọc | **Góc đọc phòng ngủ** — `rd-k7m2q9x4wp3h` — online, **Có người**, thiết bị mặc định — chi tiết U26 ở bảng dưới |
+| Bookmark | 4 bookmark của Lan Chi (bảng dưới) + 1 bookmark kho chưa có chủ (`tg9b4d2h7j5k`) dùng cho trạng thái U09 "Nhận bookmark này?" |
+
+**Bookmark của Lan Chi (U20, U22):**
+
+| Tên (`label`) | `tagId` | Nguồn | Ngày | Sách đang gán | Trạng thái hiển thị |
+|---|---|---|---|---|---|
+| Bookmark xanh | `tg7k2m9q4x3p` | Tự ghi (`self`) | 20/10/2026 | Anh em nhà Karamazov | Đang dùng |
+| Bookmark đỏ | `tg3n8w5r1c6v` | Chính hãng (`stock`, nhận từ kho) | 02/11/2026 (`claimedAt`) | Sapiens | Đang dùng |
+| Bookmark RD-0009-1 | `tg5r8k2w6n1d` | Đặt dịch vụ (`order`, RD-0009) | 05/11/2026 (admin ghi) | Why We Sleep | Đang giao |
+| Bookmark RD-0009-2 | `tg2h6c9v4m8q` | Đặt dịch vụ (`order`, RD-0009) | 05/11/2026 (admin ghi) | — (bookmark trống) | Đang giao |
+
+- "Đang giao" lấy từ trạng thái đơn (`shipped`), không phải field của `tags`.
+- **U21** (ghi bookmark mới) minh hoạ cho *Algorithms to Live By* (sách giấy Muốn đọc, chưa có bookmark): tên mặc định "Bookmark 5", `tagId` mới `tg8x3p7f2k5s`; thành công "Đã tạo bookmark cho *Algorithms to Live By*"; lỗi rút thẻ quá sớm "Chưa ghi xong. Giữ thẻ yên sau điện thoại đến khi máy rung, rồi thử lại."
+
+**Đơn bookmark của Lan Chi (U23, U24, A07, A08):** `#RD-0009` — **Đã gửi hàng**
+
+| Trường | Giá trị |
+|---|---|
+| Sách | 1 × *Why We Sleep* + **1** bookmark trống (`extraBlank = 1`) |
+| Người nhận | Lan Chi · 0901 234 567 · 12 Đường Sách, Phường Sài Gòn, TP.HCM *(dữ liệu giả)* |
+| Ghi chú | Giao giờ hành chính |
+| Dòng thời gian | 03/11/2026 Gửi yêu cầu → 05/11/2026 Đang xử lý (admin ghi 2 thẻ) → 09/11/2026 Đã gửi hàng |
+
+U23 vẽ form **lúc tạo đơn RD-0009** (caption ghi "minh hoạ lúc tạo RD-0009, 03/11"; status bar giữ 20:15). Không thêm đơn mới.
+
+**Góc đọc phòng ngủ (U25, U26):**
+
+| Mục | Giá trị lưu (Firestore / MQTT) | Hiển thị cho người dùng |
+|---|---|---|
+| Firmware · ID | `1.0.0` · `rd-k7m2q9x4wp3h` | "Phiên bản 1.0.0" |
+| Trạng thái | online, `present = true` | Có người |
+| Ánh sáng phòng | `lux = 42` | 42 lux |
+| Chế độ đèn | `auto` (máy trạng thái đang ở READING) | "Tự động" + dòng phụ "đang: Đọc" |
+| Độ sáng đọc | `readingBrightness = 180` (0–255) | **71%** |
+| Tự tạm dừng sau | `awayTimeoutSec = 120` (60–600) | 2 phút (chọn 1–10 phút) |
+| Ngưỡng sáng cho đèn chào | `luxThreshold = 50` | 50 lux |
+| Đèn chào | `welcomeEnabled = true` | Bật |
 | Sách nói đang nghe dở | **Chiến tranh và hòa bình** — Chương 12 "Book One: Chapter XII" · **18:42** / 24:10 · tốc độ 1.25× |
 | Lần đọc trước của Karamazov | Hôm qua (10/11/2026), 45 phút, trang 271 → 298 |
 | Ghi chú gần nhất của Karamazov | "Ivan nói như thể đang tự cãi với chính mình. Đọc lại đoạn này sau." — tr. 287 |
@@ -151,6 +189,55 @@ Sắp theo **ngày tạo, mới nhất trước** — đúng thứ tự hiện �
 | 10/11 | Sapiens | 12:30 – 12:52 | 20 phút | 131 → 145 | Thủ công |
 | 09/11 | Anh em nhà Karamazov | 21:00 – 21:41 | 38 phút | 248 → 271 | NFC |
 
+## 6b. Thời gian theo ngày / tuần (U18, U19, seed)
+
+Đơn vị: **phút**, dạng Đọc / Nghe / Thủ công. "Đọc" gồm mọi phiên `read` (cả phiên kích hoạt thủ công như Sapiens 10/11); "Thủ công" là check-in thủ công (CHK-02). Phiên đang chạy **không** cộng vào ngày cho tới khi kết thúc (CHK-01) — U18 vẽ nó thành lớp riêng (xem STAT-10).
+
+**7 ngày gần nhất:**
+
+| Ngày | Đọc | Nghe | Thủ công | Tổng | Heat |
+|---|---|---|---|---|---|
+| T5 05/11 | 52 | 25 | 0 | 77 | 4 |
+| T6 06/11 | 40 | 0 | 0 | 40 | 3 |
+| T7 07/11 | 75 | 30 | 0 | 105 | 4 |
+| CN 08/11 | 60 | 0 | 15 | 75 | 4 |
+| T2 09/11 | 38 | 0 | 0 | 38 | 3 |
+| T3 10/11 | 65 | 22 | 0 | **87** | 4 |
+| T4 11/11 | 0 (+ **42** đang chạy) | 0 | 0 | 0 | 0, viền "hôm nay" |
+
+**12 tuần (tuần bắt đầu thứ Hai):**
+
+| Tuần | Đọc | Nghe | Thủ công | Ghi chú |
+|---|---|---|---|---|
+| 24/08 | 510 | 0 | 0 | Bạch dạ hành (xong 28/08) + Chàng ngốc |
+| 31/08 | 170 | 0 | 0 | Chàng ngốc |
+| 07/09 | 170 | 0 | 0 | |
+| 14/09 | 170 | 40 | 0 | Chàng ngốc xong 19/09; 20/09 bắt đầu nghe Đồi gió hú |
+| 21/09 | 0 | 210 | 0 | chỉ nghe |
+| 28/09 | 0 | 210 | 0 | chỉ nghe |
+| 05/10 | 275 | 220 | 0 | bắt đầu Hai số phận |
+| 12/10 | 275 | 40 | 0 | Đồi gió hú xong 12/10 |
+| 19/10 | 370 | 30 | 0 | bắt đầu Karamazov 20/10; nghe Chiến tranh và hòa bình từ 25/10 |
+| 26/10 | 415 | 160 | 0 | |
+| 02/11 | 445 | 188 | 15 | bắt đầu Sapiens; Hai số phận xong 03/11 |
+| 09/11 | 103 | 22 | 0 | đến hết 10/11 (+ 42 đang chạy hôm nay) |
+
+Kiểm tra chéo: Nghe Đồi gió hú = 40 + 210 + 210 + 220 + 40 = **720** phút (12 giờ). Nghe Chiến tranh và hòa bình = 30 + 160 + 188 + 22 = **400** phút (6 giờ 40). Đọc 05/10 → 08/11 = 1.780 phút ≈ Hai số phận 744 tr. + Karamazov 248 tr. + Sapiens 131 tr. ở 38 trang/giờ.
+
+**Lịch nhiệt 12 tuần** (mỗi chuỗi = T2 → CN; ngưỡng CHK-04: 0 · 1–14 · 15–29 · 30–59 · ≥ 60 phút):
+
+| Tuần | Heat | Tuần | Heat |
+|---|---|---|---|
+| 24/08 | 4434434 | 05/10 | 4444343 |
+| 31/08 | 3023203 | 12/10 | 4333033 |
+| 07/09 | 2303032 | 19/10 | 3344343 |
+| 14/09 | 3203033 | 26/10 | 4440444 (29/10 = 0 → streak đứt) |
+| 21/09 | 3303333 | 02/11 | **4444344** |
+| 28/09 | 3333033 | 09/11 | 34 + hôm nay (0, viền) |
+
+- Streak hiện tại **12** = 30/10 → 10/11. Streak dài nhất **21** = 01/07 → 21/07/2026 (ngoài khung 12 tuần). Seed phải cắt chuỗi trước 24/08 sao cho không chuỗi nào khác đạt 21.
+- U19 chạm ngày 10/11 → **87 phút**: Karamazov 45 (NFC) · Sapiens 20 (thủ công) · Chiến tranh và hòa bình 22 (nghe).
+
 ## 7. Sách nói LibriVox gợi ý (U29)
 
 Tên tiếng Anh như trên LibriVox; thời lượng xấp xỉ, **cần xác minh ở POC**.
@@ -191,7 +278,7 @@ Tên tiếng Anh như trên LibriVox; thời lượng xấp xỉ, **cần xác m
 
 | Tên | Email | Role | Trạng thái | Sách | Giờ đọc | Hoạt động cuối |
 |---|---|---|---|---|---|---|
-| Lan Chi | lanchi@example.com | user | active | 22 | 86 | hôm nay |
+| Lan Chi | lanchi@example.com | user | active | 22 | 191 | hôm nay |
 | Minh Khang | minhkhang@example.com | user | active | 14 | 41 | hôm qua |
 | Thu Hà | thuha@example.com | user | active | 31 | 120 | hôm nay |
 | Gia Bảo | giabao@example.com | user | **locked** (lý do: "Spam đơn bookmark") | 3 | 2 | 12 ngày trước |
@@ -199,7 +286,7 @@ Tên tiếng Anh như trên LibriVox; thời lượng xấp xỉ, **cần xác m
 | Đức Huy | duchuy@example.com | user | active | 6 | 11 | 1 tuần trước |
 | Quản trị Readora | admin@readora.app | **admin** | active | 0 | 0 | hôm nay |
 
-- Tổng quan (A01): **7** người dùng · **5** hoạt động 7 ngày · **85** sách · **277** giờ đọc · thiết bị **2/3** online · **2** đơn bookmark chờ xử lý.
+- Tổng quan (A01): **7** người dùng · **5** hoạt động 7 ngày · **85** sách · **382** giờ đọc · thiết bị **2/3** online · **2** đơn bookmark chờ xử lý.
 - Đơn bookmark: `#RD-0012` Thu Hà, 3 bookmark (Pending) · `#RD-0011` Minh Khang, 2 bookmark (Pending) · `#RD-0009` Lan Chi, 2 bookmark (Shipped) · `#RD-0007` Ngọc Anh, 1 bookmark (Completed).
 - Thiết bị: `rd-k7m2q9x4wp3h` "Góc đọc phòng ngủ" (Lan Chi, online, fw 1.0.0) · `rd-p2x8n4v6b1q7` "Bàn học" (Thu Hà, online, fw 1.0.0) · `rd-m5c3z9t2y8w4` "Thiết bị mới" (chưa liên kết, offline).
 - Danh mục sách: 85 bản ghi, **9 chưa xác minh**.
@@ -209,7 +296,7 @@ Tên tiếng Anh như trên LibriVox; thời lượng xấp xỉ, **cần xác m
 Màn hình debug (chỉ bản dev, ẩn sau 7 lần chạm vào số phiên bản ở U28) có nút **"Tạo dữ liệu demo"**:
 1. Xoá dữ liệu của tài khoản hiện tại (xác nhận 2 bước).
 2. Tạo 22 sách theo §3, entries theo §5 + entries ngẫu nhiên cho đủ **142** mục.
-3. Sinh phiên đọc/nghe từ 01/01/2026 đến hôm nay sao cho khớp tổng giờ, tốc độ, streak, số sách theo tháng ở §3.
+3. Sinh phiên đọc/nghe từ 01/01/2026 đến hôm nay sao cho khớp tổng giờ, số trang, tốc độ, streak, số sách theo tháng ở §3 và **đúng từng ngày/tuần ở §6b** cho 12 tuần gần nhất.
 4. Tạo check-in tương ứng (streak hiện tại 12, dài nhất 21).
 5. Ghi `users/{uid}.stats` khớp các con số trên.
 

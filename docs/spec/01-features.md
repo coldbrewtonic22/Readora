@@ -206,11 +206,12 @@ Tìm trên `entries.content`, `entries.reflection`, `entries.bookTitle`, `entrie
 | STAT-02 | Thời gian theo **ngày** (7 / 30 ngày) và **tuần** (12 tuần) | P0 |
 | STAT-03 | Streak: hiện tại, dài nhất, lịch nhiệt 12 tuần | P0 |
 | STAT-04 | Tốc độ đọc: trang/giờ trung bình 30 ngày (chỉ phiên `read` có `pagesRead > 0`); tốc độ từng sách ở U07 | P0 |
-| STAT-05 | Thẻ số liệu: sách đã đọc năm nay, tổng giờ, số mục sổ tay, số trang năm nay | P0 |
+| STAT-05 | Thẻ số liệu: sách đã đọc năm nay, tổng giờ (đọc + nghe), số mục sổ tay, giờ nghe năm nay (STAT-09); số trang năm nay hiện trong thẻ tốc độ đọc. Mọi thẻ và biểu đồ ở U18 (kể cả STAT-06, STAT-07) theo **năm đang chọn** | P0 |
 | STAT-06 | Phân bố thể loại sách đã đọc (thanh ngang, top 6) | P1 |
 | STAT-07 | Phân bố đánh giá sao | P2 |
 | STAT-08 | Bộ chọn năm; chú thích; chạm cột → số chính xác | P0 |
 | STAT-09 | **Đọc / Nghe:** STAT-02 là cột chồng 3 lớp (Đọc `primary` · Nghe `primary-soft` có viền `primary` · Thủ công `surface-2`); thẻ "Giờ nghe năm nay" | P0 |
+| STAT-10 | **Phiên đang chạy:** cột hôm nay ở STAT-02 thêm lớp "Đang chạy" (nền `primary-soft`, viền nét đứt `primary`) = thời gian của phiên `active`, không cộng vào tổng giờ/thẻ số liệu. Ô hôm nay ở lịch nhiệt (U18, U19) giữ `heat` theo check-in đã có + viền "hôm nay"; U19 hiện dòng "Phiên đang chạy sẽ tự check-in khi kết thúc". **AC:** dữ liệu mẫu 20:15 → cột 11/11 chỉ có lớp đang chạy 42 phút, ô 11/11 `heat-0`; lưu phiên ở U11 → cột thành Đọc 42, ô lên `heat-3`, streak 13 | P1 |
 
 **Định nghĩa (bắt buộc thống nhất):**
 - Sách hoàn thành trong kỳ = `status = finished` và `finishedAt` trong kỳ.

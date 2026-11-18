@@ -30,7 +30,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
   | Không có phiên đọc, có sách nói đang mở | `night` + viền `lamp` + `headphones` → U30 | **Mini player** (BookCover XS + tên sách + "Chương 12 · 18:42" + phát/tạm dừng) → U30 |
   | Không có gì | `primary` + `menu_book` → sheet "Chạm bookmark vào mặt sau điện thoại, hoặc chọn sách" liệt kê sách `reading` (sách nói có biểu tượng tai nghe, chọn → U30) | Không hiện |
 
-- **Màn có thanh điều hướng dưới** (nằm trong `StatefulShellRoute`): U01, U02, U03, U07, U15, U16, U18, U19. Thanh mini **chỉ** hiện trên các màn này, nổi ngay trên thanh điều hướng.
+- **Màn có thanh điều hướng dưới** (nằm trong `StatefulShellRoute`): U01, U02, U03, U07, U15, U16, U18, U19 (U19 thuộc nhánh Trang chủ — tab Trang chủ được chọn). Thanh mini **chỉ** hiện trên các màn này, nổi ngay trên thanh điều hướng.
 - **Mọi màn khác** (C01–C06, U04–U06, U08–U14, U17, U20–U32) mở toàn màn hình phía trên shell: **không** có thanh điều hướng, **không** có thanh mini. Lý do: các màn theo luồng đã có nút chính ở đáy; U10/U30 chính là màn phiên/trình phát. U09, U31 là sheet nên giữ nguyên nền phía sau.
 
 ## 2. Màn hình chung
@@ -65,9 +65,9 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | U15 | Sổ tay | Nhi | Lọc Tất cả · Trích đoạn · Ghi chú; lọc sách; QuoteCard/NoteCard; entry sách nói có chip ▶ mốc |
 | U16 | Chi tiết entry | Nhi | Toàn văn, cảm nghĩ, sách (→ U07), phiên liên quan, ngày, chip mốc; Sửa · Sao chép · Chia sẻ · Xoá |
 | U17 | Tìm kiếm | Nhi | Ô tìm tự focus; chip phạm vi; tìm gần đây (lúc chưa gõ — không bắt buộc vẽ mockup); kết quả nhóm theo loại, tô sáng; bộ lọc (sheet); ví dụ `hanh phuc` → 1 kết quả *Đêm trắng* |
-| U18 | Thống kê | Nhi | Bộ chọn năm 2026; 4 thẻ (12 cuốn · 86 giờ · 142 mục · 19 giờ nghe); sách hoàn thành Tháng/Quý; thời gian Ngày/Tuần cột chồng Đọc/Nghe/Thủ công; lịch nhiệt streak; tốc độ 38 trang/giờ; thể loại |
+| U18 | Thống kê | Nhi | Bộ chọn năm 2026; 4 thẻ (12 cuốn · 191 giờ · 142 mục · 19 giờ nghe); sách hoàn thành Tháng/Quý; thời gian Ngày/Tuần cột chồng Đọc/Nghe/Thủ công + lớp "Đang chạy" (STAT-10, số liệu 10-sample-data §6b); lịch nhiệt 12 tuần; tốc độ 38 trang/giờ · 6.535 trang năm nay; thể loại; phân bố sao năm 2026 (7 × 5★, 5 × 4★). Không có kính lúp |
 | U19 | Check-in & lịch | Huy | Streak 12 / dài nhất 21; lịch tháng heat; chạm ngày → chi tiết; Check-in hôm nay → sheet |
-| U20 | Bookmark của tôi | Quân | Bookmark xanh → Karamazov, Bookmark đỏ → Sapiens; Ghi bookmark mới, Đặt bookmark cấu hình sẵn, Đơn của tôi |
+| U20 | Bookmark của tôi | Quân | 4 bookmark (10-sample-data §4): Bookmark xanh → Karamazov (Tự ghi), Bookmark đỏ → Sapiens (Chính hãng), RD-0009-1 → Why We Sleep và RD-0009-2 trống (Đặt dịch vụ · Đang giao); Ghi bookmark mới, Đặt bookmark cấu hình sẵn, Đơn của tôi |
 | U21 | Ghi bookmark | Quân | Chọn sách → minh hoạ đặt thẻ vào mặt sau → đang ghi → thành công / lỗi |
 | U22 | Gán sách cho bookmark | Quân | Danh sách sách **giấy** (ưu tiên Đang đọc) có ô tìm; Lưu |
 | U23 | Đặt bookmark cấu hình sẵn | Quân | Chọn nhiều sách giấy; số bookmark trống; người nhận, SĐT, địa chỉ, ghi chú; "Không thanh toán trong app"; Gửi yêu cầu |
@@ -85,7 +85,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 
 | ID | Tên | Chủ | Nội dung chính |
 |---|---|---|---|
-| A01 | Tổng quan hệ thống | Nhi | 7 người dùng (5 hoạt động 7 ngày) · 85 sách · 277 giờ · 2/3 thiết bị online · 2 đơn chờ; biểu đồ người dùng mới theo tuần; "Về chế độ đọc" |
+| A01 | Tổng quan hệ thống | Nhi | 7 người dùng (5 hoạt động 7 ngày) · 85 sách · 382 giờ · 2/3 thiết bị online · 2 đơn chờ; biểu đồ người dùng mới theo tuần; "Về chế độ đọc" |
 | A02 | Người dùng | Quân | Tìm; lọc Hoạt động/Bị khoá/Admin; dòng: avatar, tên, email, vai trò, trạng thái, hoạt động cuối |
 | A03 | Chi tiết người dùng | Quân | Hồ sơ; số liệu tổng hợp; khối "Admin không xem được sách, sổ tay và phiên đọc của người dùng."; Khoá/Mở khoá (sheet lý do); Cấp/Thu quyền admin |
 | A04 | Danh mục sách | Quân | Tìm; lọc Chưa xác minh (9)/Đã xác minh; dòng: bìa, tên, tác giả, ISBN, nguồn, huy hiệu |

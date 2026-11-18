@@ -84,6 +84,7 @@ Tiền tố: `readora/v1/{deviceId}/`
 - Phát `Stream<DeviceState>`: `{online, present, presentSince, lightMode, brightness, lux}`.
 - Khi phiên đọc đổi trạng thái → publish `session` (retained). Khi phiên kết thúc → publish `{"state":"ended"}`.
 - Khi user đổi cài đặt trong U26 → ghi Firestore `devices.settings` **và** publish `config/set`.
+- **Đơn vị hiển thị:** độ sáng lưu và gửi dạng 0–255, UI (U10, U26) luôn hiện **%** qua `brightnessToPercent` / `percentToBrightness` (180 ↔ 71%). `awayTimeoutSec` hiện bằng phút (1–10). Ví dụ đầy đủ: [10-sample-data.md §4](10-sample-data.md#4-trạng-thái-đang-diễn-ra-lúc-2015-ngày-11112026).
 - Mất kết nối → tự kết nối lại theo backoff 2s, 4s, 8s… tối đa 30s; UI hiện "Đang kết nối lại…".
 - Admin (A10): subscribe `readora/v1/+/status` để hiện online/offline mọi thiết bị.
 

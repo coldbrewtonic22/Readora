@@ -46,12 +46,14 @@ Chip **NTAG213** (144 byte bộ nhớ người dùng). Thẻ chứa **một NDEF
 ### ① Tự cấu hình — `source = self` (User, P0)
 
 1. User mở **Bookmark của tôi (U20)** → **Ghi bookmark mới (U21)**.
-2. Chọn sách cần gán (hoặc để trống).
+2. Chọn sách giấy cần gán (hoặc để trống) và đặt tên (mặc định "Bookmark {n}", n = số bookmark đang có + 1).
 3. Màn chờ: "Đặt thẻ NFC trắng vào mặt sau điện thoại".
 4. App sinh `tagId`, ghi NDEF, đọc lại kiểm tra → tạo `tags/{tagId}` (`ownerUid = uid`, `source = self`) → cập nhật `books.tagId`.
-5. Thành công: "Đã tạo bookmark cho *Anh em nhà Karamazov*".
+5. Thành công: "Đã tạo bookmark cho *Algorithms to Live By*" (ví dụ ở [10-sample-data.md §4](10-sample-data.md#4-trạng-thái-đang-diễn-ra-lúc-2015-ngày-11112026)).
 
-Lỗi phải xử lý: thẻ không ghi được (đã khoá, không phải NDEF), thẻ đã là bookmark Readora của người khác (không ghi đè), rút thẻ quá sớm.
+Lỗi phải xử lý: thẻ không ghi được (đã khoá, không phải NDEF), thẻ đã là bookmark Readora của người khác (không ghi đè), rút thẻ quá sớm ("Chưa ghi xong. Giữ thẻ yên sau điện thoại đến khi máy rung, rồi thử lại.").
+
+**Tên bookmark (`label`):** thẻ tự ghi và thẻ kho vừa nhận dùng mặc định "Bookmark {n}" (đổi được ở U20); thẻ do admin ghi cho đơn đặt dịch vụ tự đặt "Bookmark {mã đơn}-{i}", ví dụ "Bookmark RD-0009-1".
 
 ### ② Bookmark chính hãng chưa có chủ — `source = stock` (Admin ghi, User nhận, P1)
 
@@ -87,7 +89,7 @@ Huỷ khi còn pending ── cancelled   Huỷ kèm lý do ── cancelled
 
 ## 5. Quản lý bookmark (U20, U22)
 
-- Danh sách: tên bookmark, bìa nhỏ + tên sách đang gán, nguồn (Tự ghi / Chính hãng / Đặt dịch vụ), ngày.
+- Danh sách: tên bookmark, bìa nhỏ + tên sách đang gán, nguồn (Tự ghi / Chính hãng / Đặt dịch vụ), ngày (`createdAt`; thẻ kho dùng `claimedAt`). Thẻ của đơn chưa `completed` hiện thêm nhãn trạng thái đơn ("Đang xử lý" / "Đang giao") — thẻ đã thuộc về user từ lúc admin ghi.
 - Hành động: đổi sách, đặt tên, thu hồi (thẻ vật lý vẫn còn nhưng chạm sẽ báo đã thu hồi).
 - Khi sách chuyển `finished`: gợi ý "Chuyển bookmark sang sách khác?" (danh sách sách `reading`/`want`).
 - Đồng bộ hai chiều: đổi sách cho tag → cập nhật `books.tagId` của sách cũ (null) và sách mới, dùng `WriteBatch`.
