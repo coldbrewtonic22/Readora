@@ -113,19 +113,31 @@ Dùng **chỉ** cho các khung minh hoạ Mini player (U01, U02 biến thể "c�
 
 ## 5. Trích đoạn mẫu (tự dịch từ nguyên tác miền công cộng)
 
-| Sách | Trang / mốc | Nội dung (`content`) | Cảm nghĩ (`reflection`) |
-|---|---|---|---|
-| Anh em nhà Karamazov | tr. 54 | Trên hết, đừng tự dối lòng mình. | Câu ngắn nhất mà khó làm nhất. |
-| Anh em nhà Karamazov | tr. 287 | *(note `during`)* Ivan nói như thể đang tự cãi với chính mình. Đọc lại đoạn này sau. | |
-| Đêm trắng | tr. 118 | Trời ơi! Trọn một khoảnh khắc hạnh phúc! Chẳng lẽ thế còn chưa đủ cho cả một đời người sao? | Kết thúc buồn mà dịu dàng. |
-| Chàng ngốc | tr. 402 | Cái đẹp sẽ cứu rỗi thế giới. | |
-| Tội ác và hình phạt | tr. 311 | Đau khổ và giày vò luôn là điều không tránh khỏi với một trí tuệ lớn và một trái tim sâu sắc. | Raskolnikov tự hành hạ mình nhiều hơn mọi hình phạt. |
-| Chiến tranh và hòa bình | 🎧 Chương 12 · 18:42 | *(đánh dấu nhanh, không có nội dung)* | |
-| Chiến tranh và hòa bình | 🎧 Chương 3 · 07:15 | *(note `during`)* Buổi dạ tiệc nhà Anna Pavlovna giới thiệu gần hết nhân vật — nên ghi lại tên. | |
-| Đồi gió hú | 🎧 Chương 9 · 14:32 | Dù linh hồn chúng ta làm bằng gì, linh hồn anh ấy và của tôi là một. | Câu nổi tiếng nhất, nghe bằng giọng đọc lại thấm hơn. |
-| 1984 | tr. 44 | Ai kiểm soát quá khứ thì kiểm soát tương lai; ai kiểm soát hiện tại thì kiểm soát quá khứ. | |
-| Không gia đình | tr. 12 | *(note `final`)* Cuốn sách tuổi thơ. Đọc lại vẫn khóc ở đoạn cụ Vitalis. | |
-| Hai số phận | — | *(note `final`)* Hai cuộc đời song song, kết thúc gọn gàng. 5 sao. | |
+Sắp theo **ngày tạo, mới nhất trước** — đúng thứ tự hiện ở U15 (Sổ tay mặc định "mới nhất trước"). Ngày tạo nằm trong khoảng đọc của sách ở §3; công cụ seed (§9) dùng đúng các ngày này.
+
+| Ngày tạo | Sách | Trang / mốc | Nội dung (`content`) | Cảm nghĩ (`reflection`) | `source` · phiên |
+|---|---|---|---|---|---|
+| 11/11/2026 20:15 | Anh em nhà Karamazov | tr. 54 | Trên hết, đừng tự dối lòng mình. | Câu ngắn nhất mà khó làm nhất. | `ocr` · phiên đang chạy (19:33) |
+| 10/11/2026 20:31 | Anh em nhà Karamazov | tr. 287 | *(note `during`)* Ivan nói như thể đang tự cãi với chính mình. Đọc lại đoạn này sau. | | `manual` · phiên 10/11 20:05 |
+| 10/11/2026 07:32 | Chiến tranh và hòa bình | 🎧 Chương 12 · 18:42 | *(đánh dấu nhanh, không có nội dung)* | | `audio` · phiên nghe 10/11 07:10 |
+| 03/11/2026 | Hai số phận | — | *(note `final`)* Hai cuộc đời song song, kết thúc gọn gàng. 5 sao. | | `manual` · không gắn phiên |
+| 26/10/2026 | Chiến tranh và hòa bình | 🎧 Chương 3 · 07:15 | *(note `during`)* Buổi dạ tiệc nhà Anna Pavlovna giới thiệu gần hết nhân vật — nên ghi lại tên. | | `audio` |
+| 27/09/2026 | Đồi gió hú | 🎧 Chương 9 · 14:32 | Dù linh hồn chúng ta làm bằng gì, linh hồn anh ấy và của tôi là một. | Câu nổi tiếng nhất, nghe bằng giọng đọc lại thấm hơn. | `audio` |
+| 26/08/2026 | Chàng ngốc | tr. 402 | Cái đẹp sẽ cứu rỗi thế giới. | | `manual` |
+| 02/07/2026 | 1984 | tr. 44 | Ai kiểm soát quá khứ thì kiểm soát tương lai; ai kiểm soát hiện tại thì kiểm soát quá khứ. | | `manual` |
+| 03/05/2026 | Tội ác và hình phạt | tr. 311 | Đau khổ và giày vò luôn là điều không tránh khỏi với một trí tuệ lớn và một trái tim sâu sắc. | Raskolnikov tự hành hạ mình nhiều hơn mọi hình phạt. | `ocr` |
+| 11/04/2026 | Đêm trắng | tr. 118 | Trời ơi! Trọn một khoảnh khắc hạnh phúc! Chẳng lẽ thế còn chưa đủ cho cả một đời người sao? | Kết thúc buồn mà dịu dàng. | `manual` · phiên 11/04/2026 (ngày đọc xong) |
+| 28/03/2025 | Không gia đình | tr. 12 | *(note `final`)* Cuốn sách tuổi thơ. Đọc lại vẫn khóc ở đoạn cụ Vitalis. | | `manual` · không gắn phiên |
+
+**Trích đoạn tr. 54 (U13 → U14):** lúc 20:15, Lan Chi lật về đầu sách để chụp lại câu ở tr. 54 dù phiên đang đọc từ trang 298. Entry vẫn gắn `sessionId` của phiên đang chạy. Năm dòng OCR nhận dạng được (U13, dòng 2–5 là phần tiếp theo, tự dịch từ nguyên tác, chỉ dùng làm dòng không được chọn):
+
+1. Trên hết, đừng tự dối lòng mình. *(dòng được chọn)*
+2. Kẻ tự dối mình và nghe theo lời dối trá
+3. của chính mình sẽ đến lúc không còn phân
+4. biệt được sự thật ở trong mình hay quanh
+5. mình, và thế là mất lòng tôn trọng với bản thân
+
+**U15 lúc 20:15** hiện 3 mục đầu theo thứ tự: trích đoạn tr. 54 (vừa lưu) → ghi chú tr. 287 ("Hôm qua") → đánh dấu nhanh *Chiến tranh và hòa bình* "Đánh dấu tại Chương 12 · 18:42". Tổng **142 mục** đã gồm trích đoạn tr. 54.
 
 **Ví dụ tìm kiếm (U17):** truy vấn `hanh phuc` (không dấu) → kết quả trích đoạn *Đêm trắng*, tô sáng "**hạnh phúc**".
 

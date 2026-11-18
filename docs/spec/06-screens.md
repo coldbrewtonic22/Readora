@@ -64,7 +64,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | U14 | Soạn entry | Quân (quote) / Lộc (note) / Nhi (đánh dấu sách nói) | Chuyển Trích đoạn ⇄ Ghi chú; sách; nội dung (`quote-italic` cho trích đoạn); trang; cảm nghĩ; loại ghi chú. **Biến thể đánh dấu sách nói** (bottom sheet trên U30): dòng mốc "Chương 12 · 18:42" + nút nghe lại 10 giây, "Câu bạn nghe được", "Cảm nghĩ", loại |
 | U15 | Sổ tay | Nhi | Lọc Tất cả · Trích đoạn · Ghi chú; lọc sách; QuoteCard/NoteCard; entry sách nói có chip ▶ mốc |
 | U16 | Chi tiết entry | Nhi | Toàn văn, cảm nghĩ, sách (→ U07), phiên liên quan, ngày, chip mốc; Sửa · Sao chép · Chia sẻ · Xoá |
-| U17 | Tìm kiếm | Nhi | Ô tìm tự focus; chip phạm vi; tìm gần đây; kết quả nhóm theo loại, tô sáng; bộ lọc (sheet); ví dụ `hanh phuc` |
+| U17 | Tìm kiếm | Nhi | Ô tìm tự focus; chip phạm vi; tìm gần đây (lúc chưa gõ — không bắt buộc vẽ mockup); kết quả nhóm theo loại, tô sáng; bộ lọc (sheet); ví dụ `hanh phuc` → 1 kết quả *Đêm trắng* |
 | U18 | Thống kê | Nhi | Bộ chọn năm 2026; 4 thẻ (12 cuốn · 86 giờ · 142 mục · 19 giờ nghe); sách hoàn thành Tháng/Quý; thời gian Ngày/Tuần cột chồng Đọc/Nghe/Thủ công; lịch nhiệt streak; tốc độ 38 trang/giờ; thể loại |
 | U19 | Check-in & lịch | Huy | Streak 12 / dài nhất 21; lịch tháng heat; chạm ngày → chi tiết; Check-in hôm nay → sheet |
 | U20 | Bookmark của tôi | Quân | Bookmark xanh → Karamazov, Bookmark đỏ → Sapiens; Ghi bookmark mới, Đặt bookmark cấu hình sẵn, Đơn của tôi |
