@@ -256,7 +256,7 @@ Chi tiết kỹ thuật: [08-audiobook.md](08-audiobook.md). **Không** dính t�
 | AUDIO-10 | Phiên nghe tự ghi (`ListeningSessionTracker`) theo 08 §6: tạo/tạm dừng/kết thúc; tạm dừng ≥ 15 phút → kết thúc; < 60 giây → tự huỷ; hết sách → hỏi đánh dấu đọc xong (→ U08) | P0 |
 | AUDIO-11 | **Đánh dấu theo mốc** (sheet từ U30): mốc chỉ đọc + nghe lại 10 giây, câu nghe được (tuỳ chọn), cảm nghĩ (tuỳ chọn), loại Trích đoạn/Ghi chú → entry có `audioRef`, `source = audio` | P0 |
 | AUDIO-12 | Chip **▶ Chương · mm:ss** ở U07, U15, U16, U17; chạm → mở U30 tại `positionSec − 3` và phát | P0 |
-| AUDIO-13 | Mini player trên mọi màn hình User khi đang có sách nói mở (bìa S, tên, mốc, phát/tạm dừng; chạm → U30) | P1 |
+| AUDIO-13 | Mini player khi có sách nói đang mở **và không có phiên đọc đang chạy**, chỉ trên màn có thanh điều hướng (U01, U02, U03, U07, U15, U16, U18, U19): bìa XS, tên, mốc, phát/tạm dừng; chạm → U30. **AC:** đang có phiên đọc → chỉ hiện Mini session bar; kết thúc phiên đọc mà sách nói vẫn mở → Mini player hiện lại; nút Đọc theo cùng thứ tự ưu tiên (06-screens §1) | P1 |
 | AUDIO-14 | Lỗi: mất mạng khi phát LibriVox ("Mất kết nối. Đã giữ vị trí nghe."), LibriVox không phản hồi, file không có trên máy này (nút "Chọn lại file"), định dạng không hỗ trợ | P0 |
 
 **AC:**

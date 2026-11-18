@@ -165,7 +165,8 @@ class LibraryScreen extends ConsumerWidget {
 
 - `redirect` toàn cục: chưa đăng nhập → `/login`; `status == locked` → `/locked`; vào `/admin/**` mà không phải admin → `/home`.
 - Thanh điều hướng dưới dùng `StatefulShellRoute` (User: 4 tab + nút "Đọc" ở giữa; Admin: 5 tab).
-- Thanh mini (Mini session bar / Mini player) đặt trong widget shell của User, đọc `activeSessionProvider` và `audioPlayerControllerProvider`; ẩn ở `/read` và `/audio/player/*`.
+- Route **trong shell User** (có thanh điều hướng): `/home`, `/library`, `/library/authors`, `/books/:id`, `/entries`, `/entries/:id`, `/stats`, `/checkin`. Mọi route User khác khai báo `parentNavigatorKey: rootNavigatorKey` để mở toàn màn hình phía trên shell (không có thanh điều hướng, không có thanh mini).
+- Thanh mini đặt trong widget shell của User (nên tự động chỉ hiện trên các route trong shell), đọc `activeSessionProvider` và `audioPlayerControllerProvider` theo thứ tự ưu tiên: phiên `kind = read` đang chạy → Mini session bar; không có, mà trình phát đang nạp một sách → Mini player; không có gì → ẩn. Nút Đọc dùng cùng logic ([06-screens.md §1](06-screens.md#1-bản-đồ-điều-hướng)).
 
 | Route | Màn hình | Route | Màn hình |
 |---|---|---|---|

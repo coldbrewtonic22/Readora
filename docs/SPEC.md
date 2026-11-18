@@ -1,6 +1,6 @@
 # Readora — Spec tổng thể
 
-> **Phiên bản:** 2.0 · **Cập nhật:** 18/11/2026 · **Trạng thái:** Đã chốt phương án (gồm tính năng sách nói)
+> **Phiên bản:** 2.1 · **Cập nhật:** 18/11/2026 · **Trạng thái:** Đã chốt phương án (gồm tính năng sách nói)
 > **Môn học:** Phát triển ứng dụng di động · **Đề tài:** Ứng dụng nhật ký đọc sách cá nhân có tích hợp IoT
 > **Nhóm:** Huy · Lộc · Nhi · Quân (trưởng nhóm)
 > **Hạn:** Báo cáo tiến độ 1 — 25/11/2026 · Nghiệm thu — **14/12/2026**
@@ -293,3 +293,4 @@ Chi tiết: [07-roadmap.md](spec/07-roadmap.md).
 | 11/11/2026 | 1.0 | Chốt phương án ban đầu |
 | 15/11/2026 | 1.1 | Mockup chuyển sang Claude Chat dựng trực tiếp trên Figma (D14) |
 | 18/11/2026 | 2.0 | Thêm tính năng **sách nói** (D16–D19, module AUDIO, U29–U32); dữ liệu mẫu 22 cuốn (D20); vai trò AI (D21); thêm spec 08–11; `AGENTS.md` |
+| 18/11/2026 | 2.1 | Rà Figma lần 2 + 5 đề xuất của Claude Chat: thứ tự ưu tiên thanh mini/nút Đọc, route trong shell, BookCover XS, vùng chạm 48, ví dụ sách nói từ file (10-sample-data §7b), thời điểm minh hoạ 07:35 (§4b), Karamazov 298/980 lúc 20:15 |

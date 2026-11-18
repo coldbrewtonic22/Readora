@@ -31,7 +31,7 @@ Nghe (U30 – Trình phát)
 ├─ [Đánh dấu] → sheet: mốc "Chương 3 · 12:45", trích đoạn nghe được (tuỳ chọn), cảm nghĩ (tuỳ chọn) → entry có audioRef
 └─ Hết sách → phiên kết thúc, hỏi "Đánh dấu là đã đọc xong?" → U08 (đánh giá + cảm nghĩ cuối)
 
-Ra khỏi U30: thanh mini (mini player) hiện trên mọi màn hình User; điều khiển được trên màn hình khoá / thông báo.
+Ra khỏi U30: Mini player hiện trên các màn có thanh điều hướng (trừ khi đang có phiên đọc — phiên đọc được ưu tiên, xem 06-screens §1); điều khiển được trên màn hình khoá / thông báo.
 Sổ tay: entry có audioRef hiện chip "▶ Chương 3 · 12:45" → chạm → mở U30 tại đúng mốc.
 ```
 
@@ -160,7 +160,7 @@ Dùng **chung** `SessionRepository` của module SES (Lộc) với `kind = liste
 | U31 | Chương & hẹn giờ (bottom sheet) | Tab Chương (danh sách, chương đang nghe tô sáng, thời lượng từng chương, chương đã nghe xong có dấu ✓) / Tab Hẹn giờ |
 | U32 | Thêm sách nói từ máy | Chọn file → danh sách track kéo thả sắp xếp, đổi tên chương → tên sách, tác giả, thể loại → Lưu. Trạng thái đang copy file |
 
-Thanh mini khi đang nghe: biến thể của Mini session bar — thay LED Ring bằng **BookCover S** + tên sách + "Chương 3 · 12:45" + nút phát/tạm dừng.
+Mini player: cùng khung với Mini session bar — thay LED Ring bằng **BookCover XS** (32×48) + tên sách + "Chương 3 · 12:45" + nút phát/tạm dừng (hình tròn 40, vùng chạm 48). Hiện ở đâu và khi nào: [06-screens.md §1](06-screens.md#1-bản-đồ-điều-hướng) — thứ tự ưu tiên **phiên đọc đang chạy > sách nói đang mở**, chỉ trên màn có thanh điều hướng.
 
 ## 9. Gói phụ thuộc thêm
 

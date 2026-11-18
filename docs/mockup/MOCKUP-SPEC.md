@@ -136,7 +136,7 @@ Figma: Text Styles cùng tên. Flutter: `TextTheme` + `ReadoraText` extension c�
 | Viền thẻ | 1px `line`, **không** đổ bóng |
 | Đổ bóng nổi (FAB, sheet, thanh mini, snackbar) | `0 6 20 rgba(16,32,26,.14)` |
 | Bóng gáy bìa | `inset 3 0 0 rgba(0,0,0,.18)` + `0 1 2 rgba(0,0,0,.2)` |
-| Vùng chạm tối thiểu | 48 × 48 |
+| Vùng chạm tối thiểu | 48 × 48. Hình **nhìn thấy** được phép nhỏ hơn (nút phát Mini player 40, AudioRefChip 28) nhưng vùng chạm vẫn 48: Figma đặt hình trong khung 48 trong suốt; Flutter dùng `SizedBox(48)`/`minimumSize` hoặc `MaterialTapTargetSize.padded` |
 
 ### 2.4 Biểu tượng
 
@@ -144,7 +144,7 @@ Figma: Text Styles cùng tên. Flutter: `TextTheme` + `ReadoraText` extension c�
 - **Figma:** biểu tượng là chữ ligature; bản đặc dùng font **Material Icons Round** (Figma không chỉnh trục FILL).
 - **Flutter:** package `material_symbols_icons` (`Symbols.x`, `fill: 0/1`); không trộn `Icons.*`.
 - **Không emoji.**
-- Danh sách dùng trong app: `menu_book` · `auto_stories` · `edit_note` · `format_quote` · `insights` · `search` · `nfc` · `light` · `chair` · `person` · `person_off` · `local_fire_department` · `photo_camera` · `document_scanner` · `pause` · `play_arrow` · `stop` · `router` · `qr_code_scanner` · `qr_code` · `lock` · `admin_panel_settings` · `home` · `arrow_back` · `add` · `check` · `close` · `more_vert` · `tune` · `star` · `bookmark` · `calendar_month` · `history` · `settings` · `logout` · `delete` · `edit` · `content_copy` · `share` · `filter_list` · `sort` · `grid_view` · `view_list` · `flash_on` · `crop` · `local_shipping` · `category` · `group` · `dashboard` · `cloud_off` · `notifications` · **sách nói:** `headphones` · `replay_10` · `forward_30` · `skip_previous` · `skip_next` · `speed` · `bedtime` (hẹn giờ) · `queue_music` (danh sách chương) · `bookmark_add` (đánh dấu) · `expand_more` · `library_music` (file từ máy) · `travel_explore` (LibriVox) · `drag_indicator` · `graphic_eq` (đang phát).
+- Danh sách dùng trong app: `menu_book` · `auto_stories` · `edit_note` · `format_quote` · `insights` · `search` · `nfc` · `light` · `chair` · `person` · `person_off` · `local_fire_department` · `photo_camera` · `document_scanner` · `pause` · `play_arrow` · `stop` · `router` · `qr_code_scanner` · `qr_code` · `lock` · `admin_panel_settings` · `home` · `arrow_back` · `add` · `check` · `close` · `more_vert` · `tune` · `star` · `bookmark` · `calendar_month` · `history` · `settings` · `logout` · `delete` · `edit` · `content_copy` · `share` · `filter_list` · `sort` · `grid_view` · `view_list` · `flash_on` · `crop` · `local_shipping` · `category` · `group` · `dashboard` · `cloud_off` · `notifications` · **sách nói:** `headphones` · `replay_10` · `forward_30` · `skip_previous` · `skip_next` · `speed` · `bedtime` (hẹn giờ) · `queue_music` (danh sách chương) · `bookmark_add` (đánh dấu) · `expand_more` · `library_music` (file từ máy) · `travel_explore` (LibriVox) · `drag_indicator` · `graphic_eq` (đang phát) · **bổ sung 18/11:** `refresh` (mọi nút "Thử lại") · `remove` · `check_circle` · `error` · `timer` · `visibility` · `visibility_off` · `mail` · `undo` · `chevron_right` · `keyboard_arrow_down` · `brightness_6` (độ sáng) · `touch_app` (phiên thủ công) · `radio_button_checked` · `radio_button_unchecked`.
 
 ### 2.5 Chuyển động (ghi chú prototype)
 
@@ -176,22 +176,22 @@ Figma: mỗi component là **Component Set** với thuộc tính dạng `Style=�
 
 | Component | Mô tả |
 |---|---|
-| **BookCover** | 2:3; S 40×60 · M 72×108 · L 120×180. `r-xs` + bóng gáy. Tự vẽ: nền `cover/N`, chữ trắng; **S chỉ chữ cái đầu** (Literata 600, trái dưới); M/L tên sách Literata trái dưới + tác giả `caption`. Gắn bookmark: ruy băng `lamp` 10×18 mép trên phải. **Sách nói:** huy hiệu tròn 20 `night` + `headphones` 14 màu `lamp` ở góc dưới phải (thay cho ruy băng — sách nói không có bookmark) |
+| **BookCover** | 2:3; **XS 32×48** (chỉ dùng trong Mini player) · S 40×60 · M 72×108 · L 120×180. `r-xs` + bóng gáy. Tự vẽ: nền `cover/N`, chữ trắng; **XS/S chỉ chữ cái đầu** (Literata 600, trái dưới); M/L tên sách Literata trái dưới + tác giả `caption`. **Tên sách trên bìa chỉ xuống dòng ở khoảng trắng, không bao giờ ngắt giữa một từ** (sai: "Algorit/hms", "Sapie/ns"): tối đa 3 dòng (M) / 4 dòng (L); từ nào dài hơn bề ngang thì giảm cỡ chữ tới tối thiểu 11; vẫn không vừa thì cắt bằng "…". Flutter: đo bằng `TextPainter` trong widget BookCover. Gắn bookmark: ruy băng `lamp` 10×18 mép trên phải. **Sách nói:** huy hiệu tròn 20 `night` + `headphones` 14 màu `lamp` ở góc dưới phải (thay cho ruy băng — sách nói không có bookmark) |
 | **BookRow** | BookCover S + `book-title` + tác giả `body-sm ink-2` + dòng phụ (tiến độ / ngày xong / Rating / "Sách nói · còn 54 giờ") |
 | **Rating** | 5 sao, 16 hoặc 32. Đầy `primary` FILL, rỗng `line`. Không dùng `lamp` |
-| **ProgressBar** | Cao 4, `surface-2` / `primary`, pill; nhãn `312/980 trang` hoặc `11% · còn 54 giờ` |
+| **ProgressBar** | Cao 4, `surface-2` / `primary`, pill; nhãn `298/980 trang` hoặc `11% · còn 54 giờ` |
 | **LED Ring** | 16 chấm. Large: bán kính 112, chấm 14 (U10). Small: bán kính 22 (U01). Mini: vòng 32, chấm 3 (thanh mini). Sáng `lamp` + quầng `0 0 12 3 rgba(240,169,46,.55)`; tắt `led-off`. Vắng: viền hổ phách mờ. Offline: xám. Số chấm sáng = `floor(phút hôm nay / mục tiêu × 16)`, tối đa 16 |
 | **DeviceStatusPill** | Cao 24, pill, nền `surface-2` (nền đêm: `night-2`); chấm 8 + `caption`: Có người (`lamp`) · Vắng (`ink-3`) · Offline (chấm rỗng `offline`) |
 | **StreakBadge** | `local_fire_department` FILL `lamp` + số `title-sm` (lớn: 32 + `title-lg`) |
 | **Heat cell** | 14×14, bo 3, `heat/0…4` |
 | **Highlight** | Nền `lamp-soft`, chữ `lamp-ink`, bo 3, padding ngang 2 |
 | **Mini session bar** | Nổi trên bottom nav, cao 56, `night`, `r-md`, bóng nổi: LED Ring mini + `book-title-sm night-ink` + đồng hồ `timecode` + nút tạm dừng |
-| **Mini player** *(mới)* | Cùng khung Mini session bar; trái: BookCover S; giữa: `book-title-sm night-ink` + dòng `timecode night-ink-2` "Chương 12 · 18:42"; phải: nút phát/tạm dừng tròn 40 nền `lamp`, biểu tượng `night`. Thanh tiến độ chương 2px `lamp` sát mép dưới |
+| **Mini player** *(mới)* | Cùng khung Mini session bar (cao 56); trái: **BookCover XS** 32×48; giữa: `book-title-sm night-ink` + dòng `timecode night-ink-2` "Chương 12 · 18:42"; phải: nút phát/tạm dừng **hình tròn 40** nền `lamp`, biểu tượng `night`, đặt trong **vùng chạm 48**. Thanh tiến độ chương 2px `lamp` sát mép dưới. Khi nào hiện: [06-screens.md §1](../spec/06-screens.md#1-bản-đồ-điều-hướng) |
 | **Seek bar** *(mới)* | Trên nền đêm: Slider (ray `night-2`, phần đã nghe `lamp`) + hai nhãn `timecode night-ink-2` hai đầu (`18:42` … `24:10`) |
 | **Player controls** *(mới)* | Hàng 5 nút: `skip_previous` 48 · `replay_10` 48 · **Phát/Tạm dừng** tròn 72 nền `lamp` biểu tượng `night` 36 · `forward_30` 48 · `skip_next` 48. Biểu tượng phụ màu `night-ink` |
 | **Player actions** *(mới)* | Hàng 4 nút nhãn dưới (`caption night-ink-2`): `speed` "1.25×" · `bedtime` "Hẹn giờ" (khi bật: "Còn 23 phút", màu `lamp`) · `queue_music` "Chương" · `bookmark_add` "Đánh dấu" |
 | **TrackRow** *(mới)* | Cao 56: số chương `caption ink-2` (rộng 32) · tên chương `body` (1 dòng, cắt …) · thời lượng `timecode ink-2`. Đang nghe: nền `lamp-soft`, chữ `lamp-ink`, `graphic_eq` thay số. Đã nghe xong: `check` 18 `ink-2` |
-| **AudioRefChip** *(mới)* | Chip cao 28, pill, nền `surface-2`, `play_arrow` 16 + `timecode` "Chương 12 · 18:42" chữ `ink`. Chạm → mở U30 tại mốc |
+| **AudioRefChip** *(mới)* | Chip **nhìn thấy cao 28, vùng chạm 48**, pill, nền `surface-2`, `play_arrow` 16 + `timecode` "Chương 12 · 18:42" chữ `ink`. Chạm → mở U30 tại mốc |
 | **LibrivoxResultRow** *(mới)* | BookCover S (tự vẽ) + `book-title` + tác giả `body-sm ink-2` + meta `caption ink-2` "English · 61 giờ · 365 chương" + nút `add` Tonal |
 | **SourceNote** *(mới)* | Dòng `caption ink-2` có biểu tượng 16: `travel_explore` "Sách nói từ LibriVox — miền công cộng" / `library_music` "File trên máy này" |
 
@@ -205,16 +205,16 @@ Figma: mỗi component là **Component Set** với thuộc tính dạng `Style=�
 | **NoteCard** | Chip loại (`Giữa chừng` `primary-soft` / `Sau phiên đọc` `primary-soft` / `Đọc xong` `lamp-soft`); nội dung `body`; meta |
 | **Bottom sheet** | `surface`, bo trên `r-lg`, tay kéo 32×4 `line`, padding 24; nền phía sau tối 40% |
 | **Snackbar** | Nền `ink`, chữ `paper`, `r-sm`, nổi trên bottom nav 8; nút hành động chữ `primary-soft` |
-| **EmptyState** | Biểu tượng 48 trong vòng 88 `primary-soft` + `title-sm` + một câu hướng dẫn + một nút Secondary |
+| **EmptyState** | Biểu tượng 48 trong vòng 88 `primary-soft` + `title-sm` + một câu hướng dẫn + một nút Secondary. Trạng thái lỗi: nút "Thử lại" có biểu tượng `refresh` (áp dụng cho **mọi** nút "Thử lại", kể cả banner lỗi U30) |
 | **Biểu đồ** | Cột `primary` (kỳ hiện tại `lamp`), bo đầu 4; lưới 1px `line`; nhãn `caption ink-2`. **Cột chồng Đọc/Nghe/Thủ công:** Đọc `primary` · Nghe `primary-soft` có viền 1px `primary` · Thủ công `surface-2`. Có chú thích |
 
 ### 3.4 Điều hướng
 
 | Component | Mô tả |
 |---|---|
-| **Status bar** | 28, giờ `20:15`; `ink` (nền đêm: `night-ink`) |
+| **Status bar** | 28, giờ theo thời điểm của khung: mặc định `20:15`; U09 `19:33`; khung minh hoạ Mini player `07:35` (10-sample-data §1, §4b). `ink` (nền đêm: `night-ink`) |
 | **Top app bar** | Tab chính: `title-lg` trái + kính lúp + avatar 32. Màn con: `arrow_back` + `title` + hành động phải |
-| **Bottom nav (User)** | 72 + 16 thanh cử chỉ; 4 tab + **nút Đọc** tròn 56 giữa: mặc định `primary` + `menu_book`; có phiên đọc: `night`, viền 2px `lamp`, biểu tượng `lamp`; **có sách nói đang mở: `night`, viền 2px `lamp`, biểu tượng `headphones` `lamp`**. Tab chọn: FILL + ruy băng `primary` 10×14 phía trên |
+| **Bottom nav (User)** | 72 + 16 thanh cử chỉ; 4 tab + **nút Đọc** tròn 56 giữa: mặc định `primary` + `menu_book`; có phiên đọc: `night`, viền 2px `lamp`, biểu tượng `lamp`; **có sách nói đang mở và không có phiên đọc: `night`, viền 2px `lamp`, biểu tượng `headphones` `lamp`** (thứ tự ưu tiên ở 06-screens §1). Tab chọn: FILL + ruy băng `primary` 10×14 phía trên |
 | **Bottom nav (Admin)** | 5 tab: Tổng quan (`dashboard`) · Người dùng (`group`) · Danh mục (`menu_book`) · Bookmark (`nfc`) · Thiết bị (`router`) |
 
 ---
@@ -228,14 +228,17 @@ Figma: mỗi component là **Component Set** với thuộc tính dạng `Style=�
 | Cover | Bìa 1920×1080 |
 | Design System | Các board: Màu · Chữ · Biểu tượng · Component — Cơ bản · Component — Đọc sách & nghe · Component — Thẻ & phản hồi · Component — Điều hướng |
 | C · Auth | C01–C06 |
-| U · Home & Library | U01–U08 (+ U07 biến thể sách nói) |
+| U · Home & Library | U01–U08 (+ U07 biến thể sách nói, U02 minh hoạ Mini player lúc 07:35) |
 | U · Reading | U09–U12 |
 | U · Notebook & Search | U13–U17 (+ U14 biến thể đánh dấu sách nói) |
 | U · Stats & Check-in | U18, U19 |
 | U · Bookmarks & Devices | U20–U26 |
 | U · Profile & Settings | U27, U28 + vài màn chế độ tối |
-| **U · Audiobook** | U29–U32 + Mini player minh hoạ |
+| **U · Audiobook** | U29–U32 + U01 minh hoạ Mini player lúc 07:35 |
 | A · Admin | A01–A11 |
+
+- **Thanh điều hướng + thanh mini chỉ vẽ trên U01, U02, U03, U07, U15, U16, U18, U19** (06-screens §1). Các màn khác: không thanh điều hướng, không thanh mini.
+- Mọi chú thích của khung (caption) nằm **trong** khung `cell / …`; không để text rời ngoài khung bao.
 
 ### 4.2 Bố trí khung — **không bao giờ để khung chèn nhau**
 
@@ -263,7 +266,9 @@ Các con số phải nhất quán giữa mọi màn hình (trích):
 |---|---|
 | Thời điểm | Tối thứ Tư 11/11/2026, `20:15` |
 | Người dùng | Lan Chi · `lanchi@example.com` |
-| Đang đọc (U10) | *Anh em nhà Karamazov* — đồng hồ **42:18**, từ **trang 298**, tiến độ **312/980** sau phiên |
+| Đang đọc (U10) | *Anh em nhà Karamazov* — đồng hồ **42:18**, từ **trang 298**. Mọi màn lúc 20:15 hiện **298/980** (phiên chưa lưu); **312** chỉ xuất hiện ở U11 khi nhập trang cuối |
+| Thanh mini lúc 20:15 | **Mini session bar** (phiên đọc được ưu tiên hơn sách nói đang mở) |
+| Khung minh hoạ Mini player | Sáng thứ Ba 10/11, `07:35` — xem 10-sample-data §4b |
 | Hôm nay | **42 / 60 phút** → LED Ring **11/16** |
 | Streak | **12 ngày** (dài nhất 21) |
 | Năm 2026 | **12** cuốn đã đọc · **86 giờ** (67 đọc + 19 nghe) · **38 trang/giờ** · sổ tay **142 mục** |
@@ -293,7 +298,7 @@ Các con số phải nhất quán giữa mọi màn hình (trích):
 - **U17 Tìm kiếm:** truy vấn `hanh phuc` → QuoteCard *Đêm trắng* với "**hạnh phúc**" được Highlight. Một kết quả khác là entry sách nói có AudioRefChip.
 - **U18 Thống kê:** khoảng cách khối 24; mỗi biểu đồ trong Card có tiêu đề + Segmented. Biểu đồ thời gian là cột chồng Đọc/Nghe/Thủ công có chú thích.
 - **U29 Khám phá sách nói:** Top bar "Sách nói" + `arrow_back`. Search bar "Tìm theo tên hoặc tác giả (tiếng Anh)". Segmented Tên / Tác giả. Khi chưa tìm: tiêu đề "Gợi ý từ tủ sách của bạn" + 7 LibrivoxResultRow (10-sample-data §7); *War and Peace* và *Wuthering Heights* đã có trong thư viện → thay nút `add` bằng nhãn `caption ink-2` "Đã có trong thư viện". Cuối danh sách: SourceNote LibriVox. Sheet chi tiết: BookCover L, tên, tác giả, "English · 9 giờ · 12 chương", 3 TrackRow đầu, nút Primary "Thêm vào thư viện".
-- **U30 Trình phát (anh em với U10):** nền `night`. Trên: `expand_more` + "Đang nghe" `label night-ink-2` + `more_vert`. Giữa trên: BookCover L (có bóng nổi nhẹ trên nền đêm). Dưới bìa: *Chiến tranh và hòa bình* (`book-title` 18, `night-ink`) + "Book One: Chapter XII" (`body-sm night-ink-2`) + `graphic_eq` `lamp`. Seek bar 18:42 / 24:10. Player controls. Player actions (1.25× · Hẹn giờ · Chương · Đánh dấu). Không dùng LED Ring. Trạng thái: Đang phát · Tạm dừng · Đang tải (nút Phát thành vòng xoay `lamp`) · Lỗi mạng (banner `danger-soft` trên seek bar) · File không có trên máy này (bìa mờ + EmptyState trên nền đêm + nút "Chọn lại file").
+- **U30 Trình phát (anh em với U10):** nền `night`. Trên: `expand_more` + "Đang nghe" `label night-ink-2` + `more_vert`. Giữa trên: BookCover L (có bóng nổi nhẹ trên nền đêm). Dưới bìa: *Chiến tranh và hòa bình* (`book-title`, `night-ink`) + "Book One: Chapter XII" (`body-sm night-ink-2`) + `graphic_eq` `lamp`. Seek bar 18:42 / 24:10. Player controls. Player actions (1.25× · Hẹn giờ · Chương · Đánh dấu). Không dùng LED Ring. Trạng thái: Đang phát · Tạm dừng · Đang tải (nút Phát thành vòng xoay `lamp`) · Lỗi mạng (banner `danger-soft` trên seek bar) · File không có trên máy này (bìa mờ + EmptyState trên nền đêm + nút "Chọn lại file").
 - **U31 sheet Chương & hẹn giờ:** Segmented Chương / Hẹn giờ. Chương: TrackRow (Chương 11 ✓, Chương 12 đang nghe, …). Hẹn giờ: danh sách lựa chọn radio (Tắt · 15 · 30 · 45 · 60 phút · Hết chương này).
 - **U32 Thêm sách nói từ máy:** bước 1 nút lớn "Chọn file âm thanh" (`library_music`) + gợi ý định dạng; bước 2 danh sách TrackRow có `drag_indicator` và nút sửa tên; bước 3 TextField tên/tác giả + chip thể loại; nút Primary "Lưu sách nói". Trạng thái đang copy: ProgressBar "Đang sao chép 2/5 file".
 - **Admin (A01–A11):** mật độ cao hơn (dòng 64). Top bar có chip "Quản trị" `primary-soft`. A03 có khối `lock` + "Admin không xem được sách, sổ tay và phiên đọc của người dùng."
@@ -353,3 +358,7 @@ Nếu cần bản HTML (ví dụ để import bằng html.to.design): mỗi file
 | 18/11/2026 | Quy tắc §4.2: Auto Layout bao ngoài, cấm khung chèn nhau | Board Design System đang chèn nhau |
 | 18/11/2026 | Tua lùi 10 giây (`replay_10`) thay 15 giây | Material Symbols không có `replay_15` |
 | 18/11/2026 | Mockup chính thức trên Figma; HTML chuyển thành phụ lục §8 | D14 |
+| 18/11/2026 | Thứ tự ưu tiên nút Đọc / thanh mini: phiên đọc > sách nói đang mở; thanh mini chỉ ở màn có thanh điều hướng; khung minh hoạ Mini player chỉ ở Home & Library và Audiobook, theo thời điểm 07:35 10/11 | Đề xuất của Claude Chat; dữ liệu 20:15 có cả hai |
+| 18/11/2026 | BookCover XS 32×48 (chỉ Mini player); hình 40/28 nhưng vùng chạm 48 | Đề xuất của Claude Chat |
+| 18/11/2026 | Bìa không ngắt giữa từ; `refresh` cho "Thử lại"; U30 dùng `book-title` 16; thêm 15 biểu tượng đã có trong Figma | Rà Figma 18/11 |
+| 18/11/2026 | Karamazov hiện 298/980 ở mọi màn lúc 20:15 (312 chỉ ở U11) | Bảng sách ghi 312 gây lệch U02 với U01/U07 |

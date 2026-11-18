@@ -4,7 +4,7 @@
 
 ## 1. Quy ước
 
-- **Thời điểm "hiện tại" trong mockup:** tối **thứ Tư 11/11/2026, 20:15**.
+- **Thời điểm "hiện tại" trong mockup:** tối **thứ Tư 11/11/2026, 20:15**. Phiên đọc đang chạy nên mọi tiến độ là giá trị **trước khi lưu phiên** (Karamazov đang ở trang **298**). Chỉ hai ngoại lệ có thời điểm riêng: U09 (lúc chạm bookmark, **19:33**) và khung minh hoạ Mini player (§4b).
 - **Người dùng mẫu:** **Lan Chi** — `lanchi@example.com`, role `user`.
 - **Tên sách:** dùng **tên bản dịch tiếng Việt** khi chắc chắn có bản dịch phổ biến; nếu không chắc → **giữ tên tiếng Anh**.
 - **Số trang:** xấp xỉ, chỉ để demo (không cần khớp ấn bản thật).
@@ -48,7 +48,7 @@ Viết tắt trạng thái: **R** đang đọc · **W** muốn đọc · **F** �
 | 10 | Đêm trắng | Белые ночи | Fyodor Dostoevsky | paper | world-lit | F | 120/120 | 08/04/2026 | 11/04/2026 | 5 | ✅ |
 | 11 | Chàng ngốc | Идиот | Fyodor Dostoevsky | paper | world-lit, philosophy | F | 760/760 | 01/08/2026 | 19/09/2026 | 4 | ✅ |
 | 12 | Tội ác và hình phạt | Преступление и наказание | Fyodor Dostoevsky | paper | world-lit, psychology | F | 680/680 | 14/04/2026 | 26/05/2026 | 5 | ✅ |
-| 13 | Anh em nhà Karamazov | Братья Карамазовы | Fyodor Dostoevsky | paper | world-lit, philosophy | **R** | **312/980** | 20/10/2026 | | | ✅ |
+| 13 | Anh em nhà Karamazov | Братья Карамазовы | Fyodor Dostoevsky | paper | world-lit, philosophy | **R** | **298/980** (→ 312 sau khi lưu phiên ở U11) | 20/10/2026 | | | ✅ |
 | 14 | The Song of Achilles | The Song of Achilles | Madeline Miller | ebook | world-lit | W | 0/416 | | | | |
 | 15 | Tư duy nhanh và chậm | Thinking, Fast and Slow | Daniel Kahneman | paper | psychology, business | F | 610/610 | 25/02/2026 | 30/03/2026 | 4 | |
 | 16 | Algorithms to Live By | Algorithms to Live By | Brian Christian, Tom Griffiths | paper | science, tech | W | 0/368 | | | | |
@@ -93,6 +93,23 @@ Viết tắt trạng thái: **R** đang đọc · **W** muốn đọc · **F** �
 | Lần đọc trước của Karamazov | Hôm qua (10/11/2026), 45 phút, trang 271 → 298 |
 | Ghi chú gần nhất của Karamazov | "Ivan nói như thể đang tự cãi với chính mình. Đọc lại đoạn này sau." — tr. 287 |
 | Quote ngẫu nhiên ở Trang chủ | "Trên hết, đừng tự dối lòng mình." — *Anh em nhà Karamazov*, tr. 54 |
+| Lúc chạm bookmark (U09, 19:33) | Hôm nay **0/60 phút**, streak 12, Karamazov trang 298 |
+| Sau khi lưu phiên (U11) | Trang cuối **312** (298 → 312, 14 trang), streak lên **13** |
+
+> Thanh mini lúc 20:15 là **Mini session bar** (phiên đọc Karamazov). *Chiến tranh và hòa bình* vẫn "đang mở" (tạm dừng) nhưng phiên đọc được ưu tiên — xem [06-screens.md §1](06-screens.md#1-bản-đồ-điều-hướng).
+
+## 4b. Thời điểm minh hoạ Mini player: sáng thứ Ba 10/11/2026, 07:35
+
+Dùng **chỉ** cho các khung minh hoạ Mini player (U01, U02 biến thể "có sách nói đang mở"). Lúc này chưa có phiên đọc nào trong ngày; Lan Chi vừa nghe xong phiên 07:10–07:32 (§6).
+
+| Thứ | Giá trị |
+|---|---|
+| Status bar | `07:35` · "Thứ Ba, 10 tháng 11" · "Chào buổi sáng, Lan Chi" |
+| Hôm nay | **22 / 60 phút** (toàn bộ từ phiên nghe) |
+| Streak | **12** ngày (10/11 đã đủ 5 phút nên đã tính) |
+| Góc đọc | Góc đọc phòng ngủ — online, **Vắng**, đèn tắt |
+| Đang đọc | Karamazov **271/980** · Sapiens **131/560** · Chiến tranh và hòa bình **11% · còn 54 giờ 20 phút** |
+| Mini player | *Chiến tranh và hòa bình* — Chương 12 · **18:42**, tạm dừng; nút Đọc ở dạng sách nói (`headphones`) |
 
 ## 5. Trích đoạn mẫu (tự dịch từ nguyên tác miền công cộng)
 
@@ -135,6 +152,28 @@ Tên tiếng Anh như trên LibriVox; thời lượng xấp xỉ, **cần xác m
 | White Nights and Other Stories | Fyodor Dostoyevsky | English | 9 giờ | #10 |
 | Wuthering Heights | Emily Brontë | English | 12 giờ | #19 |
 | Nobody's Boy | Hector Malot | English | 13 giờ | #1 |
+
+- Số chương đã dùng trong Figma: *War and Peace* **365 chương**, *White Nights and Other Stories* **12 chương**.
+- Tên và thời lượng từng chương trong Figma là **minh hoạ**, sẽ thay bằng số thật sau POC LibriVox: sheet chi tiết U29 (*White Nights* — First Night 42:10 · Second Night 58:31 · Third Night 24:05) và U31 (*War and Peace* Book One: Chapter X 22:47 · XI 19:56 · **XII 24:10** · XIII 21:34 · XIV 17:02 · XV 20:18 · XVI 18:45). Riêng Chương 12 = 24:10 là số cố định của dữ liệu mẫu.
+
+## 7b. Sách nói từ file (ví dụ cho U30, U32)
+
+**Không gia đình (bản thu của nhóm)** — ví dụ **ngoài** 22 cuốn, **không** tính vào thư viện của Lan Chi, công cụ seed **không** tạo (nhóm thêm trực tiếp qua U32 khi demo, xem [08-audiobook.md §11](08-audiobook.md#11-ghi-chú-bản-quyền--demo)).
+
+| Trường | Giá trị |
+|---|---|
+| Tên sách · tác giả | Không gia đình (bản thu của nhóm) · Hector Malot |
+| Định dạng · nguồn | `audio` · `audio.source = local` |
+| Thể loại | Văn học nước ngoài, Thiếu nhi |
+| Tổng | **5 file · 42 phút · 38 MB** |
+| Chương 1 — Ở làng | `khong-gia-dinh-01.mp3` · 08:12 |
+| Chương 2 — Người cha nuôi | `khong-gia-dinh-02.mp3` · 09:40 |
+| Chương 3 — Gánh hát của cụ Vitalis | `khong-gia-dinh-03.mp3` · 07:55 |
+| Chương 4 — Ngôi nhà của mẹ | `khong-gia-dinh-04.mp3` · 08:30 |
+| Chương 5 — Lên đường | `khong-gia-dinh-05.mp3` · 07:43 |
+
+- U30 "File không có trên máy này": đang ở **Chương 2 — Người cha nuôi** (dòng phụ là tên chương, không phải tên file).
+- U32 bước 3 "đang sao chép": **2/5 file**.
 
 ## 8. Dữ liệu cho phân hệ Admin
 

@@ -21,11 +21,17 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
                                                                              * chỉ hiện với admin
 ```
 
-- **Nút ĐỌC** (giữa thanh điều hướng): có phiên đọc đang chạy → U10; có sách nói đang mở → U30; không có gì → sheet "Chạm bookmark vào mặt sau điện thoại, hoặc chọn sách" liệt kê sách `reading` (sách nói có biểu tượng tai nghe, chọn → U30).
-- **Thanh mini** phía trên thanh điều hướng (mọi màn hình User trừ U10, U30):
-  - Phiên đọc đang chạy → **Mini session bar** (LED Ring mini + tên sách + đồng hồ + tạm dừng).
-  - Sách nói đang mở (phát hoặc tạm dừng) → **Mini player** (bìa S + tên sách + "Chương 12 · 18:42" + phát/tạm dừng).
-  - Không bao giờ hiện cả hai (chỉ một phiên `active`).
+- **"Sách nói đang mở"** = trình phát đang nạp một sách nói (đang phát hoặc tạm dừng). Đây **không** phải phiên `active`: có thể vừa có phiên đọc đang chạy, vừa có sách nói đang mở ở trạng thái tạm dừng (dữ liệu mẫu lúc 20:15 đúng là như vậy). Không thể có phiên đọc đang chạy **và** sách nói đang phát cùng lúc (SES-06, [08-audiobook.md §6](08-audiobook.md#6-phiên-nghe--thống-kê)).
+- **Thứ tự ưu tiên** dùng chung cho nút ĐỌC và thanh mini: **phiên đọc đang chạy > sách nói đang mở > không có gì**.
+
+  | Tình huống | Nút ĐỌC (giữa thanh điều hướng) | Thanh mini |
+  |---|---|---|
+  | Có phiên đọc đang chạy (dù có sách nói đang mở hay không) | `night` + viền `lamp` + `menu_book` → U10 | **Mini session bar** (LED Ring mini + tên sách + đồng hồ + tạm dừng) → U10 |
+  | Không có phiên đọc, có sách nói đang mở | `night` + viền `lamp` + `headphones` → U30 | **Mini player** (BookCover XS + tên sách + "Chương 12 · 18:42" + phát/tạm dừng) → U30 |
+  | Không có gì | `primary` + `menu_book` → sheet "Chạm bookmark vào mặt sau điện thoại, hoặc chọn sách" liệt kê sách `reading` (sách nói có biểu tượng tai nghe, chọn → U30) | Không hiện |
+
+- **Màn có thanh điều hướng dưới** (nằm trong `StatefulShellRoute`): U01, U02, U03, U07, U15, U16, U18, U19. Thanh mini **chỉ** hiện trên các màn này, nổi ngay trên thanh điều hướng.
+- **Mọi màn khác** (C01–C06, U04–U06, U08–U14, U17, U20–U32) mở toàn màn hình phía trên shell: **không** có thanh điều hướng, **không** có thanh mini. Lý do: các màn theo luồng đã có nút chính ở đáy; U10/U30 chính là màn phiên/trình phát. U09, U31 là sheet nên giữ nguyên nền phía sau.
 
 ## 2. Màn hình chung
 
@@ -49,7 +55,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | U05 | Quét ISBN | Quân | Camera, khung quét, đèn flash, nhập ISBN tay, trạng thái "Đang tra cứu…" |
 | U06 | Thông tin sách (form) | Huy | Bìa, tên, tên gốc, tác giả (chip), ISBN, số trang, NXB, năm, định dạng, thể loại, trạng thái, ngày; nhãn nguồn dữ liệu |
 | U07 | Chi tiết sách | Huy | Header bìa L + tên (display) + tên gốc + tác giả + sao; tiến độ; số liệu (giờ, phiên, tốc độ); bookmark; nút chính; tab Sổ tay / Phiên đọc. **Biến thể sách nói:** tiến độ theo thời lượng ("còn 54 giờ 20 phút"), nút "Nghe tiếp", tab **Chương**, dòng "Sách nói từ LibriVox — miền công cộng" hoặc "File trên máy này" |
-| U08 | Đọc xong sách | Huy (+ Lộc) | Ăn mừng nhẹ; Rating 32; ô "Cảm nghĩ sau khi đọc xong"; ngày hoàn thành; gợi ý chuyển bookmark |
+| U08 | Đọc xong sách | Huy (+ Lộc) | Ăn mừng nhẹ; Rating 32; ô "Cảm nghĩ sau khi đọc xong"; ngày hoàn thành; gợi ý "Chuyển bookmark sang sách khác?" **chỉ khi sách đang gắn bookmark** (*Hai số phận* trong dữ liệu mẫu không có → ẩn) |
 | U09 | Chạm bookmark (sheet) | Quân | "Đã nhận bookmark"; BookCover M có ruy băng; "Trang 298/980 · lần đọc trước: hôm qua"; ghi chú gần nhất; Bắt đầu đọc (đếm ngược 3 giây); Mở sách. Biến thể: thẻ kho, chưa gán, của người khác, thu hồi |
 | U10 | Phiên đọc | Lộc | **Màn đặc trưng:** nền `night`, LED Ring lớn + đồng hồ 42:18 + "Hôm nay 42/60 phút"; tên sách + "Bắt đầu từ trang 298"; pill góc đọc; nút nhanh Chụp trích đoạn · Ghi chú · Độ sáng; Tạm dừng (Night outline) + Kết thúc (Lamp). 3 trạng thái: Đang đọc · Tạm dừng — bạn đã rời góc đọc · Góc đọc offline |
 | U11 | Kết thúc phiên | Lộc | Thời gian thực đọc, thời gian tạm dừng; trang bắt đầu → trang cuối (bước ±); "Cảm nghĩ sau phiên đọc"; Lưu phiên; "Đã check-in hôm nay" |
@@ -109,7 +115,8 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | U29 | Không có kết quả; Lỗi mạng |
 | U30 | Đang phát; Tạm dừng; Đang tải; File không có trên máy này |
 | A08 | Đang ghi thẻ từng item |
-| Mọi trang User | Một khung minh hoạ Mini session bar và một khung Mini player |
+| Mini session bar | Không cần khung riêng: mọi màn có thanh điều hướng lúc 20:15 đã hiện nó |
+| Mini player | Chỉ ở trang **U · Home & Library** (U02 biến thể) và **U · Audiobook** (U01 minh hoạ), theo thời điểm 07:35 ngày 10/11 ([10-sample-data.md §4b](10-sample-data.md#4b-thời-điểm-minh-hoạ-mini-player-sáng-thứ-ba-10112026-0735)) |
 
 ## 6. Trang Figma
 
@@ -124,7 +131,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | U · Stats & Check-in | U18, U19 |
 | U · Bookmarks & Devices | U20–U26 |
 | U · Profile & Settings | U27, U28 + vài màn ở chế độ tối |
-| **U · Audiobook** *(mới)* | U29–U32 + biến thể U07, U14 sách nói + Mini player |
+| **U · Audiobook** *(mới)* | U29–U32 + U01 minh hoạ Mini player (U07 biến thể sách nói nằm ở Home & Library, U14 biến thể đánh dấu nằm ở Notebook & Search) |
 | A · Admin | A01–A11 |
 
 ## 7. Thống kê theo người
