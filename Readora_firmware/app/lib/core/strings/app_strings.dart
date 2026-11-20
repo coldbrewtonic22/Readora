@@ -1,5 +1,10 @@
 abstract final class AppStrings {
   static const bookMissing = 'Không tìm thấy sách.';
+  static const bookLookupNotFound = 'Chưa tìm thấy sách theo ISBN này.';
+  static const bookLookupRateLimited =
+      'Nguồn tra cứu đang giới hạn lượt tìm. Bạn có thể thử lại hoặc nhập thông tin sách.';
+  static const bookLookupUnavailable =
+      'Chưa tra cứu được ISBN. Bạn có thể nhập thông tin sách.';
   static const bookEdit = 'Sửa thông tin sách';
   static const bookUpdatePage = 'Cập nhật trang';
   static const bookTotalHours = 'Tổng giờ đọc';

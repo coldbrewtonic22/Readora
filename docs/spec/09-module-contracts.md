@@ -145,7 +145,8 @@ final genresProvider = StreamProvider<List<Genre>>(...);   // chỉ active, theo
 ```dart
 // core/services/book_lookup_service.dart
 class BookLookupService {
-  /// catalog → Google Books → OpenLibrary. null nếu không tìm thấy (UI mở form nhập tay).
+  /// catalog → Google Books → OpenLibrary. null nếu cả hai nguồn ngoài đều không có kết quả.
+  /// Nếu chưa tìm được và có lỗi nguồn, trả lỗi để UI hiện cách nhập tay.
   Future<BookDraft?> byIsbn(String isbn13);
   /// Google Books, tối đa 20 kết quả.
   Future<List<BookDraft>> search(String query);

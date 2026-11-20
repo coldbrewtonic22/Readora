@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/firebase/firestore_paths.dart';
 import '../../../core/strings/app_strings.dart';
+import '../../../core/utils/vi_normalizer.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../books/domain/book.dart';
 import '../domain/audio_book_data.dart';
@@ -150,6 +151,14 @@ class LibrivoxClient {
         )
         .timeout(const Duration(seconds: 15));
     var response = await request(term);
+    String? fullAuthor;
+    if (response.statusCode == 404 && author && !term.startsWith('^')) {
+      final words = term.split(RegExp(r'\s+'));
+      if (words.length > 1) {
+        fullAuthor = normalizeVi(words.join(' '));
+        response = await request(words.last);
+      }
+    }
     if (response.statusCode == 404 &&
         !author &&
         term.isNotEmpty &&
@@ -179,6 +188,10 @@ class LibrivoxClient {
     final books = <BookDraft>[];
     for (final raw
         in (data['books'] as List).whereType<Map<String, dynamic>>()) {
+      if (fullAuthor != null &&
+          !_authorNames(raw).any((name) => normalizeVi(name) == fullAuthor)) {
+        continue;
+      }
       if (await _book(raw) case final book?) books.add(book);
     }
     return books;
@@ -189,6 +202,16 @@ class LibrivoxClient {
     Map values => values.values.whereType<Map<String, dynamic>>().toList(),
     _ => [],
   };
+
+  static Iterable<String> _authorNames(Map<String, dynamic> raw) =>
+      _rows(raw['authors'])
+          .map(
+            (person) => [
+              person['first_name'],
+              person['last_name'],
+            ].whereType<String>().join(' ').trim(),
+          )
+          .where((name) => name.isNotEmpty);
 
   Future<BookDraft?> _book(Map<String, dynamic> raw) async {
     final id = raw['id']?.toString();
@@ -217,18 +240,9 @@ class LibrivoxClient {
       }
     }
     if (tracks.isEmpty || tracks.length > 500) return null;
-    final authors = _rows(raw['authors']);
     return BookDraft(
       title: title,
-      authors: authors
-          .map(
-            (person) => [
-              person['first_name'],
-              person['last_name'],
-            ].whereType<String>().join(' ').trim(),
-          )
-          .where((name) => name.isNotEmpty)
-          .toList(),
+      authors: _authorNames(raw).toList(),
       coverUrl: _secure(raw['coverart_thumbnail'] ?? raw['coverart_jpg']),
       language: raw['language'] as String?,
       format: BookFormat.audio,

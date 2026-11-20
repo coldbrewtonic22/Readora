@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'package:readora/app/theme/tokens.dart';
+import 'package:readora/core/errors/app_exception.dart';
+import 'package:readora/core/strings/app_strings.dart';
 import 'package:readora/core/utils/isbn.dart';
 import 'package:readora/features/books/application/books_providers.dart';
 import 'package:readora/features/lookup/data/book_lookup.dart';
@@ -64,16 +66,15 @@ class _IsbnScanScreenState extends ConsumerState<IsbnScanScreen> {
       final draft = await ref.read(bookLookupServiceProvider).byIsbn(isbn);
       if (!mounted) return;
       if (draft == null) {
-        setState(() => _message = 'Chưa tìm thấy sách theo ISBN này.');
+        setState(() => _message = AppStrings.bookLookupNotFound);
       } else {
         await _openForm(draft);
       }
+    } on AppException catch (error) {
+      if (mounted) setState(() => _message = error.message);
     } on Exception {
       if (mounted) {
-        setState(
-          () => _message =
-              'Chưa tra cứu được ISBN. Bạn có thể nhập thông tin sách.',
-        );
+        setState(() => _message = AppStrings.bookLookupUnavailable);
       }
     } finally {
       if (mounted) setState(() => _busy = false);

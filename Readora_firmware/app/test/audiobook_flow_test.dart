@@ -34,6 +34,31 @@ const _book = Book(
 );
 
 void main() {
+  test(
+    'LibriVox falls back to surname and keeps the requested author',
+    () async {
+      final queries = <String?>[];
+      final client = LibrivoxClient(
+        MockClient((request) async {
+          final query = request.url.queryParameters['author'];
+          queries.add(query);
+          if (query == 'Jane Austen') {
+            return http.Response('{}', 404);
+          }
+          return http.Response('''
+          {"books":[
+            {"id":"1","title":"Emma","authors":[{"first_name":"Jane","last_name":"Austen"}],"sections":[{"listen_url":"https://example.test/1.mp3"}]},
+            {"id":"2","title":"Other edition","authors":[{"first_name":"Henry","last_name":"Austen"}],"sections":[{"listen_url":"https://example.test/2.mp3"}]}
+          ]}
+        ''', 200);
+        }),
+      );
+      final books = await client.search('Jane Austen', author: true);
+      expect(queries, ['Jane Austen', 'Austen']);
+      expect(books.single.title, 'Emma');
+    },
+  );
+
   test('LibriVox retries a missing exact title as a prefix', () async {
     final searches = <String?>[];
     final client = LibrivoxClient(

@@ -60,6 +60,7 @@ GET https://librivox.org/api/feed/audiobooks/?format=json&extended=1&id=<librivo
 ```
 
 - `title=^war` = tên **bắt đầu bằng** "war". Từ khoá phải URL-encode.
+- Tìm theo tên đầy đủ của tác giả. Nếu LibriVox trả 404, thử lại với họ ở cuối truy vấn và lọc theo tên đầy đủ để tránh trả sách của người khác cùng họ.
 - Trường dùng: `id`, `title`, `authors[].first_name/last_name`, `language`, `totaltimesecs`, `num_sections`, `sections[]` (`section_number`, `title`, `listen_url`, `playtime` giây), `url_librivox`, `url_rss`.
 - **Các điểm lạ đã biết — bắt buộc xử lý:**
   1. `sections` có thể là **object (map)** thay vì mảng → chuẩn hoá thành list, sắp theo `section_number`.
@@ -209,3 +210,10 @@ Sau khi người dùng xác nhận chuyển từ phiên nghe sang đọc, app d�
 ## Xóa sách nói từ thư viện · 20/11/2026
 
 U07 dừng sách nói được chọn nếu đang mở trước khi xác nhận xóa dữ liệu. File do app nhập được xóa trên máy hiện đang sở hữu bản sao. Dữ liệu đang xóa có thể được xử lý tiếp sau gián đoạn. Cần kiểm chứng trên Android thật với file đã nhập.
+
+## Kiểm tra luồng sách nói · 20/11/2026
+
+- LibriVox trả HTTP 404 khi tìm tác giả `Jane Austen` và có kết quả khi tìm `Austen`. Test hồi quy kiểm tra nhánh tìm lại và lọc đúng tác giả.
+- Trên Android Emulator với Firebase Emulator, tìm `Pride and Prejudice`, thêm vào thư viện và phát chương đầu từ LibriVox. U31 hiển thị 37 chương và chuyển được sang mục chương thứ hai.
+- U32 chọn một file WAV 70 giây trong Downloads, lưu sách và phát file đã sao chép. Android báo trình phát đang chạy và vị trí nghe tăng.
+- `flutter analyze --no-pub` hoàn tất với 0 lỗi phân tích. Toàn bộ 92 test Flutter đạt. Điều khiển ở màn hình khoá và nghe qua loa vẫn cần nghiệm thu trên điện thoại thật.

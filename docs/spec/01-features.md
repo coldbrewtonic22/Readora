@@ -72,9 +72,11 @@
 | LOOKUP-03 | Theo tên/tác giả: Google Books (`intitle:`/`inauthor:`), tối đa 20 kết quả kèm bìa, tác giả, năm | P0 |
 | LOOKUP-04 | Sau khi user lưu sách tra được (không phải từ catalog) → ghi `catalog/{isbn13}` (`verified = false`) | P0 |
 | LOOKUP-05 | Ảnh bìa: đổi `http://` → `https://`; OpenLibrary dùng `covers.openlibrary.org/b/isbn/{isbn}-M.jpg`; không có → BookCover tự vẽ | P0 |
-| LOOKUP-06 | Lỗi mạng / HTTP 429 (hết quota) → thông báo rõ + mở nhập tay. Google Books API key đọc từ `--dart-define` (không bắt buộc) | P0 |
+| LOOKUP-06 | Lỗi mạng / HTTP 429 (hết quota) → thử nguồn dự phòng. Nếu chưa ra kết quả và có lỗi tra cứu, thông báo lỗi thay vì báo không tìm thấy. Nút Nhập thông tin sách giữ ISBN đã nhập. Google Books API key đọc từ `--dart-define` (không bắt buộc) | P0 |
 
 **AC:** quét ISBN có trên Google Books → U06 điền sẵn ≤ 3 giây (4G). ISBN đã có trong catalog → không gọi Google.
+
+**Kiểm tra nhập ISBN tay · 20/11/2026.** Mã 978 604 354 138 0 hợp lệ và được chuẩn hóa thành 9786043541380. Lúc kiểm tra, Google Books trả HTTP 429 và Open Library không có kết quả cho mã này. U05 giữ lỗi tra cứu khi nguồn dự phòng không tìm được sách. Nút **Nhập thông tin sách** mở U06 với ISBN đã điền. Test hồi quy kiểm tra cả trường hợp hai nguồn cùng không có kết quả và trường hợp Open Library tìm được sau khi Google Books bị giới hạn. Flutter analyze sạch, 91 test qua. Bản debug trên Medium_Phone đã hiện thông báo giới hạn lượt tìm và mở U06 với ISBN 9786043541380 được điền sẵn.
 
 ---
 

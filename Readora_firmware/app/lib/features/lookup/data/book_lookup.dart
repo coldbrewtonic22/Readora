@@ -4,8 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import 'package:readora/core/errors/app_exception.dart';
 import 'package:readora/core/firebase/firebase_setup.dart';
 import 'package:readora/core/firebase/firestore_paths.dart';
+import 'package:readora/core/strings/app_strings.dart';
 import 'package:readora/core/utils/isbn.dart';
 import 'package:readora/core/utils/vi_normalizer.dart';
 import 'package:readora/features/books/domain/book.dart';
@@ -32,8 +34,11 @@ class BookLookupService {
       if (_key.isNotEmpty) 'key': _key,
     });
     final response = await _client.get(uri).timeout(const Duration(seconds: 8));
+    if (response.statusCode == 429) {
+      throw const AppException(AppStrings.bookLookupRateLimited);
+    }
     if (response.statusCode != 200) {
-      throw http.ClientException('Books lookup failed', uri);
+      throw const AppException(AppStrings.bookLookupUnavailable);
     }
     final payload = jsonDecode(response.body) as Map<String, dynamic>;
     final results = <BookDraft>[];
@@ -72,12 +77,13 @@ class BookLookupService {
   Future<BookDraft?> byIsbn(String isbn) async {
     final cached = await _fromCatalog(isbn);
     if (cached != null) return cached;
+    Exception? googleFailure;
     try {
       final results = await search('isbn:$isbn');
       final match = results.where((book) => book.isbn13 == isbn).firstOrNull;
       if (match != null) return match;
-    } on Exception {
-      // Open Library is the secondary metadata source.
+    } on Exception catch (error) {
+      googleFailure = error;
     }
     final key = 'ISBN:$isbn';
     final uri = Uri.https('openlibrary.org', '/api/books', {
@@ -86,13 +92,19 @@ class BookLookupService {
       'format': 'json',
     });
     final response = await _client.get(uri).timeout(const Duration(seconds: 8));
+    if (response.statusCode == 429) {
+      throw const AppException(AppStrings.bookLookupRateLimited);
+    }
     if (response.statusCode != 200) {
-      throw http.ClientException('ISBN lookup failed', uri);
+      throw const AppException(AppStrings.bookLookupUnavailable);
     }
     final info =
         (jsonDecode(response.body) as Map<String, dynamic>)[key]
             as Map<String, dynamic>?;
-    if (info == null || info['title'] is! String) return null;
+    if (info == null || info['title'] is! String) {
+      if (googleFailure != null) throw googleFailure;
+      return null;
+    }
     return BookDraft(
       title: info['title'] as String,
       isbn13: isbn,
