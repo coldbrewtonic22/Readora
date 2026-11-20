@@ -264,6 +264,9 @@ abstract final class AppStrings {
   static const demoLockReason = 'Tài khoản thử nghiệm';
   static const openDemo = 'Mở bản thử điều hướng';
   static const signIn = 'Đăng nhập';
+  static const adminSignIn = 'Đăng nhập quản trị';
+  static const adminSignInChecking = 'Đang xác thực…';
+  static const adminAccessRequired = 'Tài khoản chưa được cấp quyền.';
   static const email = 'Email';
   static const displayName = 'Tên hiển thị';
   static const password = 'Mật khẩu';

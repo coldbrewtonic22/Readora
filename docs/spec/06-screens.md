@@ -1,6 +1,6 @@
 # 06 — Danh sách màn hình & điều hướng
 
-> **49 màn hình:** 6 chung (C), 32 người dùng (U01–U32), 11 quản trị (A). Mỗi màn có **chủ sở hữu** (trình bày, review). Quy tắc hình ảnh: [../mockup/MOCKUP-SPEC.md](../mockup/MOCKUP-SPEC.md). Yêu cầu: [01-features.md](01-features.md). Nội dung mẫu: [10-sample-data.md](10-sample-data.md). Route: [02-architecture.md §4](02-architecture.md#4-điều-hướng-go_router).
+> **50 màn hình:** 7 chung (C), 32 người dùng (U01–U32), 11 quản trị (A). Mỗi màn có **chủ sở hữu** (trình bày, review). Quy tắc hình ảnh: [../mockup/MOCKUP-SPEC.md](../mockup/MOCKUP-SPEC.md). Yêu cầu: [01-features.md](01-features.md). Nội dung mẫu: [10-sample-data.md](10-sample-data.md). Route: [02-architecture.md §4](02-architecture.md#4-điều-hướng-go_router).
 
 ## 1. Bản đồ điều hướng
 
@@ -21,6 +21,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
                                                                              * chỉ hiện với admin
 ```
 
+- **C03 → C07:** lối Đăng nhập quản trị vào A01 khi Admin hoạt động, chuyển C06 khi Admin bị khoá và hiện lỗi tại C07 khi tài khoản thiếu quyền.
 - **"Sách nói đang mở"** = trình phát đang nạp một sách nói (đang phát hoặc tạm dừng). Đây **không** phải phiên `active`: có thể vừa có phiên đọc đang chạy, vừa có sách nói đang mở ở trạng thái tạm dừng (dữ liệu mẫu lúc 20:15 đúng là như vậy). Không thể có phiên đọc đang chạy **và** sách nói đang phát cùng lúc (SES-06, [08-audiobook.md §6](08-audiobook.md#6-phiên-nghe--thống-kê)).
 - **Thứ tự ưu tiên** dùng chung cho nút ĐỌC và thanh mini: **phiên đọc đang chạy > sách nói đang mở > không có gì**.
 
@@ -31,7 +32,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
   | Không có gì | `primary` + `menu_book` → sheet "Chạm bookmark vào mặt sau điện thoại, hoặc chọn sách" liệt kê sách `reading` (sách nói có biểu tượng tai nghe, chọn → U30) | Không hiện |
 
 - **Màn có thanh điều hướng dưới** (nằm trong `StatefulShellRoute`): U01, U02, U03, U07, U15, U16, U18, U19 (U19 thuộc nhánh Trang chủ — tab Trang chủ được chọn). Thanh mini **chỉ** hiện trên các màn này, nổi ngay trên thanh điều hướng.
-- **Mọi màn khác** (C01–C06, U04–U06, U08–U14, U17, U20–U32) mở toàn màn hình phía trên shell: **không** có thanh điều hướng, **không** có thanh mini. Lý do: các màn theo luồng đã có nút chính ở đáy; U10/U30 chính là màn phiên/trình phát. U09, U31 là sheet nên giữ nguyên nền phía sau.
+- **Mọi màn khác** (C01–C07, U04–U06, U08–U14, U17, U20–U32) mở toàn màn hình phía trên shell: **không** có thanh điều hướng, **không** có thanh mini. Lý do: các màn theo luồng đã có nút chính ở đáy; U10/U30 chính là màn phiên/trình phát. U09, U31 là sheet nên giữ nguyên nền phía sau.
 
 ## 2. Màn hình chung
 
@@ -39,10 +40,11 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 |---|---|---|---|
 | C01 | Splash | Quân | Logo Readora + LED Ring nhỏ sáng dần; kiểm tra đăng nhập |
 | C02 | Onboarding (3 trang) | Quân | ① Tủ sách & trích đoạn trong túi ② Chạm bookmark để bắt đầu đọc (nhắc mở khoá màn hình) ③ Xem hành trình đọc và nghe; Bỏ qua / Tiếp / Bắt đầu |
-| C03 | Đăng nhập | Quân | Email, mật khẩu (hiện/ẩn), Đăng nhập, Đăng nhập với Google, Quên mật khẩu, Tạo tài khoản |
+| C03 | Đăng nhập | Quân | Email, mật khẩu (hiện/ẩn), Đăng nhập, Đăng nhập với Google, Quên mật khẩu, Tạo tài khoản, Đăng nhập quản trị → C07 |
 | C04 | Đăng ký | Quân | Tên hiển thị, email, mật khẩu, nhập lại mật khẩu; lỗi ngay dưới ô |
 | C05 | Quên mật khẩu | Quân | Email → Gửi liên kết; trạng thái đã gửi |
 | C06 | Tài khoản bị khoá | Quân | Biểu tượng `lock`, email, lý do khoá ("Spam đơn bookmark" — Gia Bảo), "Nếu bạn nghĩ đây là nhầm lẫn, liên hệ admin@readora.app.", Đăng xuất (Primary), Sao chép email admin (Text) |
+| C07 | Đăng nhập quản trị | Quân | Email/mật khẩu, hiện/ẩn mật khẩu, Quên mật khẩu → C05, Về đăng nhập → C03. Khi xác thực, khoá nút và ô nhập. Báo lỗi chung nếu sai thông tin, báo chưa có quyền cho hồ sơ User hoặc thiếu hồ sơ. Admin hoạt động → A01, Admin bị khoá → C06. |
 
 ## 3. Màn hình người dùng
 
@@ -124,7 +126,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 |---|---|
 | Cover | Bìa |
 | Design System | Token, chữ, biểu tượng, component |
-| C · Auth | C01–C06 |
+| C · Auth | C01–C07 |
 | U · Home & Library | U01–U08 |
 | U · Reading | U09–U12 |
 | U · Notebook & Search | U13–U17 |
@@ -141,9 +143,9 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | Huy | 11 (U01–U04, U06–U08, U19, U27, U28, A06) |
 | Lộc | 8 (U10–U12, U14 phần note, U25, U26, A10, A11) |
 | Nhi | 10 (U14 phần đánh dấu sách nói, U15–U18, U29–U32, A01) |
-| Quân | 22 (C01–C06, U05, U09, U13, U14 phần quote, U20–U24, A02–A05, A07–A09) |
+| Quân | 23 (C01–C07, U05, U09, U13, U14 phần quote, U20–U24, A02–A05, A07–A09) |
 
-> U14 dùng chung nên được đếm cho Quân, Lộc và Nhi (51 lượt = 49 màn hình).
+> U14 dùng chung nên được đếm cho Quân, Lộc và Nhi (52 lượt = 50 màn hình).
 
 ## Đối chiếu Flutter với Figma — 19/11/2026
 
@@ -269,3 +271,9 @@ C03 thêm logo Google theo yêu cầu nhận diện chính thức. U06 và U14 g
 | A01 | `90:21` | Thẻ số liệu thay đổi chiều cao theo nội dung, biểu đồ tuần có trục và ngày so le. Thể loại và Đăng xuất ở menu avatar. Số sách tổng hợp từ hồ sơ nên nhãn Flutter là “sách trong thư viện”. |
 | A06 | `91:262` | Dòng thứ tự, chỉnh sửa, bật/tắt và nút Thêm. Preview có 13 thể loại để xem, mode Firebase mới ghi dữ liệu. |
 | U01, U10, U25, U26 | `53:458`, `80:269` | Phân biệt chưa nhận trạng thái hiện diện, vắng và mất kết nối. |
+
+## Đăng nhập quản trị C07 · 20/11/2026
+
+C03 → **Đăng nhập quản trị** → C07. Admin đang hoạt động đi A01. Admin bị khoá đi C06. Tài khoản thường sau khi xác thực ở C07 nhận thông báo và ở lại màn sau khi app đóng phiên. C05 quay về màn đăng nhập đã mở nó.
+
+[Mockup C07](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=136-204) · [Ảnh so sánh Android và Figma](../../Readora_firmware/app/build/admin-auth-review/Readora-C03-C07-Figma-Android.png)

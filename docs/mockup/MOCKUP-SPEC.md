@@ -229,7 +229,7 @@ Figma: mỗi component là **Component Set** với thuộc tính dạng `Style=�
 |---|---|
 | Cover | Bìa 1920×1080 |
 | Design System | Các board: Màu · Chữ · Biểu tượng · Component — Cơ bản · Component — Đọc sách & nghe · Component — Thẻ & phản hồi · Component — Điều hướng |
-| C · Auth | C01–C06 |
+| C · Auth | C01–C07. C03 có lối vào quản trị và [C07](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=136-204) có bốn khung mặc định, đang xác thực, sai thông tin và chưa có quyền. Nhánh Admin bị khoá dùng C06. |
 | U · Home & Library | U01–U08 (+ U07 biến thể sách nói, U02 minh hoạ Mini player lúc 07:35) |
 | U · Reading | U09–U12 |
 | U · Notebook & Search | U13–U17 (+ U14 biến thể đánh dấu sách nói) |

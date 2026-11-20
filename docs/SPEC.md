@@ -27,7 +27,7 @@
 | [spec/03-data-model.md](spec/03-data-model.md) | Firestore schema, dữ liệu cục bộ, index, Security Rules | Quân |
 | [spec/04-iot.md](spec/04-iot.md) | Phần cứng, nối dây, MQTT, firmware | Lộc |
 | [spec/05-nfc.md](spec/05-nfc.md) | Định dạng thẻ, luồng chạm, 3 cách cấp bookmark | Quân |
-| [spec/06-screens.md](spec/06-screens.md) | 49 màn hình, điều hướng, trạng thái bắt buộc, trang Figma | Quân |
+| [spec/06-screens.md](spec/06-screens.md) | 50 màn hình, điều hướng, trạng thái bắt buộc, trang Figma | Quân |
 | [spec/07-roadmap.md](spec/07-roadmap.md) | Sprint, báo cáo, kiểm thử, kịch bản demo, rủi ro | Quân |
 | [spec/08-audiobook.md](spec/08-audiobook.md) | Tính năng sách nói (LibriVox, file từ máy, đánh dấu theo mốc) | Nhi |
 | [spec/09-module-contracts.md](spec/09-module-contracts.md) | Interface Dart giữa các module | Quân |
@@ -60,7 +60,7 @@ Readora giúp người đọc ghi lại hành trình đọc — **sách giấy l
 | Thống kê số sách hoàn thành theo tháng/quý | STAT | [01 §11](spec/01-features.md#11-stat--thống-kê--dashboard-nhi) |
 | Tích hợp 1 chức năng IoT | Góc đọc thông minh (IOT + NFC + SES) | [04](spec/04-iot.md), [05](spec/05-nfc.md) |
 | Phân quyền User / Admin | AUTH + ADMIN | [01 §1](spec/01-features.md#1-auth--xác-thực--phân-quyền-quân-auth-06-08-huy), [01 §12](spec/01-features.md#12-admin--phân-hệ-quản-trị-quân-lộc-huy-nhi) |
-| Mockup | 49 màn hình trên Figma | [06](spec/06-screens.md), [MOCKUP-SPEC](mockup/MOCKUP-SPEC.md) |
+| Mockup | 50 màn hình trên Figma | [06](spec/06-screens.md), [MOCKUP-SPEC](mockup/MOCKUP-SPEC.md) |
 | **Tính năng liên quan đến sách nói** *(giao thêm 18/11)* | AUDIO | [08](spec/08-audiobook.md), [01 §13](spec/01-features.md#13-audio--sách-nói-nhi) |
 
 ---

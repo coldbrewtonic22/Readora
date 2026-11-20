@@ -143,7 +143,8 @@ class LibraryScreen extends ConsumerWidget {
 
 ## 4. Điều hướng (go_router)
 
-- `redirect` toàn cục: chưa đăng nhập → `/login`; `status == locked` → `/locked`; vào `/admin/**` mà không phải admin → `/home`.
+- `redirect` toàn cục: khách chưa đăng nhập vào C03 hoặc các màn xác thực công khai. `status == locked` chuyển `/locked`. Tài khoản User vào `/admin/**` chuyển `/home`.
+- `AuthActions.signInAsAdmin` giữ trạng thái loading trong `appAccessProvider` và chưa công bố UID khi C07 đang kiểm tra hồ sơ theo UID từ máy chủ. Nếu quyền không đạt, đăng xuất phiên vừa tạo trước khi thả điều hướng. Hồ sơ Admin hợp lệ tiếp tục qua luồng theo dõi `currentUserProvider` để vào A01 hoặc C06. Firestore Rules tiếp tục kiểm tra quyền đọc, ghi trên dữ liệu.
 - Thanh điều hướng dưới dùng `StatefulShellRoute` (User: 4 tab + nút "Đọc" ở giữa; Admin: 5 tab).
 - Route **trong shell User** (có thanh điều hướng): `/home`, `/library`, `/library/authors`, `/books/:id`, `/entries`, `/entries/:id`, `/stats`, `/checkin`. Mọi route User khác khai báo `parentNavigatorKey: rootNavigatorKey` để mở toàn màn hình phía trên shell (không có thanh điều hướng, không có thanh mini).
 - Thanh mini đặt trong widget shell của User (nên tự động chỉ hiện trên các route trong shell), đọc `activeSessionProvider` và `audioPlayerControllerProvider` theo thứ tự ưu tiên: phiên `kind = read` đang chạy → Mini session bar; không có, mà trình phát đang nạp một sách → Mini player; không có gì → ẩn. Nút Đọc dùng cùng logic ([06-screens.md §1](06-screens.md#1-bản-đồ-điều-hướng)).
@@ -153,6 +154,7 @@ class LibraryScreen extends ConsumerWidget {
 | `/splash` | C01 | `/entries` | U15 |
 | `/onboarding` | C02 | `/entries/new?type=&bookId=` | U14 |
 | `/login` | C03 | `/entries/:id` | U16 |
+| `/login/admin` | C07 | `/forgot?from=admin` | C05, trở về C07 |
 | `/register` | C04 | `/ocr?bookId=` | U13 |
 | `/forgot` | C05 | `/search` | U17 |
 | `/locked` | C06 | `/stats` | U18 |

@@ -46,6 +46,15 @@ $firebase = Join-Path $env:LOCALAPPDATA 'ReadoraTools\bin\firebase.exe'
 
 `firebase.json` trỏ đến `firestore.rules` và `firestore.indexes.json`. Sau khi CLI báo `Deploy complete!`, kiểm tra Rules đã được xuất bản và các composite index đã chuyển sang trạng thái sẵn sàng trong Firebase Console. [Firebase CLI](https://firebase.google.com/docs/cli#deploy_specific_firebase_services)
 
+### Cấp tài khoản Admin đầu tiên
+
+1. Trong Firebase Console của `readora-cf9a0`, mở **Authentication → Users → Add user**. Tạo tài khoản Email/Password với email riêng của người phụ trách và mật khẩu tạm tạo cục bộ. Xác nhận email và lưu **UID** của tài khoản vừa tạo.
+2. Tại C05 trên app kết nối đúng Firebase, yêu cầu đặt lại mật khẩu. Người sở hữu email mở liên kết Firebase và tự đặt mật khẩu Admin. Đăng nhập C03 một lần để Readora khởi tạo đầy đủ hồ sơ `users/{uid}`, sau đó đăng xuất.
+3. Người có quyền quản lý project mở **Firestore → Data → users → đúng UID**. Kiểm tra email của hồ sơ và `status = active`, rồi đổi trường `role` thành chuỗi `admin`. Người phụ trách dùng C03 → **Đăng nhập quản trị** → C07 và xác nhận thấy A01. Mật khẩu đăng nhập lưu theo tài khoản Firebase Auth. Mật khẩu ký APK dùng riêng khi tạo bản build.
+4. Để cấp thêm hoặc bàn giao, người nhận quyền phải có hồ sơ Readora. Admin hiện tại vào **A02 → A03 → Cấp quyền Admin**, dùng tài khoản mới xác nhận vào A01, rồi thu quyền tài khoản cũ nếu cần. A03 tiếp tục có khoá/mở khoá. Thu quyền giữ tài khoản đọc và dữ liệu theo UID.
+
+Ngày 20/11/2026, tài khoản Email/Password được tạo cho email người phụ trách đã xác nhận. Đã đối chiếu đúng UID từ Firebase Auth với hồ sơ `users/{uid}` trên `readora-cf9a0` và xác nhận `role = admin`, `status = active`. Firebase đã tiếp nhận yêu cầu gửi liên kết đặt mật khẩu. Người phụ trách tự đặt mật khẩu trong hộp thư của mình. Bản thử cục bộ dùng Firebase Emulator project `demo-readora`. [Quản lý người dùng Firebase Auth](https://firebase.google.com/docs/auth/flutter/manage-users)
+
 ## 3. Tạo bản release từ VS Code
 
 Chạy từ `Readora_firmware/app`. Thay giá trị mẫu bằng thông tin đã xác nhận ở hai mục trên.
@@ -95,3 +104,34 @@ Kiểm tra index đã sẵn sàng trước lượt thử. Đối soát dữ li�
 - Gateway qua 7 test logic và 1 test HTTPS với Mosquitto TLS. Hai client mô phỏng đã phân biệt được quyền đọc/ghi topic, cấu hình retained và lệnh kết thúc retained. Lệnh kết thúc cũ bị bỏ qua khi có phiên mới.
 - Auth và Firestore Emulator xác nhận truy vấn phiên đọc theo tài khoản, từ chối quyền của Admin đối với dữ liệu người khác và giữ kết quả kiểm tra T15.
 - Công cụ chuẩn bị release đã thử nhập SDK giả, sai project, SHA-1 chưa đăng ký và build bằng khóa nhóm thiếu cấu hình. Rule/index đích, Google thật, gateway đích và ESP32 thật được để ở lượt bạn cung cấp môi trường.
+
+## 6. Kiểm thử đăng nhập và cấp quyền Admin · 20/11/2026
+
+- Flutter analyze sạch, 88 test Flutter đạt. Widget test xác nhận nút bị khoá khi đang kiểm tra, User bị từ chối, C05 về C07 và User mở thẳng route quản trị bị chuyển về U01.
+- Android Medium_Phone và Firebase Emulator xác nhận sai mật khẩu, User vào U01 từ C03, User bị từ chối ở C07 và vẫn đăng xuất khi mở lại, Admin vào A01, A03 cấp/thu quyền, Admin bị khoá đi C06 kèm lý do. Thu quyền khi đang ở A01 chuyển về U01. Khoá trong lúc sử dụng chuyển về C06.
+- Firestore Emulator từ chối User tự nâng quyền hoặc liệt kê hồ sơ, Admin tự khoá và Admin đọc sổ tay của người khác. Các ca dùng Auth UID và Firestore Rules hiện có.
+- APK debug Android x86_64 dùng host Firebase Emulator của laptop. Hai tài khoản mẫu chỉ dùng trên project `demo-readora`. APK C07 cho Android ARM64 đã build trên cấu hình Firebase thật và ký bằng khoá nhóm. SHA-1 trùng chứng chỉ đăng ký trên Firebase. Đã kiểm tra APK chứa route C07 và chuỗi lỗi từ chối quyền. Còn nghiệm thu đăng nhập thật trên thiết bị bằng mật khẩu do người phụ trách tự đặt. [APK C07 Firebase](../../Readora_firmware/app/build/admin-auth-review/Readora-Admin-Firebase.apk) · [APK debug C07](../../Readora_firmware/app/build/admin-auth-review/Readora-Admin-Emulator.apk)
+
+### Chạy lại bản Readora trên máy ảo
+
+| Phiên Android | APK | Firebase | Tài khoản |
+| --- | --- | --- | --- |
+| Medium_Phone:5562 | Readora-Admin-Emulator.apk (debug x86_64) | Firebase Emulator trên laptop, project demo-readora. Auth cổng 9099, Firestore cổng 8080 | Admin mẫu admin-c07@example.test và User mẫu reader-c07@example.test |
+| Medium_Phone:5564 | Readora-Admin-Firebase.apk (đã ký, ARM64) | Firebase thật readora-cf9a0 | Tài khoản thật đã tạo trong Authentication của project |
+
+Đã xác nhận phiên 5562 mở C03 và hai tài khoản mẫu đều hoạt động đúng vai trò. Trên bản cục bộ, cấp quyền A03 và đặt lại mật khẩu chỉ áp dụng cho tài khoản trên Firebase Emulator. Nếu cần thử liên kết đặt lại mật khẩu cục bộ, xem đầu ra của Auth Emulator khi gửi yêu cầu cho email mẫu.
+
+APK bản thật đã được mở đến C07 trên 5564. Máy ảo này hỗ trợ ARM64 nhưng tự chọn x86_64 khi cài mặc định, dẫn tới lỗi thiếu libflutter.so. Từ Readora_firmware/app, chỉ định ABI ARM64 khi cài lại trên đúng phiên 5564. Điện thoại Android ARM64 cài APK trực tiếp.
+
+~~~powershell
+$adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
+& $adb -s emulator-5564 install -r --abi arm64-v8a 'build/admin-auth-review/Readora-Admin-Firebase.apk'
+& $adb -s emulator-5564 shell am start -n com.readora.app/.MainActivity
+~~~
+
+### Đặt lại mật khẩu và phân quyền khi dùng Firebase thật
+
+- Trong Readora, User và Admin dùng chung luồng Quên mật khẩu C05 cho tài khoản Email/Password. Kiểm tra email chính xác và APK đang trỏ project readora-cf9a0. Người nhận tự đặt mật khẩu mới qua liên kết Firebase.
+- Gửi lại thủ công trên Firebase Console bằng **Authentication → Users → tìm đúng email → ⋮ → Reset password → xác nhận gửi**. Có thể kiểm tra cả hộp thư rác. Firebase Auth không hiển thị mật khẩu gốc. [Danh sách tài khoản Readora](https://console.firebase.google.com/project/readora-cf9a0/authentication/users)
+- Admin trong app và người có quyền quản lý Firebase Console dùng hai hệ quyền khác nhau. Admin hoạt động trong app có thể cấp/thu quyền hoặc khoá/mở tài khoản khác qua A03. Firebase Console dùng quyền quản lý project để khởi tạo Admin đầu tiên. Cả hai cách cấp quyền Admin trong Readora đều cập nhật trường role của cùng hồ sơ users/{uid}.
+- Còn nghiệm thu đăng nhập thật vào A01 bằng mật khẩu người phụ trách tự đặt. Việc mở đến C07 trên 5564 đã được xác nhận.

@@ -29,8 +29,8 @@
 
 | | Huy | Lộc | Nhi | Quân |
 |---|---|---|---|---|
-| **Mã yêu cầu** | BOOK-01→10, CHK-01→06, ADMIN-04, AUTH-06, AUTH-08 | IOT-01→09, SES-01→09, NOTE-01→05, ADMIN-07 | SRCH-01→09, STAT-01→09, AUDIO-01→14, ADMIN-01 | AUTH-01→05, AUTH-07, LOOKUP-01→06, QUOTE-01→05, NFC-01→09, ADMIN-02→03, ADMIN-05→06 |
-| **Màn hình** | U01–U04, U06–U08, U19, U27, U28, A06 (11) | U10–U12, U14 (note), U25, U26, A10, A11 (8) | U14 (đánh dấu sách nói), U15–U18, U29–U32, A01 (10) | C01–C06, U05, U09, U13, U14 (quote), U20–U24, A02–A05, A07–A09 (22) |
+| **Mã yêu cầu** | BOOK-01→10, CHK-01→06, ADMIN-04, AUTH-06, AUTH-08 | IOT-01→09, SES-01→09, NOTE-01→05, ADMIN-07 | SRCH-01→09, STAT-01→09, AUDIO-01→14, ADMIN-01 | AUTH-01→05, AUTH-07, AUTH-09, LOOKUP-01→06, QUOTE-01→05, NFC-01→09, ADMIN-02→03, ADMIN-05→06 |
+| **Màn hình** | U01–U04, U06–U08, U19, U27, U28, A06 (11) | U10–U12, U14 (note), U25, U26, A10, A11 (8) | U14 (đánh dấu sách nói), U15–U18, U29–U32, A01 (10) | C01–C07, U05, U09, U13, U14 (quote), U20–U24, A02–A05, A07–A09 (23) |
 | **Thư mục code** | `features/home`, `books`, `checkin`, `profile` | `src/`, `include/`, `mqtt_gateway/`, `features/sessions`, `devices`, phần note U14 | `features/stats`, `audio`, phần Sổ tay/Tìm kiếm trong `entries` | Khung `app/`, `features/auth`, `lookup`, `nfc`, repository và quote trong `entries`, `firebase/` |
 | **Người review dự phòng** | Nhi | Quân | Huy | Lộc |
 
@@ -199,7 +199,7 @@ Mở màn hình trước, lần theo provider hoặc controller đến nơi đ�
 
 ### Quân · Xác thực, tra cứu, OCR và NFC
 
-**Màn phụ trách** C01–C06, U05, U09, U13–U14 quote, U20–U24, A02–A05, A07–A09
+**Màn phụ trách** C01–C07, U05, U09, U13–U14 quote, U20–U24, A02–A05, A07–A09
 
 - Lần theo một lượt nhập ISBN hoặc chạm bookmark, rồi mở Rules để giải thích quyền User và Admin.
 - [Điều hướng và phân quyền](../../Readora_firmware/app/lib/app/router.dart) · [Xác thực](../../Readora_firmware/app/lib/features/auth/application/auth_actions.dart) · [Quét ISBN](../../Readora_firmware/app/lib/features/lookup/presentation/isbn_scan_screen.dart) · [Tra cứu sách](../../Readora_firmware/app/lib/features/lookup/data/book_lookup.dart) · [Danh mục Admin](../../Readora_firmware/app/lib/features/lookup/presentation/admin_catalog_screen.dart) · [OCR](../../Readora_firmware/app/lib/features/entries/presentation/quote_capture_screen.dart) · [Soạn trích đoạn U14](../../Readora_firmware/app/lib/features/entries/presentation/entry_compose_screen.dart) · [Định tuyến NFC](../../Readora_firmware/app/lib/features/nfc/application/tag_router.dart) · [Admin người dùng](../../Readora_firmware/app/lib/features/auth/presentation/admin_users_screen.dart) · [Admin đơn và kho](../../Readora_firmware/app/lib/features/nfc/presentation/admin_orders_screen.dart) · [Firestore Rules](../../Readora_firmware/firebase/firestore.rules)

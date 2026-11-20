@@ -14,11 +14,16 @@ import '../application/auth_providers.dart';
 import '../application/preview_session.dart';
 import '../domain/auth_validation.dart';
 
-enum AuthFormMode { signIn, register, reset }
+enum AuthFormMode { signIn, admin, register, reset }
 
 class AuthFormScreen extends ConsumerStatefulWidget {
-  const AuthFormScreen({super.key, required this.mode});
+  const AuthFormScreen({
+    super.key,
+    required this.mode,
+    this.returnToAdmin = false,
+  });
   final AuthFormMode mode;
+  final bool returnToAdmin;
 
   @override
   ConsumerState<AuthFormScreen> createState() => _AuthFormScreenState();
@@ -36,6 +41,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
   bool get _register => widget.mode == AuthFormMode.register;
   bool get _reset => widget.mode == AuthFormMode.reset;
   bool get _login => widget.mode == AuthFormMode.signIn;
+  bool get _admin => widget.mode == AuthFormMode.admin;
 
   @override
   void dispose() {
@@ -74,6 +80,8 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
         if (mounted) setState(() => _resetSent = true);
       } else if (_register) {
         await actions.register(_name.text, email, _password.text);
+      } else if (_admin) {
+        await actions.signInAsAdmin(email, _password.text);
       } else {
         await actions.signIn(email, _password.text);
       }
@@ -84,13 +92,51 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final actions = ref.read(authActionsProvider);
-    return _AuthLayout(
-      title: _login
+    final layout = _AuthLayout(
+      title: _login || _admin
           ? null
           : _register
           ? AppStrings.createAccount
           : AppStrings.forgotTitle,
       center: _resetSent,
+      footer: _login || _admin
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_login)
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(AppStrings.noAccount),
+                      TextButton(
+                        style: _authLinkStyle,
+                        onPressed: _busy
+                            ? null
+                            : () => context.push('/register'),
+                        child: const Text(AppStrings.createAccount),
+                      ),
+                    ],
+                  ),
+                TextButton(
+                  style: _authLinkStyle,
+                  onPressed: _busy
+                      ? null
+                      : _admin
+                      ? () => context.go('/login')
+                      : () => context.push('/login/admin'),
+                  child: Text(
+                    _admin ? AppStrings.backToSignIn : AppStrings.adminSignIn,
+                  ),
+                ),
+                if (_login && !FirebaseSetup.requested && previewEnabled)
+                  TextButton(
+                    onPressed: _busy ? null : () => context.push('/preview'),
+                    child: const Text(AppStrings.openDemo),
+                  ),
+              ],
+            )
+          : null,
       children: _resetSent
           ? [
               _StatusIcon(
@@ -109,7 +155,17 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
               if (_error != null) _ErrorText(_error!),
               const SizedBox(height: AppTokens.space32),
               FilledButton(
-                onPressed: _busy ? null : () => context.go('/login'),
+                onPressed: _busy
+                    ? null
+                    : () {
+                        if (widget.returnToAdmin && context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go(
+                            widget.returnToAdmin ? '/login/admin' : '/login',
+                          );
+                        }
+                      },
                 child: const Text(AppStrings.backToSignIn),
               ),
               TextButton.icon(
@@ -119,18 +175,21 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
               ),
             ]
           : [
-              if (_login) ...[
-                const SizedBox(height: AppTokens.space48),
+              if (_login || _admin) ...[
+                const SizedBox(height: AppTokens.space32 + AppTokens.space8),
                 Text(
                   AppStrings.appName,
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontFamily: 'Literata',
+                    fontSize: AppTokens.authSplashTitleSize,
+                    height: 38 / 30,
                     fontWeight: FontWeight.w600,
                     color: theme.colorScheme.primary,
                   ),
                 ),
+                const SizedBox(height: AppTokens.space4),
                 Text(
-                  AppStrings.tagline,
+                  _admin ? AppStrings.adminSignIn : AppStrings.tagline,
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -174,6 +233,7 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                           label: AppStrings.password,
                           controller: _password,
                           password: true,
+                          hasSignInError: _admin && _error != null,
                           autofill: _register
                               ? AutofillHints.newPassword
                               : AutofillHints.password,
@@ -201,20 +261,32 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                 ),
               ),
               if (_error != null) _ErrorText(_error!),
-              if (_login)
+              if (_admin) const SizedBox(height: AppTokens.space16),
+              if (_login || _admin)
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: _busy ? null : () => context.push('/forgot'),
+                    style: _admin ? _authLinkStyle : null,
+                    onPressed: _busy
+                        ? null
+                        : () => context.push(
+                            _admin ? '/forgot?from=admin' : '/forgot',
+                          ),
                     child: const Text(AppStrings.forgotPassword),
                   ),
                 ),
-              SizedBox(height: _reset ? AppTokens.space16 : AppTokens.space24),
+              SizedBox(
+                height: _reset || _admin
+                    ? AppTokens.space16
+                    : AppTokens.space24,
+              ),
               FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: Text(
                   _busy
-                      ? AppStrings.working
+                      ? (_admin
+                            ? AppStrings.adminSignInChecking
+                            : AppStrings.working)
                       : _register
                       ? AppStrings.createAccount
                       : _reset
@@ -246,35 +318,30 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
                       : () => _perform(actions.signInWithGoogle),
                 ),
               ],
-              if (!_reset) ...[
+              if (_register) ...[
                 const SizedBox(height: AppTokens.space24),
                 Wrap(
                   alignment: WrapAlignment.center,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(_login ? AppStrings.noAccount : AppStrings.hasAccount),
+                    const Text(AppStrings.hasAccount),
                     TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _login
-                                ? context.push('/register')
-                                : context.go('/login'),
-                      child: Text(
-                        _login ? AppStrings.createAccount : AppStrings.signIn,
-                      ),
+                      onPressed: _busy ? null : () => context.go('/login'),
+                      child: const Text(AppStrings.signIn),
                     ),
                   ],
                 ),
               ],
-              if (_login && !FirebaseSetup.requested && previewEnabled)
-                TextButton(
-                  onPressed: () => context.push('/preview'),
-                  child: const Text(AppStrings.openDemo),
-                ),
             ],
     );
+    return _admin ? PopScope(canPop: !_busy, child: layout) : layout;
   }
 }
+
+final _authLinkStyle = TextButton.styleFrom(
+  minimumSize: const Size(0, AppTokens.tapTarget),
+  padding: const EdgeInsets.symmetric(horizontal: AppTokens.space24),
+);
 
 class _AuthField extends StatefulWidget {
   const _AuthField({
@@ -282,6 +349,7 @@ class _AuthField extends StatefulWidget {
     required this.controller,
     required this.enabled,
     this.password = false,
+    this.hasSignInError = false,
     this.autofill,
     this.validator,
     this.keyboard,
@@ -289,7 +357,7 @@ class _AuthField extends StatefulWidget {
   });
   final String label;
   final TextEditingController controller;
-  final bool enabled, password;
+  final bool enabled, password, hasSignInError;
   final String? autofill, help;
   final FormFieldValidator<String>? validator;
   final TextInputType? keyboard;
@@ -325,6 +393,9 @@ class _AuthFieldState extends State<_AuthField> {
             fillColor: scheme.surfaceContainerHighest,
             hintText: widget.password ? null : widget.label,
             border: border,
+            enabledBorder: widget.hasSignInError
+                ? border.copyWith(borderSide: BorderSide(color: scheme.error))
+                : null,
             focusedBorder: border.copyWith(
               borderSide: BorderSide(color: scheme.primary),
             ),
@@ -339,7 +410,9 @@ class _AuthFieldState extends State<_AuthField> {
                     tooltip: _show
                         ? AppStrings.hidePassword
                         : AppStrings.showPassword,
-                    onPressed: () => setState(() => _show = !_show),
+                    onPressed: widget.enabled
+                        ? () => setState(() => _show = !_show)
+                        : null,
                     icon: Icon(
                       _show ? Symbols.visibility_off : Symbols.visibility,
                     ),
@@ -569,8 +642,14 @@ class _StatusIcon extends StatelessWidget {
 }
 
 class _AuthLayout extends StatelessWidget {
-  const _AuthLayout({required this.children, this.title, this.center = false});
+  const _AuthLayout({
+    required this.children,
+    this.title,
+    this.center = false,
+    this.footer,
+  });
   final List<Widget> children;
+  final Widget? footer;
   final String? title;
   final bool center;
   @override
@@ -581,27 +660,40 @@ class _AuthLayout extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final padding = center ? AppTokens.space32 : AppTokens.space24;
+            final bottom = footer == null
+                ? AppTokens.space12
+                : AppTokens.space8;
             return SingleChildScrollView(
-              padding: EdgeInsets.symmetric(
-                horizontal: padding,
-                vertical: AppTokens.space12,
+              padding: EdgeInsets.fromLTRB(
+                padding,
+                AppTokens.space12,
+                padding,
+                bottom,
               ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: (constraints.maxHeight - AppTokens.space24).clamp(
-                    0.0,
-                    double.infinity,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 420,
+                    minHeight:
+                        (constraints.maxHeight - AppTokens.space12 - bottom)
+                            .clamp(0.0, double.infinity),
                   ),
-                ),
-                child: Align(
-                  alignment: center ? Alignment.center : Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: children,
-                    ),
+                  child: Column(
+                    mainAxisAlignment: center
+                        ? MainAxisAlignment.center
+                        : MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children,
+                      ),
+                      if (footer != null) ...[
+                        const SizedBox(height: AppTokens.space16),
+                        footer!,
+                      ],
+                    ],
                   ),
                 ),
               ),

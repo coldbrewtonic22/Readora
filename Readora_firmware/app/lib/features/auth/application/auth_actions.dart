@@ -6,6 +6,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/firebase/firebase_setup.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/utils/vi_normalizer.dart';
+import '../domain/app_user.dart';
 import 'auth_providers.dart';
 import 'preview_session.dart';
 
@@ -27,6 +28,33 @@ class AuthActions {
     );
     await _ensureOrSignOut(result.user!);
   }, signingIn: true);
+
+  Future<void> signInAsAdmin(String email, String password) =>
+      _request(() async {
+        final auth = FirebaseAuth.instance;
+        final gate = _ref.read(adminSignInPendingProvider.notifier);
+        gate.setPending(true);
+        try {
+          final result = await auth.signInWithEmailAndPassword(
+            email: email,
+            password: password,
+          );
+          try {
+            final profile = await _ref
+                .read(userRepositoryProvider)
+                .readFromServer(result.user!.uid);
+            if (profile?.role != UserRole.admin) {
+              throw const AppException(AppStrings.adminAccessRequired);
+            }
+          } catch (_) {
+            await auth.signOut();
+            _ref.invalidate(authStateProvider);
+            rethrow;
+          }
+        } finally {
+          gate.setPending(false);
+        }
+      }, signingIn: true);
 
   Future<void> register(String name, String email, String password) =>
       _request(() async {

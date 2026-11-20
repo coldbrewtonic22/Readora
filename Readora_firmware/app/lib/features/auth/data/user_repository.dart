@@ -18,6 +18,13 @@ class UserRepository {
         return data == null ? null : _decode(uid, data);
       });
 
+  Future<AppUser?> readFromServer(String uid) async {
+    final snapshot = await _profile(uid)
+        .get(const GetOptions(source: Source.server));
+    final data = snapshot.data();
+    return data == null ? null : _decode(uid, data);
+  }
+
   Stream<List<AppUser>> watchUsers() =>
       _db.collection(FirestorePaths.users).snapshots().map((snapshot) {
         final users = snapshot.docs

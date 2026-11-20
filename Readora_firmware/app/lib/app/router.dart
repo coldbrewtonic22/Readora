@@ -67,6 +67,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final current = state.matchedLocation;
       final publicForm = const {
         '/login',
+        '/login/admin',
         '/register',
         '/forgot',
       }.contains(current);
@@ -112,12 +113,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const AuthFormScreen(mode: AuthFormMode.signIn),
       ),
       GoRoute(
+        path: '/login/admin',
+        builder: (_, _) => const AuthFormScreen(mode: AuthFormMode.admin),
+      ),
+      GoRoute(
         path: '/register',
         builder: (_, _) => const AuthFormScreen(mode: AuthFormMode.register),
       ),
       GoRoute(
         path: '/forgot',
-        builder: (_, _) => const AuthFormScreen(mode: AuthFormMode.reset),
+        builder: (_, state) => AuthFormScreen(
+          mode: AuthFormMode.reset,
+          returnToAdmin: state.uri.queryParameters['from'] == 'admin',
+        ),
       ),
       GoRoute(path: '/locked', builder: (_, _) => const LockedAccountScreen()),
       GoRoute(path: '/preview', builder: (_, _) => const PreviewRolesScreen()),
@@ -389,6 +397,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (const {
         '/splash',
         '/login',
+        '/login/admin',
         '/register',
         '/forgot',
         '/locked',

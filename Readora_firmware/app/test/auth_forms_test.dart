@@ -9,7 +9,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:readora/app/app.dart';
+import 'package:readora/app/router.dart';
 import 'package:readora/app/theme/app_theme.dart';
+import 'package:readora/core/errors/app_exception.dart';
 import 'package:readora/core/strings/app_strings.dart';
 import 'package:readora/features/auth/application/auth_actions.dart';
 import 'package:readora/features/auth/application/auth_providers.dart';
@@ -18,7 +20,15 @@ import 'package:readora/features/auth/presentation/auth_screens.dart';
 
 class _TestAuthActions extends AuthActions {
   _TestAuthActions(super.ref);
-  String? resetFor;
+  String? resetFor, adminEmail;
+  Future<void>? adminResponse;
+
+  @override
+  Future<void> signInAsAdmin(String email, String password) async {
+    adminEmail = email;
+    await adminResponse;
+  }
+
   bool attemptedRegistration = false;
 
   @override
@@ -140,6 +150,78 @@ void main() {
       expect(actions.attemptedRegistration, isFalse);
     },
   );
+
+  testWidgets('Admin login rejects a reader and keeps the form open', (
+    tester,
+  ) async {
+    await open(tester);
+    final entry = find.text(AppStrings.adminSignIn);
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.createAccount), findsNothing);
+    expect(find.text(AppStrings.signInGoogle), findsNothing);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.first, '  reader@example.test  ');
+    await tester.enterText(fields.last, 'Reader123');
+    final check = Completer<void>();
+    actions.adminResponse = check.future;
+    await tester.tap(find.widgetWithText(FilledButton, AppStrings.signIn));
+    await tester.pump();
+    expect(actions.adminEmail, 'reader@example.test');
+    final busyButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, AppStrings.adminSignInChecking),
+    );
+    expect(busyButton.onPressed, isNull);
+
+    check.completeError(const AppException(AppStrings.adminAccessRequired));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.adminAccessRequired), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, AppStrings.signIn),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Password reset from admin login returns to the admin form', (
+    tester,
+  ) async {
+    await open(tester);
+    final entry = find.text(AppStrings.adminSignIn);
+    await tester.ensureVisible(entry);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    final forgot = find.text(AppStrings.forgotPassword);
+    await tester.ensureVisible(forgot);
+    await tester.tap(forgot);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'admin@example.test');
+    await tester.tap(find.text(AppStrings.sendLink));
+    await tester.pumpAndSettle();
+    expect(actions.resetFor, 'admin@example.test');
+    await tester.tap(find.text(AppStrings.backToSignIn));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.adminSignIn), findsOneWidget);
+    expect(find.text(AppStrings.createAccount), findsNothing);
+  });
+
+  testWidgets('Reader cannot open an Admin route directly', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appAccessProvider.overrideWithValue(AppAccess.reader)],
+        child: const App(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(App)),
+    );
+    final router = container.read(routerProvider);
+    router.go('/admin/users');
+    await tester.pumpAndSettle();
+    expect(router.state.matchedLocation, '/home');
+  });
 
   testWidgets('Password reset shows a neutral confirmation and can resend', (
     tester,

@@ -107,3 +107,20 @@ Các trang cần so frame gốc gồm U · Bookmarks & Devices (U25, U26), U · 
 Đã kiểm kê 49 mã màn trên 9 trang chức năng và đọc lại các frame gốc C01 `86:21`, U01 người dùng mới `48:726`, U06 `50:762`, U10 offline `53:458`, U14 `66:120`, U18 rỗng `70:299`, U26 `80:269`, A01 `90:21` và A06 `91:262`. Các chỉnh sửa C01, U01 rỗng, A01 và A06 theo [spec màn hình](spec/06-screens.md#rà-giao-diện-tích-hợp--20112026). A01 dùng dữ liệu fixture, U01 và A06 có ảnh từ Android Emulator. Giờ, tên tài khoản và số liệu động trên máy ảo theo dữ liệu QA.
 
 [Bộ ảnh gốc Figma, trước/sau và kiểm thử Android 360 × 800](../Readora_firmware/app/build/total-qa/Readora-QA-Figma-Android.zip)
+
+## Đăng nhập quản trị C07 · 20/11/2026
+
+C07 nằm trong khung bao của trang **C · Auth** và dùng lại các instance ô nhập, nút và thanh trạng thái hiện có. Chú thích ngoài màn mô tả nhánh C06 và A01 theo quyền trên hồ sơ.
+
+| Màn | Node |
+| --- | --- |
+| C03 · Đăng nhập và biến thể sai thông tin | `87:90`, `87:136` |
+| C07 · Đăng nhập quản trị | `136:204` |
+| C07 · Đang xác thực | `136:228` |
+| C07 · Sai thông tin | `136:252` |
+| C07 · Chưa có quyền | `136:276` |
+| C06 · Tài khoản bị khoá | `87:288` |
+
+[Trang C · Auth](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=6-3) · [Ảnh đối chiếu Figma và Android](../Readora_firmware/app/build/admin-auth-review/Readora-C03-C07-Figma-Android.png)
+
+Ảnh đối chiếu dùng khung Figma và viewport Android 360 × 800. C03 trên Android có logo Google theo AUTH-02. Thanh hệ thống và dữ liệu nhập là giá trị thực của máy ảo. Trạng thái đang xác thực được kiểm tra bằng widget test.
