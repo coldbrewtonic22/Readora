@@ -135,3 +135,9 @@ $adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
 - Gửi lại thủ công trên Firebase Console bằng **Authentication → Users → tìm đúng email → ⋮ → Reset password → xác nhận gửi**. Có thể kiểm tra cả hộp thư rác. Firebase Auth không hiển thị mật khẩu gốc. [Danh sách tài khoản Readora](https://console.firebase.google.com/project/readora-cf9a0/authentication/users)
 - Admin trong app và người có quyền quản lý Firebase Console dùng hai hệ quyền khác nhau. Admin hoạt động trong app có thể cấp/thu quyền hoặc khoá/mở tài khoản khác qua A03. Firebase Console dùng quyền quản lý project để khởi tạo Admin đầu tiên. Cả hai cách cấp quyền Admin trong Readora đều cập nhật trường role của cùng hồ sơ users/{uid}.
 - Còn nghiệm thu đăng nhập thật vào A01 bằng mật khẩu người phụ trách tự đặt. Việc mở đến C07 trên 5564 đã được xác nhận.
+
+## APK Android thử đăng ký và sách nói · 20/11/2026
+
+- `app/build/firebase-audio-review/Readora-Android-Firebase.apk` dùng cấu hình Firebase thật `readora-cf9a0`, gồm các bản sửa tra ISBN và sách nói hiện tại. APK ARM64 đã được ký bằng khóa nhóm, SHA-1 trùng cấu hình Firebase. Bản này dùng cho đăng ký tài khoản trên điện thoại.
+- APK đã cài và mở trên Pixel_10_2. Firebase Auth nhận yêu cầu đăng nhập kiểm tra và trả lỗi thông tin đăng nhập như mong đợi. Màn Tạo tài khoản mở được. Đã tạo một tài khoản đọc thử và xác nhận đăng nhập Email/Password qua Firebase Auth. Còn cần thử đăng ký trong app trên điện thoại thật và xác nhận hồ sơ Firestore được tạo.
+- `app/build/demo-audio-review/Readora-Demo-Audio-R2.apk` ký QA, chọn **Mở bản thử điều hướng → Vào chế độ đọc** để thử LibriVox và file MP3. Chức năng tạo tài khoản cần APK Firebase. Kết quả thử nghe ở [spec sách nói](08-audiobook.md).

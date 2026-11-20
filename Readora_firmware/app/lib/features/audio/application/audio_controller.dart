@@ -316,6 +316,8 @@ class AudioController {
 
   Future<void> _beginListening(Book target, {String? finishedReadingId}) async {
     _requireAccess();
+    // An empty owner is a preview reader with local playback only.
+    if (_owner!.isEmpty) return;
     final repo = _ref.read(sessionsRepositoryProvider);
     final current = _ref.read(activeSessionProvider).value;
     final active = current?.id == finishedReadingId && finishedReadingId != null
@@ -500,7 +502,7 @@ class AudioController {
   }
 
   Future<void> _sync(String id, AudioPosition point) async {
-    if (!_canUsePlayer) return;
+    if (!_canUsePlayer || _owner!.isEmpty) return;
     try {
       await _ref
           .read(audioProgressRepositoryProvider)

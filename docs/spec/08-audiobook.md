@@ -217,3 +217,11 @@ U07 dừng sách nói được chọn nếu đang mở trước khi xác nhận 
 - Trên Android Emulator với Firebase Emulator, tìm `Pride and Prejudice`, thêm vào thư viện và phát chương đầu từ LibriVox. U31 hiển thị 37 chương và chuyển được sang mục chương thứ hai.
 - U32 chọn một file WAV 70 giây trong Downloads, lưu sách và phát file đã sao chép. Android báo trình phát đang chạy và vị trí nghe tăng.
 - `flutter analyze --no-pub` hoàn tất với 0 lỗi phân tích. Toàn bộ 92 test Flutter đạt. Điều khiển ở màn hình khoá và nghe qua loa vẫn cần nghiệm thu trên điện thoại thật.
+
+## Phát sách nói ở chế độ đọc thử · 20/11/2026
+
+Bản đọc thử phát LibriVox và file đã nhập bằng trình phát của Android. Tiến độ nghe được lưu trên máy. Bản đọc thử bỏ qua tạo phiên nghe và đồng bộ tiến độ lên Firebase. Bản đăng nhập thật tiếp tục ghi phiên nghe bằng Firebase theo mục 6.
+
+Test hồi quy tái hiện lỗi truy cập repository Firebase trong nhánh Phát ở chế độ đọc thử. Sau khi sửa, test xác nhận phát, tạm dừng và lưu vị trí cục bộ. Flutter analyze hoàn tất với 0 lỗi phân tích và 93 test Flutter đạt.
+
+Đã thử chính APK demo ARM64 với cuốn *Pride and Prejudice* của Jane Austen trên Pixel_10_2. Android xác nhận AudioTrack hoạt động cho luồng LibriVox và file MP3 phần chương 1–3 đã nhập. File dài 18:52. Cần xác nhận tiếng qua loa trên điện thoại thật. [Nguồn LibriVox](https://librivox.org/pride-and-prejudice-by-jane-austen/)

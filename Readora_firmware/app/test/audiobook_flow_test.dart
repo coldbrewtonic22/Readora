@@ -202,6 +202,36 @@ void main() {
     },
   );
 
+  testWidgets('Preview playback works without a Firebase listening session', (
+    tester,
+  ) async {
+    final player = _Player();
+    final cache = AudioPositionCache(_MemoryPrefs());
+    final scope = ProviderContainer(
+      overrides: [
+        activeAccountIdProvider.overrideWithValue(''),
+        audioPlayerFactoryProvider.overrideWithValue(() => player),
+        audioPositionCacheProvider.overrideWithValue(cache),
+      ],
+    );
+    try {
+      final controller = scope.read(audioControllerProvider);
+      await controller.open(_book);
+      await controller.toggle();
+      expect(player.playing, isTrue);
+
+      player.position = const Duration(seconds: 12);
+      await tester.pump(const Duration(seconds: 5));
+      expect((await cache.load('', _book.id))?.position.inSeconds, 12);
+
+      await controller.toggle();
+      expect(player.playing, isFalse);
+    } finally {
+      scope.dispose();
+      await tester.pump();
+    }
+  });
+
   testWidgets('Listening checks pause limit and restarts a new session', (
     tester,
   ) async {
