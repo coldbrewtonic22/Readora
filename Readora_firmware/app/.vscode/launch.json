@@ -1,0 +1,23 @@
+{
+    "version":  "0.2.0",
+    "configurations":  [
+                           {
+                               "name":  "Readora Android (bản thử)",
+                               "request":  "launch",
+                               "type":  "dart",
+                               "program":  "lib/main.dart",
+                               "toolArgs":  [
+                                                "--dart-define-from-file=env/dev.example.json"
+                                            ]
+                           },
+                           {
+                               "name":  "Readora Android (Firebase Emulator)",
+                               "request":  "launch",
+                               "type":  "dart",
+                               "program":  "lib/main.dart",
+                               "toolArgs":  [
+                                                "--dart-define-from-file=env/emulator.example.json"
+                                            ]
+                           }
+                       ]
+}

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Keep the mark inside the Android 12 splash icon mask. -->
+    <group android:pivotX="50" android:pivotY="50" android:scaleX="0.50" android:scaleY="0.50">
+        <path android:fillColor="#F0A92E" android:pathData="M 50,6 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#F0A92E" android:pathData="M 66.8381,9.3493 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#F0A92E" android:pathData="M 81.1127,18.8873 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#F0A92E" android:pathData="M 90.6507,33.1619 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#F0A92E" android:pathData="M 94,50 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#F0A92E" android:pathData="M 90.6507,66.8381 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#F0A92E" android:pathData="M 81.1127,81.1127 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#F0A92E" android:pathData="M 66.8381,90.6507 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#F0A92E" android:pathData="M 50,94 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#F0A92E" android:pathData="M 33.1619,90.6507 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#F0A92E" android:pathData="M 18.8873,81.1127 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#2A332F" android:pathData="M 9.3493,66.8381 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#2A332F" android:pathData="M 6,50 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#2A332F" android:pathData="M 9.3493,33.1619 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#2A332F" android:pathData="M 18.8873,18.8873 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#2A332F" android:pathData="M 33.1619,9.3493 m -6,0 a 6,6 0 1,0 12,0 a 6,6 0 1,0 -12,0 Z" />
+    </group>
+</vector>

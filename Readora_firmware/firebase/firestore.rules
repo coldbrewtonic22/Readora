@@ -1,0 +1,1070 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function activeAdmin() {
+      let data = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return data.role == 'admin' && data.status == 'active';
+    }
+
+    function validName(data) {
+      return data.displayName is string && data.displayName.size() >= 1
+        && data.displayName.size() <= 50 && data.displayNameNorm is string
+        && data.displayNameNorm.size() == data.displayName.size();
+    }
+
+    function validSettings(settings) {
+      return settings is map
+        && settings.keys().hasAll(['autoPause', 'dailyGoalMinutes', 'themeMode',
+          'defaultDeviceId', 'reminderEnabled'])
+        && settings.keys().hasOnly(['autoPause', 'dailyGoalMinutes', 'themeMode',
+          'defaultDeviceId', 'reminderEnabled'])
+        && settings.autoPause is bool && settings.reminderEnabled is bool
+        && settings.dailyGoalMinutes is int && settings.dailyGoalMinutes >= 5
+        && settings.dailyGoalMinutes <= 240
+        && settings.themeMode in ['light', 'dark', 'system']
+        && (settings.defaultDeviceId == null || settings.defaultDeviceId is string);
+    }
+
+    function validNewProfile(data) {
+      return data.keys().hasOnly(['displayName', 'displayNameNorm', 'email',
+          'photoUrl', 'role', 'status', 'statusReason', 'stats', 'settings',
+          'lastActiveAt', 'createdAt', 'updatedAt'])
+        && validName(data) && data.email == request.auth.token.email
+        && (data.photoUrl == null || data.photoUrl is string)
+        && data.role == 'user' && data.status == 'active' && data.statusReason == null
+        && data.stats == {'totalBooks': 0, 'finishedBooks': 0, 'totalReadingSec': 0,
+          'totalListeningSec': 0, 'entryCount': 0, 'currentStreak': 0, 'longestStreak': 0}
+        && data.settings == {'autoPause': true, 'dailyGoalMinutes': 20,
+          'themeMode': 'system', 'defaultDeviceId': null, 'reminderEnabled': false}
+        && data.createdAt == request.time && data.updatedAt == request.time
+        && data.lastActiveAt == request.time;
+    }
+
+    function validOwnerUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let data = request.resource.data;
+      return resource.data.status == 'active'
+        && changed.hasOnly(['displayName', 'displayNameNorm', 'settings',
+          'lastActiveAt', 'updatedAt'])
+        && validName(data) && validSettings(data.settings)
+        && (!changed.hasAny(['lastActiveAt'])
+          || (data.lastActiveAt == request.time
+            && request.time >= resource.data.lastActiveAt + duration.value(1, 'h')))
+        && data.updatedAt == request.time;
+    }
+
+    function validAdminUpdate() {
+      let data = request.resource.data;
+      return data.diff(resource.data).affectedKeys()
+        .hasOnly(['role', 'status', 'statusReason', 'updatedAt'])
+        && data.role in ['user', 'admin'] && data.status in ['active', 'locked']
+        && (data.status == 'active' ? data.statusReason == null :
+          data.statusReason is string && data.statusReason.size() > 0)
+        && data.updatedAt == request.time;
+    }
+
+    function validTagId(value) {
+      return value is string && value.matches('^[a-z0-9]{12}$');
+    }
+
+    function validBookId(value) {
+      return value is string && value.matches('^[^/]+$');
+    }
+
+    function activeBookmarkReader() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function tagPath(tagId) {
+      return /databases/$(database)/documents/tags/$(tagId);
+    }
+
+    function userBookPath(uid, bookId) {
+      return /databases/$(database)/documents/users/$(uid)/books/$(bookId);
+    }
+
+    function tagOrderPath(orderId) {
+      return /databases/$(database)/documents/tagOrders/$(orderId);
+    }
+
+    function orderTagItem(data, tagId) {
+      return {'bookId': data.bookId, 'bookTitle': data.bookTitle, 'tagId': tagId};
+    }
+
+    function writtenOrderDelta(before, after, item) {
+      let a = before.items;
+      let b = after.items;
+      let unwritten = orderTagItem(item, null);
+      return b.removeAll(a) == [item] && (
+        (b.size() == a.size() && a.hasAny([unwritten])
+          && a.removeAll([unwritten]) == b.removeAll([item, unwritten]))
+        || (item.bookId == null && item.bookTitle == null
+          && a.size() < orderPaperCount(a) + before.extraBlank
+          && b == a.concat([item])));
+    }
+
+    function isPaperOrderItem(items, i) {
+      return i < items.size() && items[i].bookId != null;
+    }
+
+    function orderPaperCount(items) {
+      return (isPaperOrderItem(items, 0) ? 1 : 0)
+        + (isPaperOrderItem(items, 1) ? 1 : 0)
+        + (isPaperOrderItem(items, 2) ? 1 : 0)
+        + (isPaperOrderItem(items, 3) ? 1 : 0)
+        + (isPaperOrderItem(items, 4) ? 1 : 0)
+        + (isPaperOrderItem(items, 5) ? 1 : 0)
+        + (isPaperOrderItem(items, 6) ? 1 : 0)
+        + (isPaperOrderItem(items, 7) ? 1 : 0)
+        + (isPaperOrderItem(items, 8) ? 1 : 0);
+    }
+
+    function adminHandlesOrder(data) {
+      return data.status == 'processing' && data.handledBy == request.auth.uid;
+    }
+
+
+    match /tags/{tagId} {
+      function validClaim() {
+        return resource.data.source == 'stock'
+          && resource.data.get('ownerUid', '') == null
+          && resource.data.get('bookId', null) == null
+          && resource.data.get('claimedAt', null) == null
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.claimedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['ownerUid', 'claimedAt', 'updatedAt']);
+      }
+
+      function oldBookReleased(oldId, newId) {
+        return oldId == newId || !validBookId(oldId)
+          || !exists(userBookPath(request.auth.uid, oldId))
+          || !existsAfter(userBookPath(request.auth.uid, oldId))
+          || getAfter(userBookPath(request.auth.uid, oldId)).data.get('tagId', null) != tagId;
+      }
+
+      function newBookLinked(bookId, title) {
+        return validBookId(bookId) && exists(userBookPath(request.auth.uid, bookId))
+          && getAfter(userBookPath(request.auth.uid, bookId)).data.format == 'paper'
+          && getAfter(userBookPath(request.auth.uid, bookId)).data.tagId == tagId
+          && getAfter(userBookPath(request.auth.uid, bookId)).data.title == title;
+      }
+
+      function validTagBinding() {
+        let data = request.resource.data;
+        let newId = data.get('bookId', null);
+        let oldId = resource.data.get('bookId', null);
+        return resource.data.ownerUid == request.auth.uid
+          && data.diff(resource.data).affectedKeys().hasOnly(['bookId', 'bookTitle', 'updatedAt'])
+          && (newId == null
+            ? data.get('bookTitle', null) == null
+            : newBookLinked(newId, data.bookTitle))
+          && oldBookReleased(oldId, newId);
+      }
+
+      function validBookmarkRename() {
+        let data = request.resource.data;
+        return resource.data.ownerUid == request.auth.uid
+          && data.diff(resource.data).affectedKeys().hasOnly(['label', 'updatedAt'])
+          && data.label is string && data.label.size() > 0 && data.label.size() <= 50
+          && data.label.matches('.*[^[:space:]].*');
+      }
+
+      function validBookmarkRevocation() {
+        let data = request.resource.data;
+        return resource.data.ownerUid == request.auth.uid
+          && data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'bookId', 'bookTitle', 'updatedAt'])
+          && data.status == 'revoked' && data.bookId == null && data.bookTitle == null
+          && oldBookReleased(resource.data.get('bookId', null), null);
+      }
+
+
+      function validSelfWrittenTag() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['ownerUid', 'source', 'status', 'bookId', 'bookTitle',
+            'label', 'tagUid', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.ownerUid == request.auth.uid && data.createdBy == request.auth.uid
+          && data.source == 'self' && data.status == 'active'
+          && data.createdAt == request.time && data.updatedAt == request.time
+          && data.tagUid is string && data.tagUid.matches('^[a-f0-9]{14}$')
+          && data.label is string && data.label.size() > 0 && data.label.size() <= 50
+          && data.label.matches('.*[^[:space:]].*')
+          && (data.bookId == null ? data.bookTitle == null : newBookLinked(data.bookId, data.bookTitle));
+      }
+
+      function validOrderWrittenTag() {
+        let data = request.resource.data;
+        let order = tagOrderPath(data.orderId);
+        let previous = get(order).data;
+        let next = getAfter(order).data;
+        return data.keys().hasOnly(['ownerUid', 'source', 'status', 'bookId', 'bookTitle',
+            'orderId', 'label', 'tagUid', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.source == 'order' && data.status == 'active'
+          && data.ownerUid == previous.uid && data.createdBy == request.auth.uid
+          && data.createdAt == request.time && data.updatedAt == request.time
+          && data.tagUid is string && data.tagUid.matches('^[a-f0-9]{14}$')
+          && data.label is string && data.label.size() > 0 && data.label.size() <= 50
+          && adminHandlesOrder(previous)
+          && writtenOrderDelta(previous, next, orderTagItem(data, tagId));
+      }
+
+      function validStockWrittenTag() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['source', 'status', 'ownerUid', 'bookId', 'bookTitle',
+            'claimedAt', 'tagUid', 'createdBy', 'createdAt', 'updatedAt'])
+          && data.source == 'stock' && data.status == 'active'
+          && data.ownerUid == null && data.bookId == null && data.bookTitle == null && data.claimedAt == null
+          && data.createdBy == request.auth.uid && data.createdAt == request.time && data.updatedAt == request.time
+          && data.tagUid is string && data.tagUid.matches('^[a-f0-9]{14}$');
+      }
+
+      allow create: if activeBookmarkReader() && validTagId(tagId)
+        && (validSelfWrittenTag()
+          || (activeAdmin() && (validStockWrittenTag() || validOrderWrittenTag())));
+
+
+      allow list: if activeBookmarkReader()
+        && (resource.data.ownerUid == request.auth.uid || (resource.data.source == 'stock' && activeAdmin()));
+      allow get: if activeBookmarkReader() && validTagId(tagId)
+        && (resource == null
+          || resource.data.get('ownerUid', '') == null
+          || resource.data.get('ownerUid', '') == request.auth.uid
+          || (resource.data.source == 'stock' && activeAdmin()));
+      allow update: if activeBookmarkReader() && validTagId(tagId)
+        && resource.data.status == 'active'
+        && request.resource.data.updatedAt == request.time
+        && (validClaim() || validTagBinding() || validBookmarkRename() || validBookmarkRevocation());
+    }
+
+
+    match /tagOrders/{orderId} {
+      function validCustomerCancellation() {
+        let data = request.resource.data;
+        let history = resource.data.get('history', []);
+        let newHistory = data.history;
+        let last = newHistory[history.size()];
+        return resource.data.status == 'pending' && data.status == 'cancelled'
+          && data.diff(resource.data).affectedKeys().hasOnly(['status', 'history', 'updatedAt'])
+          && data.updatedAt == request.time
+          && newHistory.size() == history.size() + 1
+          && newHistory == history.concat([last])
+          && last.keys().hasOnly(['status', 'at', 'by'])
+          && last.status == 'cancelled' && last.by == request.auth.uid
+          && last.at is timestamp
+          && last.at > request.time - duration.value(5, 'm')
+          && last.at < request.time + duration.value(5, 'm');
+      }
+
+      function matchesPaperBook(item) {
+        let id = item.bookId;
+        let book = get(userBookPath(request.auth.uid, id)).data;
+        return item.size() == 3 && validBookId(id) && item.tagId == null
+          && book.format == 'paper' && book.get('tagId', null) == null
+          && book.title == item.bookTitle;
+      }
+
+      // Rules allow ten document reads for this write. One is the caller profile.
+      function validOrderItems(items) {
+        return items is list && items.size() <= 9 && items.toSet().size() == items.size()
+          && (items.size() <= 0 || matchesPaperBook(items[0]))
+          && (items.size() <= 1 || matchesPaperBook(items[1]))
+          && (items.size() <= 2 || matchesPaperBook(items[2]))
+          && (items.size() <= 3 || matchesPaperBook(items[3]))
+          && (items.size() <= 4 || matchesPaperBook(items[4]))
+          && (items.size() <= 5 || matchesPaperBook(items[5]))
+          && (items.size() <= 6 || matchesPaperBook(items[6]))
+          && (items.size() <= 7 || matchesPaperBook(items[7]))
+          && (items.size() <= 8 || matchesPaperBook(items[8]));
+      }
+
+      function validOrderContact(data) {
+        return data.contactName is string && data.contactName.size() > 0 && data.contactName.size() <= 50
+          && data.contactName.matches('.*[^[:space:]].*')
+          && data.contactPhone is string && data.contactPhone.matches('^[+]?[0-9]{9,15}$')
+          && data.address is string && data.address.size() > 0 && data.address.size() <= 250
+          && data.address.matches('(?s).*[^[:space:]].*')
+          && (data.note == null || (data.note is string && data.note.size() <= 500));
+      }
+
+      function validOrderCreation(data) {
+        let profile = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+        let event = data.history[0];
+        return data.keys().hasOnly(['uid', 'code', 'userName', 'userEmail', 'items',
+            'extraBlank', 'contactName', 'contactPhone', 'address', 'note', 'status',
+            'handledBy', 'history', 'createdAt', 'updatedAt'])
+          && data.uid == request.auth.uid && data.userName == profile.displayName
+          && data.userEmail == profile.email && data.code is string && data.code.matches('^RD-[0-9]{4}$')
+          && data.status == 'pending' && data.handledBy == null
+          && data.createdAt == request.time && data.updatedAt == request.time
+          && data.extraBlank is int && data.extraBlank >= 0 && data.extraBlank <= 100
+          && validOrderItems(data.items) && data.items.size() + data.extraBlank > 0
+          && validOrderContact(data)
+          && data.history.size() == 1 && event.keys().hasOnly(['status', 'at', 'by'])
+          && event.status == 'pending' && event.by == request.auth.uid && event.at is timestamp
+          && event.at > request.time - duration.value(5, 'm')
+          && event.at < request.time + duration.value(5, 'm');
+      }
+
+      function validAdminAcceptance() {
+        let data = request.resource.data;
+        let history = resource.data.get('history', []);
+        let next = data.history;
+        let event = next[history.size()];
+        return resource.data.status == 'pending' && resource.data.get('handledBy', null) == null
+          && data.status == 'processing' && data.handledBy == request.auth.uid
+          && data.diff(resource.data).affectedKeys().hasOnly(['status','handledBy','history','updatedAt'])
+          && data.updatedAt == request.time && next.size() == history.size() + 1
+          && next == history.concat([event]) && event.keys().hasOnly(['status','at','by'])
+          && event.status == 'processing' && event.by == request.auth.uid && event.at is timestamp
+          && event.at > request.time - duration.value(5, 'm')
+          && event.at < request.time + duration.value(5, 'm');
+      }
+
+      function validAdminItemWrite() {
+        let previous = resource.data;
+        let next = request.resource.data;
+        let item = next.items.removeAll(previous.items)[0];
+        let tag = tagPath(item.tagId);
+        let written = getAfter(tag).data;
+        return adminHandlesOrder(previous)
+          && next.diff(previous).affectedKeys().hasOnly(['items', 'updatedAt'])
+          && next.updatedAt == request.time && validTagId(item.tagId)
+          && !exists(tag) && written.source == 'order' && written.orderId == orderId
+          && written.ownerUid == previous.uid && written.createdBy == request.auth.uid
+          && written.bookId == item.bookId && written.bookTitle == item.bookTitle
+          && writtenOrderDelta(previous, next, item);
+      }
+
+      function writtenAt(items, i) {
+        return i >= items.size() || validTagId(items[i].tagId);
+      }
+
+      function allItemsWritten(data) {
+        let items = data.items;
+        return items.size() > 0 && items.size() == orderPaperCount(items) + data.extraBlank
+          && !items.hasAny([{'bookId': null, 'bookTitle': null, 'tagId': null}])
+          && writtenAt(items, 0) && writtenAt(items, 1) && writtenAt(items, 2)
+          && writtenAt(items, 3) && writtenAt(items, 4) && writtenAt(items, 5)
+          && writtenAt(items, 6) && writtenAt(items, 7) && writtenAt(items, 8);
+      }
+
+      function validAdminProgress() {
+        let previous = resource.data;
+        let next = request.resource.data;
+        let history = previous.get('history', []);
+        let event = next.history[history.size()];
+        let cancelling = next.status == 'cancelled';
+        return next.diff(previous).affectedKeys().hasOnly(['status', 'history', 'updatedAt'])
+          && next.updatedAt == request.time && next.history == history.concat([event])
+          && event.status == next.status && event.by == request.auth.uid
+          && event.at is timestamp
+          && event.at > request.time - duration.value(5, 'm')
+          && event.at < request.time + duration.value(5, 'm')
+          && (cancelling
+            ? ((previous.status == 'pending' || adminHandlesOrder(previous))
+              && event.keys().hasOnly(['status', 'at', 'by', 'reason'])
+              && event.reason is string && event.reason.size() > 0 && event.reason.size() <= 250
+              && event.reason.matches('(?s).*[^[:space:]].*'))
+            : (event.keys().hasOnly(['status', 'at', 'by'])
+              && previous.handledBy == request.auth.uid
+              && ((previous.status == 'processing' && next.status == 'shipped' && allItemsWritten(previous))
+                || (previous.status == 'shipped' && next.status == 'completed'))));
+      }
+
+
+      allow get: if activeBookmarkReader()
+        && (resource == null || resource.data.uid == request.auth.uid || activeAdmin());
+      allow list: if activeBookmarkReader() && (resource.data.uid == request.auth.uid || activeAdmin());
+
+      allow create: if activeBookmarkReader() && validOrderCreation(request.resource.data);
+
+      allow update: if activeBookmarkReader()
+        && ((resource.data.uid == request.auth.uid && validCustomerCancellation())
+          || (activeAdmin() && (validAdminAcceptance() || validAdminItemWrite() || validAdminProgress())));
+    }
+
+
+    match /devices/{id} {
+      function validConfig(settings) {
+        return settings.keys().hasOnly(['awayTimeoutSec','luxThreshold','readingBrightness','welcomeEnabled'])
+          && settings.awayTimeoutSec is int && settings.awayTimeoutSec >= 60 && settings.awayTimeoutSec <= 600
+          && settings.luxThreshold is int && settings.luxThreshold >= 0 && settings.luxThreshold <= 10000
+          && settings.readingBrightness is int && settings.readingBrightness >= 0 && settings.readingBrightness <= 255
+          && settings.welcomeEnabled is bool;
+      }
+      function validLabel(name) {
+        return name is string && name.size() > 0 && name.size() <= 50;
+      }
+      allow get: if activeBookmarkReader()
+        && (resource == null || resource.data.ownerUid == null || resource.data.ownerUid == request.auth.uid || activeAdmin());
+      allow list: if activeBookmarkReader()
+        && (resource.data.ownerUid == request.auth.uid || activeAdmin());
+      allow create: if activeBookmarkReader() && activeAdmin() && id.matches('^rd-[a-z0-9]{12}$')
+        && request.resource.data.keys().hasOnly(['name','ownerUid','settings','firmwareVersion','lastSeenAt','claimedAt','createdBy'])
+        && validLabel(request.resource.data.name) && validConfig(request.resource.data.settings)
+        && request.resource.data.ownerUid == null && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.claimedAt == null && request.resource.data.firmwareVersion == null
+        && request.resource.data.lastSeenAt == null;
+      allow update: if activeBookmarkReader() && (
+        (resource.data.ownerUid == null && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.claimedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerUid','claimedAt']))
+        || ((resource.data.ownerUid == request.auth.uid || activeAdmin())
+          && request.resource.data.ownerUid == null && request.resource.data.claimedAt == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerUid','claimedAt']))
+        || ((resource.data.ownerUid == request.auth.uid || activeAdmin())
+          && validConfig(request.resource.data.settings) && validLabel(request.resource.data.name)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','settings'])));
+      allow delete: if activeBookmarkReader() && activeAdmin();
+    }
+
+
+    match /genres/{genreId} {
+      allow read: if activeBookmarkReader();
+      allow create, update: if activeBookmarkReader() && activeAdmin()
+        && request.resource.data.keys().hasOnly(['name','order','active'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.order is int && request.resource.data.order >= 0
+        && request.resource.data.active is bool;
+    }
+
+    match /catalog/{isbn} {
+      function activeReader() {
+        return request.auth != null &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+      }
+
+      function optionalCatalogText(value, maxLength) {
+        return value == null || (value is string && value.size() <= maxLength);
+      }
+
+      function validCatalogEntry(data) {
+        return data.keys().hasOnly(['isbn13', 'isbn10', 'title', 'titleNorm',
+            'originalTitle', 'authors', 'coverUrl', 'pageCount', 'publisher',
+            'publishedYear', 'description', 'language', 'genreIds', 'source',
+            'verified', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'])
+          && isbn.matches('^97[89][0-9]{10}$') && data.isbn13 == isbn && data.isbn10 == null
+          && data.title is string && data.title.size() > 0 && data.title.size() <= 256
+          && data.titleNorm is string && data.titleNorm.size() > 0 && data.titleNorm.size() <= 256
+          && data.authors is list && data.authors.size() <= 20
+          && data.genreIds is list && data.genreIds.size() <= 20
+          && optionalCatalogText(data.originalTitle, 256)
+          && optionalCatalogText(data.publisher, 256)
+          && optionalCatalogText(data.description, 12000)
+          && optionalCatalogText(data.coverUrl, 2048)
+          && optionalCatalogText(data.language, 32)
+          && (data.pageCount == null || (data.pageCount is int && data.pageCount > 0 && data.pageCount <= 100000))
+          && (data.publishedYear == null || (data.publishedYear is int && data.publishedYear > 0 && data.publishedYear <= 9999))
+          && data.source in ['manual', 'google_books', 'open_library']
+          && data.verified == false
+          && data.createdBy == request.auth.uid && data.updatedBy == request.auth.uid
+          && data.createdAt == request.time && data.updatedAt == request.time;
+      }
+
+      allow get: if activeReader();
+      allow create: if activeReader() && validCatalogEntry(request.resource.data);
+      allow list, delete: if request.auth != null && activeAdmin();
+      allow update: if request.auth != null && activeAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+          ['title','titleNorm','originalTitle','authors','pageCount','publisher',
+           'verified','updatedBy','updatedAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 256
+        && request.resource.data.titleNorm is string && request.resource.data.titleNorm.size() <= 256
+        && optionalCatalogText(request.resource.data.originalTitle, 256)
+        && optionalCatalogText(request.resource.data.publisher, 256)
+        && request.resource.data.authors is list && request.resource.data.authors.size() <= 20
+        && (request.resource.data.pageCount == null || (request.resource.data.pageCount is int
+          && request.resource.data.pageCount > 0 && request.resource.data.pageCount <= 100000))
+        && request.resource.data.verified is bool
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+    }
+
+
+    function sessionPath(uid, id) {
+      return /databases/$(database)/documents/users/$(uid)/sessions/$(id);
+    }
+
+    function finishingSession(uid) {
+      let lock = sessionPath(uid, '_active');
+      let id = get(lock).data.sessionId;
+      let path = sessionPath(uid, id);
+      let next = getAfter(path).data;
+      return !existsAfter(lock) && get(path).data.status == 'active'
+        && next.status == 'completed';
+    }
+
+    function finishedSession(uid) {
+      return getAfter(sessionPath(uid, get(sessionPath(uid, '_active')).data.sessionId)).data;
+    }
+
+
+    match /users/{uid} {
+      function accountPath() {
+        return /databases/$(database)/documents/users/$(uid);
+      }
+
+      function entryPath(id) {
+        return /databases/$(database)/documents/users/$(uid)/entries/$(id);
+      }
+
+      function bookRollupMatches(before, next, id) {
+        let book = userBookPath(uid, id);
+        let created = !exists(book);
+        let wasFinished = !created && get(book).data.status == 'finished';
+        let nowFinished = existsAfter(book) && getAfter(book).data.status == 'finished';
+        return existsAfter(book) && (created || wasFinished != nowFinished)
+          && next.get('totalBooks', 0) == before.get('totalBooks', 0) + (created ? 1 : 0)
+          && next.get('finishedBooks', 0) ==
+            subtractSessionValue(before.get('finishedBooks', 0), wasFinished ? 1 : 0) + (nowFinished ? 1 : 0);
+      }
+
+      function countedBook(id) {
+        let previous = get(accountPath()).data;
+        let next = getAfter(accountPath()).data;
+        return next.get('lastCountedBookId', '') == id
+          && next.updatedAt == request.time
+          && bookRollupMatches(previous.stats, next.stats, id);
+      }
+
+      function newEntryCounter(before, next) {
+        let id = next.get('lastCountedEntryId', '');
+        return validBookId(id)
+          && next.stats.get('entryCount', 0) == before.stats.get('entryCount', 0) + 1
+          && !exists(entryPath(id)) && existsAfter(entryPath(id));
+      }
+
+      function validRollupUpdate() {
+        let previous = resource.data;
+        let next = request.resource.data;
+        let keys = next.diff(previous).affectedKeys();
+        let changed = next.stats.diff(previous.stats).affectedKeys();
+        let id = next.get('lastCountedBookId', '');
+        let bookChanged = keys.hasAny(['lastCountedBookId'])
+          || changed.hasAny(['totalBooks','finishedBooks']);
+        let entryChanged = keys.hasAny(['lastCountedEntryId']) || changed.hasAny(['entryCount']);
+        return keys.hasOnly(['lastCountedBookId','lastCountedEntryId','stats','updatedAt'])
+          && changed.hasOnly(['totalBooks','finishedBooks','entryCount'])
+          && (bookChanged || entryChanged)
+          && (!bookChanged || (validBookId(id) && bookRollupMatches(previous.stats, next.stats, id)))
+          && (!entryChanged || newEntryCounter(previous, next))
+          && next.updatedAt == request.time;
+      }
+      function deletionId() {
+        return getAfter(accountPath()).data.get('lastDeletedSessionId', '');
+      }
+
+      function removedSession() {
+        return get(sessionPath(uid, deletionId())).data;
+      }
+
+      function subtractSessionValue(value, amount) {
+        return value >= amount ? value - amount : 0;
+      }
+
+      function deletingCompletedSession() {
+        let id = deletionId();
+        return validBookId(id) && id != '_active'
+          && id != get(accountPath()).data.get('lastDeletedSessionId', '')
+          && exists(sessionPath(uid, id)) && !existsAfter(sessionPath(uid, id))
+          && removedSession().status == 'completed';
+      }
+
+      function checkinDeletionMatches(previous, next, session) {
+        let reading = session.kind == 'read';
+        let read = subtractSessionValue(previous.get('autoReadSec', 0), reading ? session.activeSec : 0);
+        let listen = subtractSessionValue(previous.get('autoListenSec', 0), reading ? 0 : session.activeSec);
+        return next.diff(previous).affectedKeys().hasOnly(['autoReadSec','autoListenSec','qualified'])
+          && next.autoReadSec == read && next.autoListenSec == listen
+          && next.qualified == (read + listen >= 300
+            || previous.get('manualMinutes', 0) > 0 || previous.get('manualPages', 0) > 0);
+      }
+
+      function bookDeletionMatches(previous, next, session) {
+        return next.diff(previous).affectedKeys().hasOnly(['totalReadingSec','sessionCount','updatedAt'])
+          && next.totalReadingSec == subtractSessionValue(previous.totalReadingSec, session.activeSec)
+          && next.sessionCount == subtractSessionValue(previous.sessionCount, 1)
+          && next.updatedAt == request.time;
+      }
+
+      function activeSessionOwner() {
+        return owner(uid)
+          && get(/databases/$(database)/documents/users/$(uid)).data.status == 'active';
+      }
+
+      match /sessions/{id} {
+        function bookReadyForFirstSession(book, data) {
+          let next = getAfter(userBookPath(uid, data.bookId)).data;
+          return next.status == 'reading' && next.updatedAt == request.time
+            && next.startedAt == (book.get('startedAt', null) == null
+              ? data.startedAt : book.startedAt);
+        }
+
+        function validNewSession(data) {
+          let book = get(userBookPath(uid, data.bookId)).data;
+          return !book.get('deleting', false) && data.status == 'active' && data.endedAt == null && data.activeSec == 0
+            && data.startedAt is timestamp && data.startedAt <= request.time + duration.value(5, 'm')
+            && data.startedAt >= request.time - duration.value(5, 'm')
+            && data.lastHeartbeatAt == data.startedAt && data.pauses == []
+            && data.localDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && data.bookTitle == book.title && data.bookFormat == book.format
+            && (!(book.status == 'want' || (book.status == 'reading' && book.get('startedAt', null) == null))
+              || bookReadyForFirstSession(book, data))
+            && ((data.kind == 'read' && book.format in ['paper', 'ebook']
+              && data.trigger in ['manual', 'nfc'] && data.startPage is int
+              && data.startPage >= 0 && (book.pageCount == null || data.startPage <= book.pageCount)
+              && data.endPage == null && data.pagesRead == 0)
+              || (data.kind == 'listen' && book.format == 'audio' && data.trigger == 'player'
+                && data.startTrack is int && data.startTrack >= 0
+                && data.startPositionSec is int && data.startPositionSec >= 0));
+        }
+
+        function validCompletion(data) {
+          return data.diff(resource.data).affectedKeys()
+              .hasOnly(['status','endedAt','pauses','activeSec','endPage','pagesRead',
+                       'endTrack','endPositionSec','playbackSpeed','bookTotalsApplied'])
+            && data.status == 'completed' && data.endedAt is timestamp
+            && data.endedAt >= resource.data.startedAt
+            && data.endedAt <= request.time + duration.value(5, 'm')
+            && data.activeSec is int && data.activeSec >= 0
+            && duration.value(data.activeSec, 's') <= data.endedAt - data.startedAt
+            && data.pauses is list
+            && (data.kind == 'read'
+              ? data.endPage is int && data.endPage >= data.startPage
+                && data.pagesRead == data.endPage - data.startPage
+                && !data.get('bookTotalsApplied', false)
+              : data.activeSec >= 60
+                && (!data.get('bookTotalsApplied', false)
+                  || (exists(userBookPath(uid, data.bookId))
+                    && getAfter(userBookPath(uid, data.bookId)).data.sessionCount
+                      == get(userBookPath(uid, data.bookId)).data.sessionCount + 1)));
+        }
+
+        allow read: if activeSessionOwner();
+        allow create: if activeSessionOwner() && (
+          (id == '_active' && request.resource.data.keys().hasOnly(['sessionId'])
+            && validBookId(request.resource.data.sessionId)
+            && request.resource.data.sessionId != '_active'
+            && !exists(sessionPath(uid, request.resource.data.sessionId))
+            && getAfter(sessionPath(uid, request.resource.data.sessionId)).data.status == 'active')
+          || (id != '_active' && !exists(sessionPath(uid, '_active'))
+            && getAfter(sessionPath(uid, '_active')).data.sessionId == id
+            && validNewSession(request.resource.data)));
+        allow update: if activeSessionOwner() && id != '_active'
+          && resource.data.status == 'active' && (
+            (getAfter(sessionPath(uid, '_active')).data.sessionId == id
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pauses','lastHeartbeatAt'])
+              && request.resource.data.pauses is list
+              && request.resource.data.lastHeartbeatAt is timestamp)
+            || (!existsAfter(sessionPath(uid, '_active'))
+              && get(sessionPath(uid, '_active')).data.sessionId == id
+              && validCompletion(request.resource.data)));
+        allow delete: if activeSessionOwner() && (
+          (id == '_active' &&
+            (!existsAfter(sessionPath(uid, resource.data.sessionId))
+              || getAfter(sessionPath(uid, resource.data.sessionId)).data.status == 'completed'))
+          || (id != '_active' && resource.data.status == 'active'
+            && get(sessionPath(uid, '_active')).data.sessionId == id
+            && !existsAfter(sessionPath(uid, '_active')))
+          || (resource.data.status == 'completed' && id == deletionId() && deletingCompletedSession()));
+      }
+
+      match /entries/{entryId} {
+        function validLabels(labels) {
+          return labels is list && labels.size() <= 10
+            && labels.join(',').size() <= 409;
+        }
+        function validText(data) {
+          return data.type in ['quote', 'note']
+            && (data.type == 'quote' ? data.noteKind == null : data.noteKind in ['during','session_end','final'])
+            && data.content is string && (data.content.size() > 0 || data.audioRef != null) && data.content.size() <= 10000
+            && data.contentNorm is string && data.contentNorm.size() <= 10000
+            && (data.reflection == null || (data.reflection is string && data.reflection.size() <= 4000))
+            && (data.reflectionNorm == null || (data.reflectionNorm is string && data.reflectionNorm.size() <= 4000))
+            && (data.page == null || (data.page is int && data.page >= 0));
+        }
+        function matchesBook(data) {
+          let book = get(userBookPath(uid, data.bookId)).data;
+          return !book.get('deleting', false) && data.bookTitle == book.title && data.bookAuthors == book.authors
+            && data.bookFormat == book.format
+            && (data.page == null || book.pageCount == null || data.page <= book.pageCount);
+        }
+        allow read: if activeSessionOwner();
+        allow delete: if activeSessionOwner()
+          && getAfter(accountPath()).data.get('lastDeletedBookEntryId', '') == entryId
+          && getAfter(accountPath()).data.updatedAt == request.time
+          && getAfter(accountPath()).data.stats.get('entryCount', 0)
+            == subtractSessionValue(get(accountPath()).data.stats.get('entryCount', 0), 1);
+        allow create: if activeSessionOwner() && validText(request.resource.data)
+          && request.resource.data.keys().hasOnly(['type','noteKind','bookId','bookTitle','bookAuthors',
+             'bookFormat','content','contentNorm','reflection','reflectionNorm','page','audioRef',
+             'sessionId','source','favorite','tags','createdAt','updatedAt'])
+          && (request.resource.data.source in ['manual','ocr'] && request.resource.data.audioRef == null
+            || (request.resource.data.source == 'audio' && request.resource.data.bookFormat == 'audio'
+              && request.resource.data.audioRef is map
+              && request.resource.data.audioRef.keys().hasOnly(['trackIndex','trackTitle','positionSec'])
+              && request.resource.data.audioRef.trackIndex is int && request.resource.data.audioRef.trackIndex >= 0
+              && request.resource.data.audioRef.trackTitle is string
+              && request.resource.data.audioRef.positionSec is int && request.resource.data.audioRef.positionSec >= 0
+              && request.resource.data.page == null))
+          && request.resource.data.favorite == false
+          && validLabels(request.resource.data.tags) && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time && matchesBook(request.resource.data)
+          && (request.resource.data.noteKind != 'final'
+            || (entryId == 'final_' + request.resource.data.bookId
+              && getAfter(userBookPath(uid, request.resource.data.bookId)).data.status == 'finished'))
+          && (entryId != 'final_' + request.resource.data.bookId || request.resource.data.noteKind == 'final')
+          && getAfter(accountPath()).data.get('lastCountedEntryId', '') == entryId
+          && getAfter(accountPath()).data.updatedAt == request.time
+          && getAfter(accountPath()).data.stats.get('entryCount', 0) == get(accountPath()).data.stats.get('entryCount', 0) + 1
+          && (request.resource.data.sessionId == null ||
+            get(sessionPath(uid, request.resource.data.sessionId)).data.bookId == request.resource.data.bookId);
+        allow update: if activeSessionOwner() && request.resource.data.updatedAt == request.time
+          && ((validText(request.resource.data) && matchesBook(request.resource.data)
+            && (request.resource.data.noteKind != 'final' || resource.data.noteKind == 'final')
+            && (entryId != 'final_' + resource.data.bookId || request.resource.data.noteKind == 'final')
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type','noteKind',
+                'content','contentNorm','reflection','reflectionNorm','page','tags','updatedAt']) && validLabels(request.resource.data.get('tags', [])))
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bookTitle','bookAuthors','bookFormat','updatedAt'])
+              && matchesBook(request.resource.data))
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['favorite','updatedAt'])
+              && request.resource.data.favorite is bool));
+      }
+
+      match /checkins/{date} {
+        allow read: if activeSessionOwner();
+        function validSessionCheckin() {
+          let session = finishedSession(uid);
+          let previous = resource == null ? {} : resource.data;
+          let next = request.resource.data;
+          let read = previous.get('autoReadSec', 0) + (session.kind == 'read' ? session.activeSec : 0);
+          let listen = previous.get('autoListenSec', 0) + (session.kind == 'listen' ? session.activeSec : 0);
+          return session.localDate == date && next.date == date
+            && next.keys().hasOnly(['date','autoReadSec','autoListenSec','manualMinutes',
+                'manualPages','note','bookIds','qualified'])
+            && next.autoReadSec == read && next.autoListenSec == listen
+            && next.manualMinutes == previous.get('manualMinutes', 0)
+            && next.manualPages == previous.get('manualPages', 0)
+            && next.note == previous.get('note', null)
+            && next.bookIds.toSet() == previous.get('bookIds', []).toSet().union([session.bookId].toSet())
+            && next.qualified == (read + listen >= 300 || next.manualMinutes > 0 || next.manualPages > 0);
+        }
+        function validManualCheckin() {
+          let previous = resource == null ? {} : resource.data;
+          let next = request.resource.data;
+          return date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && next.date == date
+            && next.keys().hasOnly(['date','autoReadSec','autoListenSec','manualMinutes',
+                'manualPages','note','bookIds','qualified'])
+            && next.autoReadSec == previous.get('autoReadSec', 0)
+            && next.autoListenSec == previous.get('autoListenSec', 0)
+            && next.manualMinutes is int && next.manualMinutes >= previous.get('manualMinutes', 0)
+            && next.manualMinutes <= 1440 && next.manualPages is int
+            && next.manualPages >= previous.get('manualPages', 0) && next.manualPages <= 100000
+            && (next.manualMinutes > previous.get('manualMinutes', 0)
+              || next.manualPages > previous.get('manualPages', 0))
+            && next.qualified == true
+            && (next.note == null || (next.note is string && next.note.size() <= 4000))
+            && next.bookIds is list && next.bookIds.size() <= 500
+            && next.bookIds.toSet().hasAll(previous.get('bookIds', []));
+        }
+        allow create, update: if activeSessionOwner()
+          && (validManualCheckin() || (finishingSession(uid) && validSessionCheckin()));
+        allow update: if activeSessionOwner() && deletingCompletedSession()
+          && removedSession().localDate == date
+          && checkinDeletionMatches(resource.data, request.resource.data, removedSession());
+      }
+
+
+      match /books/{bookId} {
+        function activeOwner() {
+          return owner(uid) &&
+            get(/databases/$(database)/documents/users/$(uid)).data.status == 'active';
+        }
+
+        function nullableText(value, limit) {
+          return value == null || (value is string && value.size() <= limit);
+        }
+
+        function nullableInt(value, minimum, maximum) {
+          return value == null || (value is int && value >= minimum && value <= maximum);
+        }
+
+        function validBook(data) {
+          return data.keys().hasOnly(['title', 'titleNorm', 'originalTitle',
+            'authors', 'authorsNorm', 'isbn13', 'coverUrl', 'pageCount',
+            'publisher', 'publishedYear', 'description', 'language', 'format',
+            'genreIds', 'status', 'startedAt', 'finishedAt', 'abandonedAt',
+            'currentPage', 'rating', 'totalReadingSec', 'sessionCount',
+            'lastSessionAt', 'tagId', 'catalogId', 'source', 'audio',
+            'createdAt', 'updatedAt'])
+            && data.title is string && data.title.size() > 0 && data.title.size() <= 256
+            && data.titleNorm is string && data.titleNorm.size() > 0 && data.titleNorm.size() <= 256
+            && data.authors is list && data.authors.size() <= 20
+            && data.authorsNorm is list && data.authorsNorm.size() == data.authors.size()
+            && (data.isbn13 == null || (data.isbn13 is string && data.isbn13.matches('^97[89][0-9]{10}$')))
+            && nullableInt(data.pageCount, 1, 100000)
+            && nullableInt(data.publishedYear, 1, 9999)
+            && nullableText(data.originalTitle, 256) && nullableText(data.publisher, 256)
+            && nullableText(data.coverUrl, 2048) && nullableText(data.description, 12000)
+            && nullableText(data.language, 32)
+            && data.format in ['paper', 'ebook', 'audio'] && data.genreIds is list && data.genreIds.size() <= 20
+            && data.source in ['catalog', 'google_books', 'open_library', 'manual', 'librivox', 'local_audio']
+            && (data.source == 'catalog' ? data.catalogId == data.isbn13 : data.catalogId == null)
+            && data.status in ['want', 'reading', 'finished', 'abandoned']
+            && validReadingDates(data)
+            && data.currentPage == 0 && data.rating == null
+            && data.totalReadingSec == 0 && data.sessionCount == 0
+            && data.lastSessionAt == null && data.tagId == null
+            && (data.format == 'audio'
+              ? (data.source in ['librivox','local_audio'] && data.audio is map
+                && data.audio.source == (data.source == 'librivox' ? 'librivox' : 'local')
+                && data.audio.tracks is list && data.audio.tracks.size() > 0 && data.audio.tracks.size() <= 500
+                && data.audio.currentTrack == 0 && data.audio.positionSec == 0
+                && data.audio.playbackSpeed == 1 && data.audio.lastPlayedAt == null)
+              : (data.audio == null && !(data.source in ['librivox','local_audio'])))
+            && data.createdAt == request.time && data.updatedAt == request.time;
+        }
+
+        function oldTagReleased(oldTag, newTag) {
+          return oldTag == newTag || oldTag == null
+            || (validTagId(oldTag) && (!exists(tagPath(oldTag))
+              || getAfter(tagPath(oldTag)).data.get('bookId', null) != bookId));
+        }
+
+        function validBookBinding() {
+          let data = request.resource.data;
+          let newTag = data.get('tagId', null);
+          let oldTag = resource.data.get('tagId', null);
+          return resource.data.format == 'paper'
+            && data.updatedAt == request.time
+            && data.diff(resource.data).affectedKeys().hasOnly(['tagId', 'updatedAt'])
+            && (newTag == null || (validTagId(newTag) && existsAfter(tagPath(newTag))
+              && getAfter(tagPath(newTag)).data.ownerUid == uid
+              && getAfter(tagPath(newTag)).data.status == 'active'
+              && getAfter(tagPath(newTag)).data.bookId == bookId))
+            && oldTagReleased(oldTag, newTag);
+        }
+
+        function validSessionBookUpdate() {
+          let session = finishedSession(uid);
+          let next = request.resource.data;
+          return session.bookId == bookId
+            && next.diff(resource.data).affectedKeys().hasOnly(
+              ['currentPage','totalReadingSec','sessionCount','lastSessionAt','updatedAt'])
+            && ((session.kind == 'read' && next.currentPage == session.endPage)
+              || (session.kind == 'listen' && session.get('bookTotalsApplied', false)
+                && next.currentPage == resource.data.currentPage))
+            && (next.pageCount == null || next.currentPage <= next.pageCount)
+            && next.totalReadingSec == resource.data.totalReadingSec + session.activeSec
+            && next.sessionCount == resource.data.sessionCount + 1
+            && next.lastSessionAt == session.endedAt && next.updatedAt == request.time;
+        }
+
+        function validBookReadingStatus() {
+          let next = request.resource.data;
+          return next.diff(resource.data).affectedKeys().hasOnly(
+              ['status','startedAt','finishedAt','abandonedAt','updatedAt'])
+            && next.updatedAt == request.time && validReadingDates(next);
+        }
+
+        function validReadingDates(next) {
+          return next.status in ['want','reading','finished','abandoned']
+            && (next.startedAt == null ? next.status == 'want' :
+                next.startedAt is timestamp && next.startedAt <= request.time + duration.value(1,'d'))
+            && (next.status == 'finished' ? next.finishedAt is timestamp
+                && next.finishedAt >= next.startedAt && next.finishedAt <= request.time + duration.value(1,'d') : next.finishedAt == null)
+            && (next.status == 'abandoned' ? next.abandonedAt is timestamp
+                && next.abandonedAt >= next.startedAt && next.abandonedAt <= request.time + duration.value(1,'d') : next.abandonedAt == null);
+        }
+
+        function validFinishBook() {
+          let next = request.resource.data;
+          return next.diff(resource.data).affectedKeys().hasOnly(
+              ['status','rating','finishedAt','startedAt','abandonedAt','updatedAt'])
+            && next.status == 'finished' && next.finishedAt is timestamp
+            && next.finishedAt <= request.time + duration.value(1, 'd')
+            && next.startedAt == (resource.data.get('startedAt', null) == null ? next.finishedAt : resource.data.startedAt)
+            && next.finishedAt >= next.startedAt
+            && next.abandonedAt == null && next.updatedAt == request.time
+            && (next.rating == null || (next.rating is int && next.rating >= 1 && next.rating <= 5));
+        }
+
+        function validAudioProgress() {
+          let next = request.resource.data;
+          let audio = next.audio;
+          return resource.data.format == 'audio'
+            && next.diff(resource.data).affectedKeys().hasOnly(['audio', 'updatedAt'])
+            && audio.diff(resource.data.audio).affectedKeys().hasOnly(
+              ['currentTrack','positionSec','playbackSpeed','lastPlayedAt'])
+            && audio.currentTrack is int && audio.currentTrack >= 0
+            && audio.currentTrack < audio.tracks.size()
+            && audio.positionSec is int && audio.positionSec >= 0
+            && audio.playbackSpeed is number && audio.playbackSpeed >= 0.5 && audio.playbackSpeed <= 3
+            && audio.lastPlayedAt == request.time && next.updatedAt == request.time;
+        }
+
+
+        function validLocalAudioAttachment() {
+          let next = request.resource.data;
+          let audio = next.audio;
+          let previous = resource.data.audio;
+          return resource.data.format == 'audio' && resource.data.source == 'local_audio'
+            && previous.source == 'local'
+            && next.diff(resource.data).affectedKeys().hasOnly(['audio', 'updatedAt'])
+            && audio.diff(previous).affectedKeys().hasOnly(['tracks','totalSec','localDeviceId'])
+            && audio.localDeviceId is string && audio.localDeviceId.size() in [24, 36]
+            && audio.tracks is list && audio.tracks.size() == previous.tracks.size()
+            && audio.totalSec is int && audio.totalSec >= 0
+            && next.updatedAt == request.time;
+        }
+
+        function validMetadataEdit() {
+          let next = request.resource.data;
+          return next.diff(resource.data).affectedKeys().hasOnly([
+              'title','titleNorm','originalTitle','authors','authorsNorm','isbn13',
+              'pageCount','publisher','publishedYear','description','genreIds','updatedAt',
+              'status','startedAt','finishedAt','abandonedAt'])
+            && (!next.diff(resource.data).affectedKeys().hasAny(['status','startedAt','finishedAt','abandonedAt'])
+              || validReadingDates(next))
+            && next.title is string && next.title.size() > 0 && next.title.size() <= 256
+            && next.titleNorm is string && next.titleNorm.size() > 0
+            && next.authors is list && next.authors.size() <= 20
+            && next.authorsNorm is list && next.authorsNorm.size() == next.authors.size()
+            && (next.isbn13 == null || next.isbn13.matches('^97[89][0-9]{10}$'))
+            && nullableInt(next.pageCount, 1, 100000)
+            && (next.pageCount == null || next.currentPage <= next.pageCount)
+            && nullableInt(next.publishedYear, 1, 9999)
+            && nullableText(next.originalTitle, 256) && nullableText(next.publisher, 256)
+            && nullableText(next.description, 12000)
+            && next.genreIds is list && next.genreIds.size() <= 20
+            && next.updatedAt == request.time;
+        }
+
+        function validManualPage() {
+          let next = request.resource.data;
+          return resource.data.format in ['paper', 'ebook']
+            && next.diff(resource.data).affectedKeys().hasOnly(['currentPage', 'updatedAt'])
+            && next.currentPage is int && next.currentPage >= 0
+            && (resource.data.pageCount == null || next.currentPage <= resource.data.pageCount)
+            && next.updatedAt == request.time;
+        }
+
+        function canMarkBookForDeletion() {
+          let lock = sessionPath(uid, '_active');
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleting','updatedAt'])
+            && request.resource.data.deleting == true && request.resource.data.updatedAt == request.time
+            && (!exists(lock) || get(sessionPath(uid, get(lock).data.sessionId)).data.bookId != bookId);
+        }
+        allow update: if activeOwner()
+          && (canMarkBookForDeletion() || (!resource.data.get('deleting', false)
+            && ((resource.data.status == 'finished') == (request.resource.data.status == 'finished') || countedBook(bookId))
+            && (validMetadataEdit() || validManualPage() || validBookBinding() || validBookReadingStatus() || validFinishBook() || validAudioProgress() || validLocalAudioAttachment() || (finishingSession(uid) && validSessionBookUpdate()))));
+        allow delete: if activeOwner() && resource.data.get('deleting', false)
+          && getAfter(/databases/$(database)/documents/users/$(uid)).data.lastDeletedBookId == bookId
+          && getAfter(/databases/$(database)/documents/users/$(uid)).data.updatedAt == request.time
+          && (resource.data.get('tagId', null) == null
+            || !exists(tagPath(resource.data.tagId))
+            || getAfter(tagPath(resource.data.tagId)).data.get('bookId', null) != bookId);
+
+        allow update: if activeOwner() && deletingCompletedSession()
+          && (removedSession().kind == 'read' || removedSession().get('bookTotalsApplied', false)) && removedSession().bookId == bookId
+          && bookDeletionMatches(resource.data, request.resource.data, removedSession());
+
+        allow read: if activeOwner();
+        allow create: if activeOwner() && validBook(request.resource.data) && countedBook(bookId);
+      }
+
+      allow get: if owner(uid) || (request.auth != null && activeAdmin());
+      allow list: if request.auth != null && activeAdmin();
+      allow create: if owner(uid) && validNewProfile(request.resource.data);
+      function validStreakChange(stats) {
+        let changed = stats.diff(resource.data.stats).affectedKeys();
+        return !changed.hasAny(['currentStreak','longestStreak'])
+          || (stats.currentStreak is int && stats.longestStreak is int
+            && stats.currentStreak >= 0 && stats.longestStreak >= stats.currentStreak);
+      }
+
+      function validStreakOnly() {
+        let next = request.resource.data;
+        return next.diff(resource.data).affectedKeys().hasOnly(['stats','updatedAt'])
+          && next.stats.diff(resource.data.stats).affectedKeys().hasOnly(['currentStreak','longestStreak'])
+          && validStreakChange(next.stats) && next.updatedAt == request.time;
+      }
+
+      function validDeletedBookCounters() {
+        let next = request.resource.data;
+        let book = userBookPath(uid, next.get('lastDeletedBookId', '_'));
+        let previous = get(book).data;
+        let stats = resource.data.stats;
+        return next.diff(resource.data).affectedKeys().hasOnly(['lastDeletedBookId','stats','updatedAt'])
+          && previous.get('deleting', false) && !existsAfter(book)
+          && next.stats.diff(stats).affectedKeys().hasOnly(['totalBooks','finishedBooks'])
+          && next.stats.totalBooks == subtractSessionValue(stats.get('totalBooks', 0), 1)
+          && next.stats.get('finishedBooks', 0) == subtractSessionValue(stats.get('finishedBooks', 0), previous.status == 'finished' ? 1 : 0)
+          && next.updatedAt == request.time;
+      }
+
+      function validDeletedBookEntryCounter() {
+        let next = request.resource.data;
+        let id = next.get('lastDeletedBookEntryId', '');
+        return next.diff(resource.data).affectedKeys().hasOnly(['lastDeletedBookEntryId','stats','updatedAt'])
+          && validBookId(id) && exists(entryPath(id)) && !existsAfter(entryPath(id))
+          && next.stats.diff(resource.data.stats).affectedKeys().hasOnly(['entryCount'])
+          && next.stats.entryCount == subtractSessionValue(resource.data.stats.get('entryCount', 0), 1)
+          && next.updatedAt == request.time;
+      }
+
+      function validSessionStats() {
+        let session = finishedSession(uid);
+        let next = request.resource.data;
+        let stats = next.stats;
+        let key = session.kind == 'read' ? 'totalReadingSec' : 'totalListeningSec';
+        let changed = stats.diff(resource.data.stats).affectedKeys();
+        let id = next.get('lastCountedEntryId', '');
+        let keys = next.diff(resource.data).affectedKeys();
+        return keys.hasOnly(['stats','updatedAt','lastCountedEntryId'])
+          && changed.hasOnly([key,'currentStreak','longestStreak','entryCount'])
+          && (!changed.hasAny(['entryCount']) && !keys.hasAny(['lastCountedEntryId'])
+            || (newEntryCounter(resource.data, next)
+              && getAfter(entryPath(id)).data.sessionId == get(sessionPath(uid, '_active')).data.sessionId
+              && getAfter(entryPath(id)).data.noteKind == 'session_end'))
+          && validStreakChange(stats)
+          && stats[key] == resource.data.stats[key] + session.activeSec
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      function validDeletedSessionStats() {
+        let session = removedSession();
+        let next = request.resource.data;
+        let key = session.kind == 'read' ? 'totalReadingSec' : 'totalListeningSec';
+        let book = userBookPath(uid, session.bookId);
+        let checkin = /databases/$(database)/documents/users/$(uid)/checkins/$(session.localDate);
+        return next.diff(resource.data).affectedKeys().hasOnly(['lastDeletedSessionId','stats','updatedAt'])
+          && next.stats.diff(resource.data.stats).affectedKeys().hasOnly([key,'currentStreak','longestStreak'])
+          && validStreakChange(next.stats)
+          && next.stats[key] == subtractSessionValue(resource.data.stats[key], session.activeSec)
+          && next.updatedAt == request.time
+          && ((session.kind != 'read' && !session.get('bookTotalsApplied', false)) || !exists(book)
+            || bookDeletionMatches(get(book).data, getAfter(book).data, session))
+          && (!exists(checkin)
+            || checkinDeletionMatches(get(checkin).data, getAfter(checkin).data, session));
+      }
+
+      allow update: if activeSessionOwner() && deletingCompletedSession() && validDeletedSessionStats();
+      allow update: if (owner(uid) && validOwnerUpdate())
+        || (activeSessionOwner() && validStreakOnly())
+        || (activeSessionOwner() && validRollupUpdate())
+        || (activeSessionOwner() && (validDeletedBookCounters() || validDeletedBookEntryCounter()))
+        || (activeSessionOwner() && finishingSession(uid) && validSessionStats())
+        || (request.auth != null && !owner(uid) && activeAdmin() && validAdminUpdate());
+    }
+  }
+}

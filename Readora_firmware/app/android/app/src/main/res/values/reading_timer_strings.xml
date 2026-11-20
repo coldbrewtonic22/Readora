@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reading_timer_channel">Phiên đọc</string>
+    <string name="reading_timer_running">Đang đọc</string>
+    <string name="reading_timer_paused">Đã tạm dừng</string>
+    <string name="reading_timer_pause">Tạm dừng</string>
+    <string name="reading_timer_resume">Tiếp tục</string>
+    <string name="reading_timer_finish">Kết thúc</string>
+</resources>

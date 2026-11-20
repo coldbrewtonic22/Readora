@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="299" height="123" viewBox="0 0 299 123" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Khung c&#225;&#186;&#175;t">
+<rect x="2" y="2" width="295" height="119" stroke="#E9EEEB" stroke-dasharray="6 4"/>
+<path id="Vector" d="M1.5 21.5V5.5C1.5 2.83333 2.83333 1.5 5.5 1.5H21.5" stroke-width="3" stroke-linecap="round" stroke="#E9EEEB"/>
+<path id="Vector_2" d="M277.5 1.5L293.5 1.5C296.167 1.5 297.5 2.83333 297.5 5.5V21.5" stroke-width="3" stroke-linecap="round" stroke="#E9EEEB"/>
+<path id="Vector_3" d="M297.5 101.5V117.5C297.5 120.167 296.167 121.5 293.5 121.5H277.5" stroke-width="3" stroke-linecap="round" stroke="#E9EEEB"/>
+<path id="Vector_4" d="M21.5 121.5H5.5C2.83333 121.5 1.5 120.167 1.5 117.5L1.5 101.5" stroke-width="3" stroke-linecap="round" stroke="#E9EEEB"/>
+</g>
+</svg>

@@ -54,8 +54,8 @@ ESP32 là **thiết bị ngữ cảnh**: biết có người trong góc đọc h
 
 ### 4.1 Broker
 
-- **HiveMQ Cloud Serverless (Free)**, cổng **8883 (TLS)**. Tạo một tài khoản thiết bị (`readora-device`) và một tài khoản app (`readora-app`).
-- ESP32 dùng `WiFiClientSecure` với chứng chỉ CA gốc (ISRG Root X1) nhúng trong firmware.
+- Broker đích dùng **MQTT TLS 8883**, persistence và ACL. Relay dùng tài khoản riêng, mỗi bo dùng username theo `DEVICE_ID`. Xem [spec triển khai](12-release.md).
+- ESP32 dùng ESP-MQTT và CA tin cậy broker trong cấu hình firmware.
 - **Demo trên lớp:** cho ESP32 và điện thoại cùng phát/bắt **hotspot điện thoại** (WiFi trường hay chặn cổng 8883).
 - Công cụ debug: **MQTTX** trên laptop — subscribe `readora/v1/#` để xem mọi bản tin.
 
@@ -70,7 +70,7 @@ Tiền tố: `readora/v1/{deviceId}/`
 | `light/state` | ESP32 → | ✅ | 1 | `{"mode":"reading","brightness":180}` |
 | `light/set` | → ESP32 | ❌ | 1 | `{"mode":"reading","brightness":180}` — `mode`: `off`·`welcome`·`reading`·`auto`·`test` |
 | `session` | → ESP32 | ✅ | 1 | `{"state":"running","sessionId":"abc","bookTitle":"Anh em nhà Karamazov"}` — `state`: `running`·`paused`·`ended` |
-| `config/set` | → ESP32 | ❌ | 1 | `{"awayTimeoutSec":120,"luxThreshold":50,"readingBrightness":180,"welcomeEnabled":true}` |
+| `config/set` | → ESP32 | ✅ | 1 | `{"awayTimeoutSec":120,"luxThreshold":50,"readingBrightness":180,"welcomeEnabled":true}` |
 | `event` | ESP32 → | ❌ | 0 | `{"type":"button","action":"short"}` |
 
 - `since` = Unix epoch giây (ESP32 lấy giờ qua NTP `pool.ntp.org`, múi giờ +7 chỉ dùng khi hiển thị).
@@ -82,8 +82,8 @@ Tiền tố: `readora/v1/{deviceId}/`
 - Kết nối khi: user đã đăng nhập **và** có ít nhất một thiết bị liên kết, **và** (app ở foreground **hoặc** có phiên đọc đang chạy).
 - Subscribe `status`, `presence`, `light/state` của `settings.defaultDeviceId` (hoặc thiết bị đầu tiên).
 - Phát `Stream<DeviceState>`: `{online, present, presentSince, lightMode, brightness, lux}`.
-- Khi phiên đọc đổi trạng thái → publish `session` (retained). Khi phiên kết thúc → publish `{"state":"ended"}`.
-- Khi user đổi cài đặt trong U26 → ghi Firestore `devices.settings` **và** publish `config/set`.
+- Khi phiên đọc đổi trạng thái → publish `session` (retained). Khi phiên kết thúc → gửi `ended` kèm `sessionId`, lưu hàng đợi theo tài khoản nếu đường truyền gián đoạn.
+- Khi user đổi cài đặt trong U26 → cập nhật `devices.settings` bằng giao dịch, rồi gửi lại cấu hình mới nhất từ Firestore qua `config/set` retained QoS 1.
 - **Đơn vị hiển thị:** độ sáng lưu và gửi dạng 0–255, UI (U10, U26) luôn hiện **%** qua `brightnessToPercent` / `percentToBrightness` (180 ↔ 71%). `awayTimeoutSec` hiện bằng phút (1–10) và **chỉ** lưu ở `devices.settings` (U28 chỉ có lối tắt sang U26); app không tự đếm thời gian vắng mà tin `presence` từ firmware. Ví dụ đầy đủ: [10-sample-data.md §4](10-sample-data.md#4-trạng-thái-đang-diễn-ra-lúc-2015-ngày-11112026).
 - Mất kết nối → tự kết nối lại theo backoff 2s, 4s, 8s… tối đa 30s; UI hiện "Đang kết nối lại…".
 - Admin (A10): subscribe `readora/v1/+/status` để hiện online/offline mọi thiết bị.
@@ -169,3 +169,42 @@ BOOT → CONNECTING → IDLE ⇄ PRESENT → READING ⇄ AWAY
 3. Vòng LED: 5 chế độ đèn.
 4. Gửi `light/set` từ MQTTX → đèn đổi.
 5. (Sprint 1) App Flutter subscribe `presence`, hiện lên màn hình debug.
+
+## Phạm vi kiểm thử các build Flutter — 19/11/2026
+
+Bản đối chiếu U01/U10–U12 bao gồm trạng thái đọc đang chạy, tạm dừng và offline ở U10. Các ảnh thể hiện trạng thái phía app. Kết nối ESP32, cập nhật qua MQTT, hiện diện và vòng LED cần kiểm tra trên góc đọc thật trước nghiệm thu.
+
+## Rà U25–U26 trên Flutter · 19/11/2026
+
+U25 dùng trạng thái MQTT để hiện Trực tuyến/Ngoại tuyến, hiện diện và thiết bị mặc định. U26 rà lệnh đèn và độ sáng (180 hiển thị 71%). Vùng nhập U28 dẫn về thiết bị mặc định để dùng chung cấu hình awayTimeoutSec. Widget test xác nhận điều hướng và lệnh Thử với thiết bị mô phỏng. Quét QR thực tế, đăng ký MQTT và hiệu ứng đèn ESP32 cần kiểm tra tích hợp.
+
+## Đồng bộ góc đọc khi khoá hoặc đổi tài khoản · 19/11/2026
+
+App ngắt dịch vụ MQTT của tài khoản cũ. Đồng bộ phiên và xử lý presence chỉ chạy khi tài khoản hiện tại còn quyền sử dụng thiết bị. Kiểm tra mất quyền khi đang kết nối ESP32 thật nằm trong lượt tích hợp.
+
+## Firmware Wi-Fi, độ sáng và trạng thái quản trị · 20/11/2026
+
+- Khi thiếu cấu hình hoặc kết nối lúc khởi động không thành công, ESP32 mở `Readora-Setup-xxxx`. Serial 115200 hiện SSID, mật khẩu WPA2 riêng cho lần mở và URL cài đặt. Portal chỉ chấp nhận từ mạng cài đặt; nhập SSID và mật khẩu, thiết bị đóng AP sau khi kết nối. Có thể mở URL từ Serial nếu điện thoại không hiện portal.
+- Giữ nút ít nhất 5 giây để xóa Wi-Fi và khởi động lại vào chế độ cài đặt. Bấm ngắn vẫn bật/tắt đèn. Wi-Fi mới tồn tại qua lần khởi động lại.
+- BH1750 dùng I²C SDA 21/SCL 22, thử địa chỉ 0x23 và 0x5C. Đo lúc vòng LED tắt. Đèn chào ở chế độ tự động chỉ sáng dưới ngưỡng, mặc định 50 lux. Thiếu cảm biến vẫn dùng đèn chào. Thay đổi lux được gửi hạn chế tần suất khi có MQTT.
+- A01/A10/A11 chỉ theo dõi `+/status`. Lệnh thử đèn tạo cầu vồng 3 giây rồi trả đèn về chế độ trước. Kiểm tra cấp quyền MQTT, LWT, Wi-Fi cài lại, lux và đèn trên ESP32 thật vẫn thuộc lượt tích hợp.
+
+## Gateway theo tài khoản và firmware QoS 1 · 20/11/2026
+
+Firmware ESP32 dùng ESP-MQTT qua TLS. Bản tin status, presence và light/state giữ lại với QoS 1. LWT offline dùng QoS 1, sự kiện bấm nút dùng QoS 0. Khi broker mất quá một phút, đèn chớp đỏ hai lần mỗi 5 giây. Ghi đè đèn trở về tự động khi trạng thái đọc đổi, lệnh thử chạy 3 giây và trả lại chế độ đèn trước đó.
+
+App phân quyền qua gateway HTTPS, có thể trỏ tới broker hiện tại nếu broker hỗ trợ ACL theo topic và tài khoản thiết bị. Dùng topic riêng admin/test để lệnh của Admin không cấp quyền sửa độ sáng, cấu hình hoặc phiên của người dùng khác. Gateway xác minh hồ sơ và quyền sở hữu bằng Firebase trước mỗi yêu cầu, trả Admin online và firmware, chỉ trả telemetry góc đọc cho chủ sở hữu. A10/A11 ưu tiên trường fw của bản tin status. A11 hiển thị mã thiết bị để provision tài khoản MQTT tương ứng.
+
+[Thiết lập gateway và ACL](../../Readora_firmware/mqtt_gateway/README.md) · [ESP-MQTT QoS](https://docs.espressif.com/projects/esp-idf/en/v4.4.3/esp32/api-reference/protocols/mqtt.html) · [Firebase ID token trong Firestore REST](https://firebase.google.com/docs/firestore/use-rest-api)
+
+## Rà tích hợp reconnect và hiện diện · 20/11/2026
+
+Gateway chỉ trả trường `present` khi đã có bản tin hiện diện hợp lệ. LWT offline bỏ trạng thái hiện diện cũ. App giữ phiên thủ công trong lúc chưa có dữ liệu, hiển thị trạng thái đang nhận và gửi lại trạng thái phiên khi thiết bị online. Android chọn id mặc định sau khi đọc danh sách thiết bị với timeout ngắn, rồi tiếp tục đọc thủ công nếu danh sách chưa sẵn sàng.
+
+Lượt rà này xác định hai ca cần gửi bù là cấu hình U26 khi ESP32 offline và lệnh kết thúc phiên khi đường truyền gián đoạn. Phần triển khai và xác minh cục bộ được ghi ở mục kế tiếp. Nghiệm thu QoS 1, đổi Wi-Fi, cảm biến và đèn cần broker đích cùng ESP32 thật.
+
+## Gửi bù cấu hình và kết thúc phiên · 20/11/2026
+
+Gateway giữ cấu hình hiện hành theo Firestore và gửi retained QoS 1 kể cả khi ESP32 offline. Khi mất kết nối cả gateway, Android giữ lệnh trong tệp riêng theo UID và thử lại. Gateway đọc phiên active bằng quyền của chủ thiết bị. Lệnh kết thúc đến trễ trên cùng bo được bỏ qua nếu Firestore đã có phiên đọc đang chạy. Firmware 1.0.2 tránh ghi lại cài đặt NVS nếu giá trị đã lưu giống nhau.
+
+Mosquitto TLS và gateway HTTPS đã được kiểm thử trên loopback bằng hai client mô phỏng. Địa chỉ đích, chứng chỉ và kiểm thử trên ESP32 thật để ở [lượt nghiệm thu](12-release.md).

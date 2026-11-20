@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@style/ReadoraLaunchBase">
+        <item name="android:windowSplashScreenBackground">@color/readora_launch_surface</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/readora_launch_mark</item>
+    </style>
+</resources>

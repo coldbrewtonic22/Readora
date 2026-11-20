@@ -1,0 +1,284 @@
+package com.readora.app
+
+import android.Manifest
+import android.app.PendingIntent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.MediaMetadataRetriever
+import android.nfc.NfcAdapter
+import android.os.Bundle
+import com.ryanheise.audioservice.AudioServiceActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : AudioServiceActivity() {
+    private var nfcChannel: MethodChannel? = null
+    private var readingTimerChannel: MethodChannel? = null
+    private var checkinChannel: MethodChannel? = null
+    private var pendingCheckinOwner: String? = null
+    private var pendingReadingFinish: String? = null
+    private var pendingTagUri: String? = null
+    private var resumed = false
+    private var writerMode = false
+    private val writer = NfcBookmarkWriter(
+        this,
+        onReaderMode = { enabled ->
+            writerMode = enabled
+            if (enabled) stopForegroundDispatch() else startForegroundDispatch()
+        },
+        onWriting = { nfcChannel?.invokeMethod("tagWriting", null) },
+    )
+    private var foregroundDispatchEnabled = false
+    private val nfcAdapter by lazy { NfcAdapter.getDefaultAdapter(this) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        receiveNfcIntent(intent)
+        receiveReadingIntent(intent)
+        receiveCheckinIntent(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        checkinChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/checkin_reminder")
+            .apply {
+                setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "configure" -> {
+                            CheckinReminderReceiver.configure(this@MainActivity,
+                                call.argument<String>("owner"), call.argument<String>("qualifiedDay"))
+                            result.success(null)
+                        }
+                        "requestPermission" -> {
+                            if (Build.VERSION.SDK_INT >= 33 &&
+                                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 17028)
+                            }
+                            result.success(null)
+                        }
+                        "takeOpen" -> {
+                            val owner = pendingCheckinOwner
+                            pendingCheckinOwner = null
+                            result.success(owner)
+                        }
+                        else -> result.notImplemented()
+                    }
+                }
+            }
+        readingTimerChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/reading_timer")
+            .apply {
+                setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "stop" -> result.success(stopService(Intent(this@MainActivity, ReadingTimerService::class.java)))
+                        "takePendingFinish" -> {
+                            val id = pendingReadingFinish
+                            pendingReadingFinish = null
+                            result.success(id)
+                        }
+                        "update" -> {
+                            val id = call.argument<String>("sessionId")
+                            if (id.isNullOrBlank() || (!resumed && !ReadingTimerService.running)) {
+                                result.success(null)
+                                return@setMethodCallHandler
+                            }
+                            try {
+                                val serviceIntent = Intent(this@MainActivity, ReadingTimerService::class.java)
+                                    .putExtra(ReadingTimerService.EXTRA_SESSION, id)
+                                    .putExtra("bookTitle", call.argument<String>("bookTitle"))
+                                    .putExtra("seconds", call.argument<Number>("seconds")?.toLong() ?: 0L)
+                                    .putExtra("paused", call.argument<Boolean>("paused") ?: false)
+                                startForegroundService(serviceIntent)
+                                requestReadingNotificationPermission()
+                                result.success(null)
+                            } catch (error: RuntimeException) {
+                                result.error("reading_timer_unavailable", error.message, null)
+                            }
+                        }
+                        else -> result.notImplemented()
+                    }
+                }
+            }
+        ReadingTimerService.onToggle = { id -> readingTimerChannel?.invokeMethod("toggle", id) }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/share")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "shareText") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val text = call.arguments as? String
+                if (text.isNullOrBlank()) {
+                    result.error("empty_text", "No text to share", null)
+                    return@setMethodCallHandler
+                }
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                try {
+                    startActivity(Intent.createChooser(share, null))
+                    result.success(null)
+                } catch (error: android.content.ActivityNotFoundException) {
+                    result.error("unavailable", error.message, null)
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/librivox_rss")
+            .setMethodCallHandler { call, result ->
+                val xml = call.arguments as? String
+                if (call.method != "parse" || xml == null) {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                Thread {
+                    try {
+                        val tracks = LibrivoxRss.parse(xml)
+                        runOnUiThread { result.success(tracks) }
+                    } catch (_: Exception) {
+                        runOnUiThread { result.error("invalid_rss", "Invalid LibriVox feed", null) }
+                    }
+                }.start()
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/audio_metadata")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "durationMs") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val path = call.arguments as? String
+                if (path == null) {
+                    result.success(null)
+                    return@setMethodCallHandler
+                }
+                Thread {
+                    val reader = MediaMetadataRetriever()
+                    val duration = try {
+                        reader.setDataSource(path)
+                        reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+                    } catch (_: RuntimeException) {
+                        null
+                    } finally {
+                        reader.release()
+                    }
+                    runOnUiThread { result.success(duration) }
+                }.start()
+            }
+        nfcChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "readora/nfc_intent",
+        ).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "takePendingTag" -> {
+                        val uri = pendingTagUri
+                        pendingTagUri = null
+                        result.success(uri)
+                    }
+                    "isAvailable" -> result.success(nfcAdapter?.isEnabled == true)
+                    "writeTag" -> {
+                        if (resumed) writer.start(call.argument<String>("tagId"), nfcAdapter, result)
+                        else result.error("unavailable", null, null)
+                    }
+                    "cancelWrite" -> result.success(writer.cancel())
+                    else -> result.notImplemented()
+                }
+            }
+        }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        ReadingTimerService.onToggle = null
+        stopService(Intent(this, ReadingTimerService::class.java))
+        readingTimerChannel?.setMethodCallHandler(null)
+        readingTimerChannel = null
+        nfcChannel?.setMethodCallHandler(null)
+        nfcChannel = null
+        checkinChannel?.setMethodCallHandler(null)
+        checkinChannel = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (!writerMode) receiveNfcIntent(intent)
+        receiveReadingIntent(intent)
+        receiveCheckinIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        startForegroundDispatch()
+    }
+
+    private fun startForegroundDispatch() {
+        if (!resumed || writerMode || foregroundDispatchEnabled) return
+        val adapter = nfcAdapter ?: return
+        if (adapter.isEnabled) {
+            val bookmarkFilter = IntentFilter(NfcAdapter.ACTION_NDEF_DISCOVERED).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataScheme("readora")
+                addDataAuthority("tag", null)
+            }
+            // Android fills in the discovered URI and action on this activity-only intent.
+            val dispatchIntent = PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_MUTABLE,
+            )
+            adapter.enableForegroundDispatch(this, dispatchIntent, arrayOf(bookmarkFilter), null)
+            foregroundDispatchEnabled = true
+        }
+    }
+
+    override fun onPause() {
+        resumed = false
+        writer.cancel()
+        stopForegroundDispatch()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        writer.close()
+        super.onDestroy()
+    }
+
+    private fun stopForegroundDispatch() {
+        if (foregroundDispatchEnabled) {
+            nfcAdapter?.disableForegroundDispatch(this)
+            foregroundDispatchEnabled = false
+        }
+    }
+
+    private fun receiveCheckinIntent(intent: Intent?) {
+        if (intent?.action != CheckinReminderReceiver.ACTION_OPEN) return
+        pendingCheckinOwner = intent.getStringExtra(CheckinReminderReceiver.OWNER)
+        checkinChannel?.invokeMethod("openAvailable", null)
+    }
+
+    private fun receiveReadingIntent(intent: Intent?) {
+        if (intent?.action != ReadingTimerService.ACTION_FINISH) return
+        val session = ReadingTimerService.sessionFrom(intent) ?: return
+        pendingReadingFinish = session
+        readingTimerChannel?.invokeMethod("finishAvailable", null)
+    }
+
+    private fun requestReadingNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33 || !resumed ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        ) return
+        val preferences = getSharedPreferences("readora_notifications", MODE_PRIVATE)
+        if (preferences.getBoolean("requested", false)) return
+        preferences.edit().putBoolean("requested", true).apply()
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1682)
+    }
+
+    private fun receiveNfcIntent(intent: Intent?) {
+        if (intent?.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return
+        val uri = intent.data ?: return
+        if (uri.scheme != "readora" || uri.host != "tag") return
+        pendingTagUri = uri.toString()
+        nfcChannel?.invokeMethod("tagAvailable", null)
+    }
+}

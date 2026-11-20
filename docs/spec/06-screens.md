@@ -144,3 +144,128 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | Quân | 22 (C01–C06, U05, U09, U13, U14 phần quote, U20–U24, A02–A05, A07–A09) |
 
 > U14 dùng chung nên được đếm cho Quân, Lộc và Nhi (51 lượt = 49 màn hình).
+
+## Đối chiếu Flutter với Figma — 19/11/2026
+
+| Màn | Trạng thái đã đưa vào lượt đối chiếu |
+|---|---|
+| U01, U10–U12 | Trang chủ, phiên đang chạy/tạm dừng/offline, kết thúc phiên và lịch sử |
+| U13 | Chọn camera hoặc ảnh, nhận dạng và chọn dòng, xem trước, lỗi có chụp lại/gõ tay |
+| U14 | Trích đoạn từ OCR, ghi chú và sheet đánh dấu sách nói |
+| U15, U16 | Sổ tay có dữ liệu/rỗng, lọc loại/sách/yêu thích, chi tiết giữ thanh điều hướng và thanh phiên đọc khi có phiên |
+| U17 | Tìm có kết quả, tô sáng từ khóa không dấu, chọn phạm vi, bộ lọc và không có kết quả |
+| U20–U21, U24 | Bookmark của tôi, các bước ghi mới, danh sách và chi tiết đơn |
+| A07–A09 | Hàng đợi và tab Đã hủy, chờ chạm/đang ghi thẻ theo đơn, tồn kho |
+
+U13 sử dụng giao diện camera hệ thống sau khi nhấn nút chụp. U14 ghi chú dùng cùng cấu trúc màn soạn. Ảnh đối chiếu Flutter dùng viewport 360 × 800 và dữ liệu mẫu. Xem [danh sách ZIP và APK](07-roadmap.md#nhật-ký-build-flutter--19112026).
+
+## Lượt đối chiếu U22–U23 — 19/11/2026
+
+U22 đã chỉnh bìa sách, trạng thái đang gán và nhãn bookmark từ đơn đang giao. Luồng chọn sách tiếp tục chỉ nhận sách giấy và ưu tiên nhóm đang đọc. U23 đã chỉnh bìa, checkbox chọn nhiều và khoảng cuộn form người nhận. Địa chỉ dùng ô hai dòng có thể cuộn khi nội dung dài hơn. Gửi yêu cầu tiếp tục dùng mã yêu cầu ổn định để thử lại.
+
+Ba frame Figma dùng làm chuẩn là U22 74:21, U23 79:178 và U23 người nhận 79:262. Dữ liệu U23 minh họa lúc tạo RD-0009, khi Why We Sleep chưa có bookmark. Ảnh và thao tác dựng bằng widget test có dữ liệu mô phỏng.
+
+- [Ảnh Figma · trước · sau](../../Readora_firmware/app/build/order-review/Readora-Figma-U22-U23.zip)
+- [APK debug Android Emulator](../../Readora_firmware/app/build/readora-figma-u22-u23-debug.apk)
+- Kiểm tra thực tế đổi liên kết bookmark và gửi đơn với Firestore/Android cần thực hiện trong lượt thử tích hợp.
+
+## Lượt triển khai U02–U08 — 19/11/2026
+
+- U02 có lọc định dạng/thể loại, đổi lưới/danh sách, sắp cập nhật gần nhất và mở danh sách tác giả. Kính lúp mở U17.
+- U03 và U07 nằm trong nhánh Thư viện để giữ thanh điều hướng và mini session khi có phiên đọc.
+- U04 có lựa chọn ISBN, tìm tên, nhập tay và sheet LibriVox/file từ máy. U05 dùng khung SVG từ Figma trên camera và giữ luồng nhập ISBN tay.
+- U06 dùng form tạo và sửa thông tin sách. Mở sửa từ menu U07. Các trường tiến độ, đánh giá và ngày hoàn thành tiếp tục được xử lý ở luồng chuyên biệt.
+- U07 hiển thị thông tin, tiến độ, số liệu tính từ phiên đọc, liên kết bookmark và tab sổ tay/phiên/chương. Số liệu thay đổi theo dữ liệu tài khoản.
+- U08 có đánh giá, cảm nghĩ, ngày hoàn thành, Lưu và Bỏ qua. Gợi ý chuyển bookmark xuất hiện sau khi lưu đối với sách có bookmark.
+
+Kiểm tra đạt 17 test app và 11 lượt dựng ảnh 360 × 800. Hai test bổ sung kiểm tra sửa thông tin giữ tiến độ/đánh giá/ngày hoàn thành, từ chối số trang vượt giới hạn và ISBN trùng. Firestore Emulator đạt sáu ca cho cập nhật trang, sửa metadata và từ chối truy cập từ tài khoản khác.
+
+Ảnh trước dùng fixture thư viện giản lược. Ảnh sau đã bổ sung đủ 22 đầu sách, 19 tác giả và 12 sách hoàn thành năm 2026 theo spec. Lịch sử phiên và chương sách nói vẫn là dữ liệu mô phỏng. Màu bìa dự phòng có thể khác các bìa mẫu Figma. U05 trong widget test hiển thị trạng thái camera giả lập. Quét ISBN, quyền camera và tra cứu qua mạng trên Android thật cần kiểm tra tích hợp.
+
+- [Ảnh Figma · trước · sau U02–U08](../../Readora_firmware/app/build/books-review/Readora-Figma-U02-U08.zip)
+- [APK debug cho Android Emulator](../../Readora_firmware/app/build/readora-figma-u02-u08-debug.apk)
+
+## Đối chiếu triển khai U09, U18 và U19 · 19/11/2026
+
+- U09 · Ảnh Flutter 360 × 800 cho đủ năm trạng thái. Bộ ảnh kèm ba ảnh Android cũ cho thẻ đã gán, thẻ kho và thẻ của người khác.
+- U18 · Ảnh biểu đồ thời gian đang chạy/đã lưu và màn chưa đủ dữ liệu. Biểu đồ đọc/nghe/thủ công có ba khoảng và chạm cột xem số phút.
+- U19 · Ảnh lịch khi đang đọc, sau khi lưu và sheet check-in thủ công có chọn sách. Các lượt dựng dùng spec mockup và fixture; phiên làm việc này chưa mở được file Figma để đối chiếu từng điểm ảnh.
+
+[Bộ ảnh 360 × 800 và ảnh Android U09 cũ](../../Readora_firmware/app/build/reading-review/Readora-U09-U18-U19.zip)
+
+## Đối chiếu triển khai U25–U32 · 19/11/2026
+
+Rà Flutter theo mockup spec của ba trang U · Bookmarks & Devices, U · Profile & Settings và U · Audiobook. U25/U26 dùng asset vòng thiết bị đã lưu. Ảnh Flutter 360 × 800 có cặp trước/sau cho U25–U31 và ảnh sau cho U32. Bộ ảnh còn có biến thể chưa liên kết góc đọc, chi tiết LibriVox, lỗi phát, file thiếu, hẹn giờ và đang sao chép. Frame Figma gốc và mã frame của lượt này đang chờ xác minh vì file chưa mở được từ phiên triển khai.
+
+[Bộ ảnh Flutter U25–U32](../../Readora_firmware/app/build/device-audio-review/Readora-U25-U32-Flutter.zip)
+
+## Đối chiếu C06 và A03 · 19/11/2026
+
+- C06 · Căn email, thẻ lý do, biểu tượng và nhóm nút theo [frame 87:288](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=87-288).
+- A03 · Rà nút quay lại, badge trạng thái, thẻ thông tin tổng hợp và thông báo quyền riêng tư theo [frame 90:274](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=90-274).
+- Sheet khoá · Tiêu đề theo tên tài khoản, lý do bắt buộc, nút khoá màu nguy hiểm và nút huỷ theo [frame 90:359](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=90-359).
+- Bộ ảnh 360 × 800 có Figma, Flutter trước và Flutter sau. Bộ ảnh Flutter dùng widget test. Thanh trạng thái thật của Android nằm ngoài ảnh widget. Hai ảnh A03 trước sửa thiếu ngày hoạt động do fixture cũ; ảnh sau dùng các mốc tương đối theo mockup.
+
+[Ảnh C06 và A03](../../Readora_firmware/app/build/account-lock-review/Readora-C06-A03-Figma-Flutter.zip)
+
+## Đối chiếu U09–U12 · 19/11/2026
+
+| Màn | Frame Figma | Hành vi đã cập nhật |
+|---|---|---|
+| U09 | [Sheet bookmark](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=52-451) | Ghi chú gần nhất, đếm ngược 3 giây và huỷ khi đóng sheet |
+| U10 | [Đang đọc](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=53-320) | Chọn sách khác từ menu và xác nhận chuyển phiên |
+| U11 | [Kết thúc phiên](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=54-423) | Lưu phiên cũ trước khi chuyển sách, hoặc mở từ nút Kết thúc trên Android |
+| U12 | [Lịch sử phiên](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=54-484) | Chạm hoặc nhấn giữ phiên đã lưu để mở thao tác xoá và xác nhận |
+
+Bộ ảnh 360 × 800 gồm frame gốc, ảnh Flutter trước và ảnh widget test sau. Ảnh sau dùng bìa dự phòng, dữ liệu mô phỏng và phần nội dung của app. U12 minh hoạ hai dòng dữ liệu. [Bộ ảnh đối chiếu](../../Readora_firmware/app/build/session-flow-review/Readora-U09-U12-Figma-Flutter.zip)
+
+## Đối chiếu trực tiếp U29–U32 · 19/11/2026
+
+| Màn | Frame gốc | Cập nhật Flutter |
+|---|---|---|
+| U29 | [Khám phá](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=55-22) | Ô tìm, bộ chọn tên/tác giả, danh sách và nhãn sách đã có |
+| U30 | [Trình phát](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=56-235) · [Thiếu file](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=56-462) | Thanh tua và điều khiển theo frame, chọn lại file cho chính cuốn đang mở |
+| U31 | [Chương](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=57-403) · [Hẹn giờ](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=57-468) | Sheet với hai tuỳ chọn, chương hiện tại, chương đã phát hết và thời gian hẹn còn lại |
+| U32 | [Chọn file](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=58-630) · [Sắp xếp](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=58-663) | Chọn file, thứ tự, tên chương, thông tin sách và tiến độ sao chép |
+| U01 | [Minh hoạ mini player](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=57-519) | Mini player có bìa nhỏ, mốc nghe và nút phát/tạm dừng |
+
+Ảnh Flutter dùng dữ liệu kiểm thử ở 360 × 800. Dữ liệu hồ sơ, bìa dự phòng và thanh trạng thái hệ thống có thể khác frame mẫu. [Bộ ảnh Figma · Flutter trước · Flutter sau](../../Readora_firmware/app/build/audiobook-flow-review/Readora-U29-U32-Figma-Flutter.zip)
+
+## Đối chiếu U18, U19 và U28 · 19/11/2026
+
+| Màn | Frame Figma dùng để đối chiếu | Luồng Flutter |
+|---|---|---|
+| U18 | [Tổng quan](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=71-375) · [Thể loại và sao](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=71-1565) · [Trống](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=70-299) | Chọn năm, biểu đồ dữ liệu đã lưu và lớp phiên đang chạy |
+| U19 | [Lịch](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=73-471) · [Chi tiết ngày](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=73-684) · [Nhập tay](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=73-916) | Tab Trang chủ, lớp mini theo phiên, sheet ngày và chọn Hôm nay/Hôm qua |
+| U28 | [Cài đặt](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=83-104) · [Cuộn xuống](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=83-182) | Mô tả nhắc 21:00 và dòng phiên bản riêng |
+
+Ảnh Flutter dùng fixture 360 × 800. Thanh trạng thái hệ điều hành, thứ tự cuộn và bìa tải từ dữ liệu có thể khác frame mẫu. [Bộ ảnh đối chiếu](../../Readora_firmware/app/build/progress-flow-review/Readora-U18-U19-U28-Figma-Flutter.zip)
+
+## Đối chiếu U06–U07, U14–U17, U25–U26, A10–A11 · 20/11/2026
+
+- U06 sửa metadata. U07 thêm mục sửa trạng thái, ngày và xác nhận xóa hai bước trong menu. Đây là các thao tác dùng thành phần hiện có của Readora khi Figma chưa có frame phụ.
+- U14 có ô nhập nhãn, U15 và U16 hiện nhãn theo từng mục. U17 thêm truy vấn gần đây khi ô tìm rỗng.
+- U25/U26 dùng giao diện thiết bị của chủ sở hữu. A10 hiện chủ thiết bị. A11 chi tiết hiện chủ, trạng thái online, thử đèn, thu hồi và xóa. Khi vừa đăng ký, A11 hiện thêm QR và cấu hình mẫu.
+- Ảnh và node gốc nằm trong [Figma reference](../FIGMA-REFERENCE.md#lượt-sách-sổ-tay-và-thiết-bị--20112026).
+
+## Cập nhật U06, U08 và A01 · 20/11/2026
+
+- U06 có phần Trạng thái và ngày đọc dưới nhóm thể loại. Chọn ngày dùng date picker cùng bộ giao diện. Điều chỉnh metadata và ngày được lưu trong cùng giao dịch.
+- U08 có thể mở lại từ menu U07 bằng **Sửa cảm nghĩ cuối**, dùng bố cục đánh giá và ngày hiện có. Chỉnh lại cảm nghĩ không cộng thêm sách hoàn thành.
+- A01 giữ bố cục thẻ Figma. Nhãn ô sách chuyển từ **sách trong danh mục** trong frame sang **sách trong thư viện**, theo tổng hồ sơ ở dữ liệu mẫu. A04 vẫn là màn quản lý danh mục ISBN.
+
+## C03, U06/U14, U26, A10–A11 và U28 · 20/11/2026
+
+C03 thêm logo Google theo yêu cầu nhận diện chính thức. U06 và U14 giữ form, thông báo lưu trên máy. Mục hiện trạng thái chờ hoặc lỗi trong thư viện và sổ tay. U26/A10/A11 hiện trạng thái kết nối lại và sử dụng firmware từ gateway. U28 mở menu debug sau bảy lần chạm, có hai xác nhận khi thay bộ dữ liệu demo emulator.
+
+[Frame và ảnh đối chiếu](../FIGMA-REFERENCE.md)
+
+## Rà giao diện tích hợp · 20/11/2026
+
+| Màn | Frame | Điều chỉnh |
+| --- | --- | --- |
+| C01 | `86:21` | Vòng LED 100 × 100 từ Figma, tên Readora dùng Literata và tagline căn giữa. Splash Android khi khởi động lạnh cũng dùng vòng Readora và màu nền theo chế độ hệ thống. |
+| U01 rỗng | `48:726` | Hướng dẫn thêm sách, liên kết góc đọc và chạm bookmark theo đúng biến thể người dùng mới. Giữ lối tắt Check-in và Bookmark phía dưới. |
+| A01 | `90:21` | Thẻ số liệu thay đổi chiều cao theo nội dung, biểu đồ tuần có trục và ngày so le. Thể loại và Đăng xuất ở menu avatar. Số sách tổng hợp từ hồ sơ nên nhãn Flutter là “sách trong thư viện”. |
+| A06 | `91:262` | Dòng thứ tự, chỉnh sửa, bật/tắt và nút Thêm. Preview có 13 thể loại để xem, mode Firebase mới ghi dữ liệu. |
+| U01, U10, U25, U26 | `53:458`, `80:269` | Phân biệt chưa nhận trạng thái hiện diện, vắng và mất kết nối. |

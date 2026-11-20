@@ -100,3 +100,31 @@ Huỷ khi còn pending ── cancelled   Huỷ kèm lý do ── cancelled
 2. Tắt app → chạm thẻ → app mở và in ra `tagId`.
 3. App đang mở → chạm thẻ → đọc được trong app, không bị Android bật màn hình chọn app.
 4. Đo thời gian từ chạm đến hiển thị: mục tiêu ≤ 1,5 giây.
+
+## Ghi nhận lượt build bookmark — 19/11/2026
+
+- U20 đọc mã và trạng thái đơn gần nhất. U21 có chọn sách hoặc để trống, chờ chạm, đang ghi, thành công và thử lại sau lỗi. U24 hiển thị danh sách và chi tiết đơn.
+- A07 minh họa sáu đơn, gồm RD-0010 do khách hủy và RD-0008 do admin hủy với lý do “Spam đơn bookmark”. A08 dùng sự kiện ghi để phân biệt chờ chạm và đang ghi. A09 hiển thị kho từ dữ liệu thẻ.
+- Các trạng thái ghi và kho 8/7/1 được đối chiếu bằng widget test với dữ liệu mẫu. Kiểm tra đọc, ghi và đọc lại NDEF trên điện thoại/thẻ thật là lượt riêng. Xem [bản build và ảnh](07-roadmap.md#nhật-ký-build-flutter--19112026).
+
+## Lượt đối chiếu U22–U23 — 19/11/2026
+
+U22 đã chỉnh bìa sách, trạng thái đang gán và nhãn bookmark từ đơn đang giao. Luồng chọn sách tiếp tục chỉ nhận sách giấy và ưu tiên nhóm đang đọc. U23 đã chỉnh bìa, checkbox chọn nhiều và khoảng cuộn form người nhận. Địa chỉ dùng ô hai dòng có thể cuộn khi nội dung dài hơn. Gửi yêu cầu tiếp tục dùng mã yêu cầu ổn định để thử lại.
+
+Ba frame Figma dùng làm chuẩn là U22 74:21, U23 79:178 và U23 người nhận 79:262. Dữ liệu U23 minh họa lúc tạo RD-0009, khi Why We Sleep chưa có bookmark. Ảnh và thao tác dựng bằng widget test có dữ liệu mô phỏng.
+
+- [Ảnh Figma · trước · sau](../../Readora_firmware/app/build/order-review/Readora-Figma-U22-U23.zip)
+- [APK debug Android Emulator](../../Readora_firmware/app/build/readora-figma-u22-u23-debug.apk)
+- Kiểm tra thực tế đổi liên kết bookmark và gửi đơn với Firestore/Android cần thực hiện trong lượt thử tích hợp.
+
+## Rà U09 trên Flutter · 19/11/2026
+
+Widget test dựng năm nhánh thẻ đã gán, thẻ kho, chưa gán, của người khác và đã thu hồi. Nhánh đã gán mở đúng sách, sử dụng bìa có ruy băng và hiện ghi chú mới nhất của sách nếu có. Ca Android với thẻ vật lý, NDEF và mở app từ trạng thái tắt được giữ cho lượt tích hợp. Đếm ngược 3 giây theo mockup cần xác nhận ở bước bắt đầu đọc.
+
+## Đếm ngược U09 · 19/11/2026
+
+Sheet của thẻ đã gán mở xác nhận trang bắt đầu sau 3 giây. Nút chính mở bước xác nhận ngay. Chạm vùng tối hoặc đóng sheet huỷ bộ đếm. Nếu đúng cuốn đang có phiên đọc, app mở U11. Ca dùng thẻ NFC thật vẫn cần chạy trên Android.
+
+## Gỡ bookmark khi xóa sách · 20/11/2026
+
+Khi kết thúc xóa U07, Firestore gỡ `tags.bookId` trong cùng giao dịch với tài liệu sách. Thẻ và chủ sở hữu được giữ, để U20/U22 có thể gán lại.

@@ -1,6 +1,6 @@
 # Readora — Spec tổng thể
 
-> **Phiên bản:** 2.1 · **Cập nhật:** 18/11/2026 · **Trạng thái:** Đã chốt phương án (gồm tính năng sách nói)
+> **Phiên bản:** 2.1 · **Cập nhật:** 20/11/2026 · **Trạng thái:** Đã chốt phương án (gồm tính năng sách nói)
 > **Môn học:** Phát triển ứng dụng di động · **Đề tài:** Ứng dụng nhật ký đọc sách cá nhân có tích hợp IoT
 > **Nhóm:** Huy · Lộc · Nhi · Quân (trưởng nhóm)
 > **Hạn:** Báo cáo tiến độ 1 — 25/11/2026 · Nghiệm thu — **14/12/2026**
@@ -33,6 +33,7 @@
 | [spec/09-module-contracts.md](spec/09-module-contracts.md) | Interface Dart giữa các module | Quân |
 | [spec/10-sample-data.md](spec/10-sample-data.md) | Dữ liệu mẫu 22 cuốn — dùng chung cho mockup và seed | Quân |
 | [spec/11-team-assignments.md](spec/11-team-assignments.md) | Phân công, phụ thuộc, quy trình làm việc với AI | Quân |
+| [spec/12-release.md](spec/12-release.md) | Gateway HTTPS, broker TLS, Firebase đích và ký APK release | Quân · Lộc |
 | [mockup/MOCKUP-SPEC.md](mockup/MOCKUP-SPEC.md) | Design system + quy tắc mockup | Claude Chat (đề xuất) / Quân (duyệt) |
 
 ---
@@ -70,7 +71,7 @@ Readora giúp người đọc ghi lại hành trình đọc — **sách giấy l
 |---|---|---|
 | D1 | **Chỉ Android** (minSdk 26), package `com.readora.app` | NFC chạm-là-mở-app, không cần Mac, foreground service |
 | D2 | **Flutter + Firebase gói Spark** — chỉ Auth + Cloud Firestore. **Không** Cloud Functions, **không** Cloud Storage | Miễn phí, không cần thẻ thanh toán |
-| D3 | IoT giao tiếp **MQTT** (HiveMQ Cloud Free, TLS 8883); bỏ BLE | Chuẩn IoT, hai chiều, dễ debug |
+| D3 | ESP32 giao tiếp **MQTT qua TLS 8883**. App gọi gateway HTTPS kiểm quyền theo Firebase. Broker đích cần hỗ trợ ACL từng bo và persistence. Xem phương án Mosquitto trong spec triển khai | MQTT hai chiều, quyền theo tài khoản và thiết bị |
 | D4 | Cảm biến **LD2410C** (mmWave) thay PIR | Phát hiện cả người ngồi yên |
 | D5 | Đèn **vòng LED WS2812B 5V** thay Relay + đèn 220V | An toàn, chỉnh độ sáng/màu |
 | D6 | Thẻ NFC chỉ lưu `readora://tag/<tagId>`; liên kết tag ↔ sách trên Firestore | Bookmark dùng lại cho nhiều cuốn |
@@ -101,7 +102,7 @@ Readora giúp người đọc ghi lại hành trình đọc — **sách giấy l
 
 - Admin đầu tiên set thủ công trong Firebase Console.
 - Admin vẫn có nhật ký cá nhân; chuyển "Chế độ quản trị ↔ Chế độ đọc".
-- Khoá (`status = locked`): Rules chặn mọi ghi; app hiện C06 và đăng xuất. Gói Spark **không** vô hiệu hoá được Firebase Auth thật — giới hạn đã biết.
+- Khoá (`status = locked`): Rules chặn mọi ghi; app hiện C06 và giữ đăng nhập để đọc lý do. Người dùng có thể đăng xuất hoặc dùng nút Quay lại. Gói Spark **không** vô hiệu hoá được Firebase Auth thật — giới hạn đã biết.
 
 ---
 
@@ -115,11 +116,12 @@ Readora giúp người đọc ghi lại hành trình đọc — **sách giấy l
 │  [Bookmark NTAG213]           │ WiFi · MQTT over TLS             │
 │        ▲ chạm NFC             ▼                                  │
 │  ┌─────┴──────────┐   ┌───────────────┐                          │
-│  │  App Android   │◄─►│ HiveMQ Cloud  │                          │
+│  │  App Android   │   │ Broker MQTT  │                          │
 │  │  (Flutter)     │   └───────────────┘                          │
 │  └─────┬──────────┘                                              │
 └────────┼─────────────────────────────────────────────────────────┘
          │ HTTPS
+         ├──► Gateway IoT HTTPS (xác thực và kiểm quyền) ⇄ broker MQTT TLS
          ├──► Firebase Auth (Email/Password + Google)
          ├──► Cloud Firestore (offline persistence)
          ├──► Google Books API → OpenLibrary API   (tra cứu sách)
@@ -210,11 +212,11 @@ Chi tiết từng người: [11-team-assignments.md](spec/11-team-assignments.md
 | Tra cứu sách | Google Books API v1, OpenLibrary API |
 | Camera / OCR | `mobile_scanner`, `image_picker`, `image_cropper`, `google_mlkit_text_recognition` |
 | NFC | `nfc_manager` + MethodChannel nhận intent mở app |
-| IoT trong app | `mqtt_client`, `flutter_foreground_task` |
+| IoT trong app | `MqttService` gọi gateway HTTPS, thông báo phiên đọc qua dịch vụ Android |
 | Sách nói | `just_audio`, `just_audio_background`, `audio_session`, `file_picker`, `path_provider`, LibriVox API |
 | Biểu đồ / biểu tượng | `fl_chart`, `material_symbols_icons` |
-| Firmware | ESP32 DevKit V1, Arduino trên PlatformIO; PubSubClient, ArduinoJson, FastLED, WiFiManager, ld2410, BH1750 |
-| Broker | HiveMQ Cloud Serverless Free |
+| Firmware | ESP32 DevKit V1, Arduino trên PlatformIO, ESP-MQTT, ArduinoJson, FastLED, cổng cài Wi-Fi, LD2410C và BH1750 |
+| Broker | MQTT TLS có ACL theo từng bo, Mosquitto tự quản là phương án đã thử cục bộ |
 | Thiết kế | Figma (Claude Chat) + Figma MCP (đọc khi code) |
 | Mã nguồn | Git + GitHub (private), nhánh theo tính năng, PR có review |
 
@@ -294,3 +296,65 @@ Chi tiết: [07-roadmap.md](spec/07-roadmap.md).
 | 15/11/2026 | 1.1 | Mockup chuyển sang Claude Chat dựng trực tiếp trên Figma (D14) |
 | 18/11/2026 | 2.0 | Thêm tính năng **sách nói** (D16–D19, module AUDIO, U29–U32); dữ liệu mẫu 22 cuốn (D20); vai trò AI (D21); thêm spec 08–11; `AGENTS.md` |
 | 18/11/2026 | 2.1 | Rà Figma lần 2 + 5 đề xuất của Claude Chat: thứ tự ưu tiên thanh mini/nút Đọc, route trong shell, BookCover XS, vùng chạm 48, ví dụ sách nói từ file (10-sample-data §7b), thời điểm minh hoạ 07:35 (§4b), Karamazov 298/980 lúc 20:15 |
+
+### Nhật ký triển khai Flutter — 19/11/2026
+
+Đã đối chiếu các nhóm U01/U10–U12, U20/U21/U24/A07–A09 và U13–U17 với mockup Readora. Bản build, ảnh trước/sau và phạm vi kiểm thử nằm tại [07-roadmap.md](spec/07-roadmap.md#nhật-ký-build-flutter--19112026). Tra luồng và trạng thái từng màn tại [06-screens.md](spec/06-screens.md#đối-chiếu-flutter-với-figma--19112026).
+
+## Lượt đối chiếu U22–U23 — 19/11/2026
+
+U22 đã chỉnh bìa sách, trạng thái đang gán và nhãn bookmark từ đơn đang giao. Luồng chọn sách tiếp tục chỉ nhận sách giấy và ưu tiên nhóm đang đọc. U23 đã chỉnh bìa, checkbox chọn nhiều và khoảng cuộn form người nhận. Địa chỉ dùng ô hai dòng có thể cuộn khi nội dung dài hơn. Gửi yêu cầu tiếp tục dùng mã yêu cầu ổn định để thử lại.
+
+Ba frame Figma dùng làm chuẩn là U22 74:21, U23 79:178 và U23 người nhận 79:262. Dữ liệu U23 minh họa lúc tạo RD-0009, khi Why We Sleep chưa có bookmark. Ảnh và thao tác dựng bằng widget test có dữ liệu mô phỏng.
+
+- [Ảnh Figma · trước · sau](../Readora_firmware/app/build/order-review/Readora-Figma-U22-U23.zip)
+- [APK debug Android Emulator](../Readora_firmware/app/build/readora-figma-u22-u23-debug.apk)
+- Kiểm tra thực tế đổi liên kết bookmark và gửi đơn với Firestore/Android cần thực hiện trong lượt thử tích hợp.
+
+## Lượt triển khai U02–U08 — 19/11/2026
+
+- U02 có lọc định dạng/thể loại, đổi lưới/danh sách, sắp cập nhật gần nhất và mở danh sách tác giả. Kính lúp mở U17.
+- U03 và U07 nằm trong nhánh Thư viện để giữ thanh điều hướng và mini session khi có phiên đọc.
+- U04 có lựa chọn ISBN, tìm tên, nhập tay và sheet LibriVox/file từ máy. U05 dùng khung SVG từ Figma trên camera và giữ luồng nhập ISBN tay.
+- U06 dùng form tạo và sửa thông tin sách. Mở sửa từ menu U07. Các trường tiến độ, đánh giá và ngày hoàn thành tiếp tục được xử lý ở luồng chuyên biệt.
+- U07 hiển thị thông tin, tiến độ, số liệu tính từ phiên đọc, liên kết bookmark và tab sổ tay/phiên/chương. Số liệu thay đổi theo dữ liệu tài khoản.
+- U08 có đánh giá, cảm nghĩ, ngày hoàn thành, Lưu và Bỏ qua. Gợi ý chuyển bookmark xuất hiện sau khi lưu đối với sách có bookmark.
+
+Kiểm tra đạt 17 test app và 11 lượt dựng ảnh 360 × 800. Hai test bổ sung kiểm tra sửa thông tin giữ tiến độ/đánh giá/ngày hoàn thành, từ chối số trang vượt giới hạn và ISBN trùng. Firestore Emulator đạt sáu ca cho cập nhật trang, sửa metadata và từ chối truy cập từ tài khoản khác.
+
+Ảnh trước dùng fixture thư viện giản lược. Ảnh sau đã bổ sung đủ 22 đầu sách, 19 tác giả và 12 sách hoàn thành năm 2026 theo spec. Lịch sử phiên và chương sách nói vẫn là dữ liệu mô phỏng. Màu bìa dự phòng có thể khác các bìa mẫu Figma. U05 trong widget test hiển thị trạng thái camera giả lập. Quét ISBN, quyền camera và tra cứu qua mạng trên Android thật cần kiểm tra tích hợp.
+
+- [Ảnh Figma · trước · sau U02–U08](../Readora_firmware/app/build/books-review/Readora-Figma-U02-U08.zip)
+- [APK debug cho Android Emulator](../Readora_firmware/app/build/readora-figma-u02-u08-debug.apk)
+
+## Lượt triển khai U25–U32 · 19/11/2026
+
+Đã cập nhật Flutter cho Thiết bị và cá nhân (U25–U28) và Sách nói (U29–U32). Xem [spec màn hình](spec/06-screens.md), [spec IoT](spec/04-iot.md), [spec sách nói](spec/08-audiobook.md) và [nhật ký build, kiểm thử](spec/07-roadmap.md). Đối chiếu frame gốc đang chờ truy cập Figma.
+
+## Lượt triển khai C06 và A03 · 19/11/2026
+
+Đã đối chiếu C06 và A03 với frame Figma gốc. Khi khoá, đăng xuất hoặc đổi UID, app thu hồi trình phát tại máy và ngắt kết nối MQTT theo tài khoản. Yêu cầu AUTH-05 và ADMIN-02 được ghi nhận tại [spec tính năng](spec/01-features.md) và [nhật ký kiểm thử](spec/07-roadmap.md).
+
+## Lượt triển khai U09–U12 · 19/11/2026
+
+Đã cập nhật đếm ngược NFC, xác nhận chuyển phiên, xoá phiên kèm số liệu và thông báo phiên đọc Android. Xem [spec tính năng](spec/01-features.md), [spec màn hình](spec/06-screens.md) và [nhật ký build, kiểm thử](spec/07-roadmap.md).
+
+## Lượt hoàn thiện sách nói U29–U32 · 19/11/2026
+
+Đã đối chiếu frame gốc và cập nhật vị trí nghe, phiên nghe, phát lại từ Sổ tay, mini player, RSS và chọn lại file cho sách cũ. [Spec sách nói](spec/08-audiobook.md) · [Đối chiếu màn hình](spec/06-screens.md) · [Build và kiểm thử](spec/07-roadmap.md)
+
+## Lượt hoàn thiện U18, U19 và U28 · 19/11/2026
+
+Đã đối chiếu Figma và cập nhật biểu đồ thể loại/đánh giá, ghi streak cùng check-in, lịch U19 ở tab Trang chủ, nhắc 21:00 và công cụ demo của bản debug. [Spec tính năng](spec/01-features.md) · [Spec màn hình](spec/06-screens.md) · [Kiểm thử](spec/07-roadmap.md)
+
+## Lượt sách, sổ tay, thiết bị và rà tổng · 20/11/2026
+
+Đã triển khai sửa trạng thái/ngày, xóa sách và dữ liệu liên quan, nhãn U14–U16, truy vấn gần đây U17, chủ thiết bị A10–A11, Wi-Fi AP, giữ nút 5 giây và ngưỡng đèn chào BH1750. Các spec tương ứng và [Figma reference](FIGMA-REFERENCE.md#lượt-sách-sổ-tay-và-thiết-bị--20112026) ghi chi tiết. [Bảng đối chiếu 49 màn và phần build kế tiếp](spec/07-roadmap.md#đối-chiếu-toàn-bộ-project--20112026) ghi khoảng cách còn lại trước khi nghiệm thu.
+
+## Đồng bộ sách, sổ tay, U06/U08/A01 · 20/11/2026
+
+Hoàn thiện bộ đếm dữ liệu theo giao dịch, ngày đọc, ghi chú cuối và phép cộng tổng sách ở A01. [Kết quả triển khai và phần tiếp theo](spec/07-roadmap.md#lượt-tính-nhất-quán-dữ-liệu-sách-và-sổ-tay--20112026)
+
+## Cập nhật T14, IoT, release và demo · 20/11/2026
+
+T14 đã có hàng đợi cục bộ. IoT sử dụng cổng HTTPS xác minh tài khoản và firmware MQTT QoS 1. C03 thêm nhận diện Google, build release dùng keystore riêng. Tài khoản demo ghi bền trong Firebase Emulator. [Hạng mục triển khai và nghiệm thu](spec/07-roadmap.md)

@@ -385,3 +385,74 @@ service cloud.firestore {
 - Tài khoản `locked` không ghi được gì.
 
 **Giới hạn đã biết (ghi vào báo cáo):** thông tin đăng nhập MQTT dùng chung trong app; không vô hiệu hoá được Firebase Auth khi khoá (cần Admin SDK); file sách nói của người dùng không đồng bộ giữa các máy (không dùng Cloud Storage).
+
+## Ghi nhận dữ liệu sổ tay — 19/11/2026
+
+- U14 tiếp tục dùng `entries` cho trích đoạn, ghi chú và dấu mốc sách nói. Nguồn `ocr` được lưu khi có văn bản nhận dạng. Trích đoạn gõ tay sau lỗi nhận dạng dùng `manual`. Android xử lý ảnh trên máy.
+- `favorite` là trường bool đã có. Rules cho phép chính chủ tài khoản đang hoạt động cập nhật riêng `favorite` và `updatedAt`. Đọc, sửa nội dung và xóa vẫn áp dụng điều kiện chủ sở hữu đang hoạt động.
+- Kiểm tra Firestore Emulator cho phép chính chủ đang hoạt động đổi giá trị bool và từ chối người khác, tài khoản khóa hoặc giá trị sai kiểu.
+- Luồng U20/U24 và A07–A09 đọc trạng thái đơn/thẻ hiện có. Số 8/7/1 ở A09 và các mã RD trong ảnh là dữ liệu mẫu đối chiếu.
+
+## Lượt triển khai U02–U08 — 19/11/2026
+
+- U02 có lọc định dạng/thể loại, đổi lưới/danh sách, sắp cập nhật gần nhất và mở danh sách tác giả. Kính lúp mở U17.
+- U03 và U07 nằm trong nhánh Thư viện để giữ thanh điều hướng và mini session khi có phiên đọc.
+- U04 có lựa chọn ISBN, tìm tên, nhập tay và sheet LibriVox/file từ máy. U05 dùng khung SVG từ Figma trên camera và giữ luồng nhập ISBN tay.
+- U06 dùng form tạo và sửa thông tin sách. Mở sửa từ menu U07. Các trường tiến độ, đánh giá và ngày hoàn thành tiếp tục được xử lý ở luồng chuyên biệt.
+- U07 hiển thị thông tin, tiến độ, số liệu tính từ phiên đọc, liên kết bookmark và tab sổ tay/phiên/chương. Số liệu thay đổi theo dữ liệu tài khoản.
+- U08 có đánh giá, cảm nghĩ, ngày hoàn thành, Lưu và Bỏ qua. Gợi ý chuyển bookmark xuất hiện sau khi lưu đối với sách có bookmark.
+
+Kiểm tra đạt 17 test app và 11 lượt dựng ảnh 360 × 800. Hai test bổ sung kiểm tra sửa thông tin giữ tiến độ/đánh giá/ngày hoàn thành, từ chối số trang vượt giới hạn và ISBN trùng. Firestore Emulator đạt sáu ca cho cập nhật trang, sửa metadata và từ chối truy cập từ tài khoản khác.
+
+Ảnh trước dùng fixture thư viện giản lược. Ảnh sau đã bổ sung đủ 22 đầu sách, 19 tác giả và 12 sách hoàn thành năm 2026 theo spec. Lịch sử phiên và chương sách nói vẫn là dữ liệu mô phỏng. Màu bìa dự phòng có thể khác các bìa mẫu Figma. U05 trong widget test hiển thị trạng thái camera giả lập. Quét ISBN, quyền camera và tra cứu qua mạng trên Android thật cần kiểm tra tích hợp.
+
+- [Ảnh Figma · trước · sau U02–U08](../../Readora_firmware/app/build/books-review/Readora-Figma-U02-U08.zip)
+- [APK debug cho Android Emulator](../../Readora_firmware/app/build/readora-figma-u02-u08-debug.apk)
+
+
+Repository có phương thức bổ sung `updatePage(bookId, page)` và `updateMetadata(bookId, draft)`. Sửa thông tin giữ nguyên trạng thái, ngày hoàn thành, tiến độ, nguồn và định dạng. Tên bookmark được cập nhật cùng transaction lưu metadata. Các bản sao thông tin sách trong entries được đồng bộ theo từng nhóm và đọc metadata mới nhất khi thử lại. Rules giới hạn thay đổi ở các trường metadata hoặc currentPage tương ứng, kiểm tra tài khoản chính chủ đang hoạt động.
+
+## Dữ liệu U18 và U19 trong Flutter · 19/11/2026
+
+Lịch và cột thời gian dùng bản ghi check-in theo ngày. U19 truyền mã sách tùy chọn vào giao dịch check-in thủ công đang có. U18 lấy số phút đang chạy từ phiên active để hiển thị riêng, tổng giờ đọc/nghe dựa trên lịch sử phiên đã lưu và số sách hoàn thành dựa trên finishedAt của năm đang xem. Việc lưu currentStreak và longestStreak vào hồ sơ theo CHK-05 còn chờ triển khai.
+
+## Xoá phiên đã lưu ở U12 · 19/11/2026
+
+Giao dịch xoá phiên cập nhật tổng thời gian đọc hoặc nghe của hồ sơ, tổng thời gian và số phiên đọc của sách đối với phiên đọc, cùng số phút tự động và điều kiện check-in của ngày nếu bản ghi ngày tồn tại. Số liệu được chặn ở mức 0. Check-in thủ công, sách đã ghi tay vào ngày, ghi chú và trang hiện tại được giữ.
+
+`users/{uid}.lastDeletedSessionId` là trường tuỳ chọn. Firestore Rules dùng ID này để kiểm tra bản ghi phiên bị xoá và các cập nhật số liệu trong cùng giao dịch. Tài liệu cũ tiếp tục đọc được và trường này được thêm ở lần xoá đầu tiên.
+
+## Vị trí nghe, gắn lại file và phiên nghe · 19/11/2026
+
+- SharedPreferences lưu `readora.audio.position/{uid}/{bookId}` với chương, số giây, tốc độ và thời điểm lưu. So thời điểm với `audio.lastPlayedAt` để chọn giá trị mới hơn.
+- Gắn lại file cập nhật `audio.tracks`, `audio.localDeviceId`, `audio.totalSec` và `updatedAt` trên sách cũ. `totalSec` là khoá hiện có trong mã lưu Firestore. File được lưu ở thư mục riêng của app và đường dẫn tương đối nằm trong track. Số track giữ nguyên để bảo toàn chỉ số chương trong Sổ tay. Vị trí, tốc độ, trạng thái sách và ID sách được giữ.
+- `sessions.bookTotalsApplied` là boolean tuỳ chọn, có giá trị `true` ở các phiên nghe mới đã cộng tổng thời gian và số phiên vào sách. Khi xoá, chỉ những phiên nghe có cờ này mới trừ số liệu sách. Phiên cũ vẫn trừ số liệu hồ sơ và ngày như trước. Trường này dùng trong giao dịch và Firestore Rules. Danh sách index tổng hợp theo §4.
+
+## Streak và trạng thái nhắc check-in · 19/11/2026
+
+Hai trường `users.stats.currentStreak` và `longestStreak` đã có trong schema. App ghi giá trị tuyệt đối từ tập ngày `qualified` trong cùng giao dịch sửa ngày. Firestore Rules chỉ cho tài khoản đang hoạt động ghi cặp số nguyên với `0 ≤ currentStreak ≤ longestStreak`. Giao dịch phiên vẫn kiểm tra các số liệu đọc/nghe và check-in theo luật hiện hành.
+
+Android lưu cục bộ UID đang bật nhắc và ngày đủ điều kiện đã đồng bộ. Công cụ demo tạo bản sao riêng trong bộ nhớ cho U18/U19. Dữ liệu demo được tạo lại hoặc bỏ qua thao tác trên trang debug.
+
+## Bổ sung cho trạng thái, nhãn và xóa sách · 20/11/2026
+
+- Đọc được sách cũ thiếu ngày hoặc cờ xóa. Trường tùy chọn `books.deleting` được bật trước khi xóa dây chuyền. Luồng xóa kiểm tra phiên đang hoạt động của sách; luồng tạo phiên/entry từ chối sách đang xóa.
+- Mỗi lần xóa entry trong dây chuyền cập nhật `stats.entryCount` và `lastDeletedBookEntryId` ở profile trong cùng giao dịch. Bước cuối gỡ bookmark, trừ `stats.totalBooks` và `stats.finishedBooks` theo trạng thái đã lưu rồi ghi `lastDeletedBookId`. Các bộ đếm được chặn dưới ở 0. Book/entry cũ chưa được cộng đầy đủ cần đối soát, xem lộ trình.
+- `entries.tags` là mảng chuỗi có thể rỗng, tối đa 10 nhãn. Flutter cắt khoảng trắng, chuẩn hóa NFC và bỏ nhãn trùng, tối đa 40 ký tự mỗi nhãn. Rules kiểm tra kiểu mảng/số mục và độ dài tổng. Truy vấn gần đây lưu cục bộ theo UID.
+
+## Bộ đếm thư viện và ghi chú cuối · 20/11/2026
+
+- Profile dùng hai trường tùy chọn `lastCountedBookId` và `lastCountedEntryId` để Rules đối chiếu tài liệu tạo/chuyển trạng thái trong cùng commit. Hai trường chỉ dùng để xác minh giao dịch và được miễn index. `lastDeletedBookEntryId` cũng được dùng khi xóa một mục trực tiếp.
+- `totalBooks` tăng khi tạo, giảm khi xóa. `finishedBooks` thay đổi khi hoàn thành hoặc chuyển ngược. `entryCount` tính trích đoạn và ghi chú, bao gồm note cuối sách và cuối phiên. Giá trị giảm được chặn ở 0.
+- Note cuối mới có ID `final_{bookId}`. Sách cũ dùng lại note cuối gần nhất nếu chưa có ID cố định. Khi lưu lại từ U08, các note cuối cũ trùng được chuyển thành ghi chú thường, giữ nội dung và số lượng mục. U14 cho sửa nội dung của note cuối hiện có.
+- [Công cụ đối soát](../../Readora_firmware/firebase/backfill-library-counts.ps1) dùng truy vấn đếm và điều kiện `updateTime`, mặc định chỉ báo số hồ sơ lệch. Khi triển khai, chuyển app và Rules đồng bộ trước khi chạy đối soát có ghi. Lượt này đã thử đọc, ghi và chạy lặp lại trên emulator. Dữ liệu Firebase thật chưa được đối soát.
+
+## T14 và dữ liệu demo bền · 20/11/2026
+
+- Hàng đợi trên Android dùng readora-outbox-{uid}.json và tệp tạm. Mỗi mục giữ ID, loại sách hoặc entry, dữ liệu và trạng thái lỗi. Bản ghi có ISBN mới dùng ID isbn_{isbn13}. Bản ghi ISBN cũ vẫn được tìm theo trường isbn13 và dùng khi đồng bộ.
+- Tạo lại một ID đã có trả về tài liệu hiện hữu, tránh cộng lại totalBooks, finishedBooks và entryCount. Khi ID sách cũ khác ID chờ, các trích đoạn chờ được chuyển sang ID thực trước khi ghi.
+- Seed emulator giữ tags, đơn hàng và thiết bị, từ chối thay thư viện có bookmark đang gắn. Seed dùng các collection hiện hành và tính lại stats từ 22 sách, 142 mục, phiên và lịch. Firestore Rules và index không thay đổi trong lượt này.
+
+## Tệp gửi lại lệnh thiết bị · 20/11/2026
+
+Tệp app support `readora-iot-<uid>.json` lưu cấu hình đang chờ theo deviceId và ID phiên đã chuẩn bị publish. App ghi tệp tạm và đổi tên trước khi publish trạng thái chạy. Firestore `devices.settings` tiếp tục là dữ liệu chuẩn, giao thức ghi và schema Firestore giữ các trường đã định nghĩa ở trên.

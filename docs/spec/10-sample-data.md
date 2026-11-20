@@ -336,3 +336,59 @@ Màn hình debug (chỉ bản dev, ẩn sau 7 lần chạm vào số phiên bả
 5. Ghi `users/{uid}.stats` khớp các con số trên.
 
 Ngày giờ seed tính **tương đối với ngày chạy** (ví dụ "streak 12 ngày kết thúc hôm nay") để demo ngày 14/12 vẫn đúng.
+
+## Đối chiếu với mẫu trong build — 19/11/2026
+
+Widget test dùng năm dòng U13 ở §5, trích đoạn và cảm nghĩ của Lan Chi ở U14, các mục đầu và dấu mốc Chương 12 ở U15. U16/U17 dùng trích đoạn *Đêm trắng* trang 118. Truy vấn mẫu `hanh phuc` khớp “hạnh phúc”, còn `loi hua` dùng ở màn không có kết quả. Các mã đơn và số kho bookmark tiếp tục lấy theo §8 trong ảnh minh họa.
+
+## Lượt đối chiếu U22–U23 — 19/11/2026
+
+U22 đã chỉnh bìa sách, trạng thái đang gán và nhãn bookmark từ đơn đang giao. Luồng chọn sách tiếp tục chỉ nhận sách giấy và ưu tiên nhóm đang đọc. U23 đã chỉnh bìa, checkbox chọn nhiều và khoảng cuộn form người nhận. Địa chỉ dùng ô hai dòng có thể cuộn khi nội dung dài hơn. Gửi yêu cầu tiếp tục dùng mã yêu cầu ổn định để thử lại.
+
+Ba frame Figma dùng làm chuẩn là U22 74:21, U23 79:178 và U23 người nhận 79:262. Dữ liệu U23 minh họa lúc tạo RD-0009, khi Why We Sleep chưa có bookmark. Ảnh và thao tác dựng bằng widget test có dữ liệu mô phỏng.
+
+- [Ảnh Figma · trước · sau](../../Readora_firmware/app/build/order-review/Readora-Figma-U22-U23.zip)
+- [APK debug Android Emulator](../../Readora_firmware/app/build/readora-figma-u22-u23-debug.apk)
+- Kiểm tra thực tế đổi liên kết bookmark và gửi đơn với Firestore/Android cần thực hiện trong lượt thử tích hợp.
+
+## Lượt triển khai U02–U08 — 19/11/2026
+
+- U02 có lọc định dạng/thể loại, đổi lưới/danh sách, sắp cập nhật gần nhất và mở danh sách tác giả. Kính lúp mở U17.
+- U03 và U07 nằm trong nhánh Thư viện để giữ thanh điều hướng và mini session khi có phiên đọc.
+- U04 có lựa chọn ISBN, tìm tên, nhập tay và sheet LibriVox/file từ máy. U05 dùng khung SVG từ Figma trên camera và giữ luồng nhập ISBN tay.
+- U06 dùng form tạo và sửa thông tin sách. Mở sửa từ menu U07. Các trường tiến độ, đánh giá và ngày hoàn thành tiếp tục được xử lý ở luồng chuyên biệt.
+- U07 hiển thị thông tin, tiến độ, số liệu tính từ phiên đọc, liên kết bookmark và tab sổ tay/phiên/chương. Số liệu thay đổi theo dữ liệu tài khoản.
+- U08 có đánh giá, cảm nghĩ, ngày hoàn thành, Lưu và Bỏ qua. Gợi ý chuyển bookmark xuất hiện sau khi lưu đối với sách có bookmark.
+
+Kiểm tra đạt 17 test app và 11 lượt dựng ảnh 360 × 800. Hai test bổ sung kiểm tra sửa thông tin giữ tiến độ/đánh giá/ngày hoàn thành, từ chối số trang vượt giới hạn và ISBN trùng. Firestore Emulator đạt sáu ca cho cập nhật trang, sửa metadata và từ chối truy cập từ tài khoản khác.
+
+Ảnh trước dùng fixture thư viện giản lược. Ảnh sau đã bổ sung đủ 22 đầu sách, 19 tác giả và 12 sách hoàn thành năm 2026 theo spec. Lịch sử phiên và chương sách nói vẫn là dữ liệu mô phỏng. Màu bìa dự phòng có thể khác các bìa mẫu Figma. U05 trong widget test hiển thị trạng thái camera giả lập. Quét ISBN, quyền camera và tra cứu qua mạng trên Android thật cần kiểm tra tích hợp.
+
+- [Ảnh Figma · trước · sau U02–U08](../../Readora_firmware/app/build/books-review/Readora-Figma-U02-U08.zip)
+- [APK debug cho Android Emulator](../../Readora_firmware/app/build/readora-figma-u02-u08-debug.apk)
+
+## Fixture kiểm tra U09, U18 và U19 · 19/11/2026
+
+Widget test sử dụng mốc 20:15 ngày 11/11/2026. U19 trước khi lưu có 12 ngày đủ điều kiện, hôm nay heat-0 và phiên đang chạy 42 phút. Fixture sau khi lưu có 42 phút Đọc, hôm nay heat-3, streak 13. U18 kiểm tra lớp phút đang chạy riêng với Đọc/Nghe/Thủ công và trạng thái trống. Fixture thay dữ liệu trước/sau trong provider để kiểm tra phản ứng của UI; dữ liệu tổng hợp tháng/năm của mockup đầy đủ chưa dùng trong lượt này.
+
+## Fixture kiểm tra U25–U32 · 19/11/2026
+
+Ảnh kiểm tra dùng Lan Chi, Góc đọc phòng ngủ trực tuyến với độ sáng 180, mục tiêu đọc 60 phút, thời gian tự tạm dừng 2 phút và mốc trình phát 18:42 / 24:10. Dữ liệu LibriVox và thao tác tải/nhập dùng phản hồi mô phỏng. Số chương và thời lượng các kết quả LibriVox trong ảnh test là dữ liệu kiểm thử. Ảnh sao chép dùng 1/2 file để kiểm tra cập nhật tiến độ.
+
+## Dùng bộ dữ liệu demo ở U18 và U19 · 19/11/2026
+
+Bản debug có công cụ tạo/xoá bộ dữ liệu trong bộ nhớ từ dòng phiên bản U28. Dữ liệu hiển thị riêng trên thống kê và lịch demo. Tài khoản thật giữ nguyên sách, phiên, sổ tay và số liệu. Fixture chứa 22 sách, 142 mục mẫu, chuỗi 12/21 ngày, tổng 6.535 trang và dữ liệu phút ở §6b tại mốc 11/11. Các lượt tạo sau dùng ngày gần ngày chạy. Nhóm tuần lịch có thể dịch khi ngày chạy rơi vào thứ khác mốc Figma. Nội dung 142 mục dùng văn bản mẫu cho mục đích thử thống kê.
+
+## Số liệu thẻ sách A01 · 20/11/2026
+
+85 là tổng cột **Sách** của các hồ sơ ở §8. Đây là số hiển thị của A01 sau cập nhật. Danh mục ISBN A04 được kiểm tra bằng bộ dữ liệu riêng.
+
+## Seed bền trong tài khoản emulator · 20/11/2026
+
+U28 gọi helper chỉ chạy trên localhost với một UID demo chỉ định. Helper thay dữ liệu sách, sổ tay, phiên và lịch cùng số tổng hợp trong một commit. Bộ seed có 22 sách, 142 mục (96 trích đoạn, 46 ghi chú), các trích đoạn định sẵn ở §5 và streak 12/21. U18 lọc năm 2026 hiện 141 mục vì ghi chú Không gia đình ở năm 2025. Tổng ở Sổ tay là 142. Kéo dài chuỗi tháng trước bằng phiên lịch sử gộp để bộ seed vẫn vừa một commit, đồng thời giữ số liệu và lịch chi tiết 12 tuần gần nhất.
+
+Bản APK đã cấu hình Firebase Emulator và helper chỉ chạy ở bản debug. Hướng dẫn mở helper trong README của app.
+
+## Kiểm tra seed thể loại ở lượt tích hợp · 20/11/2026
+
+A06 seed 13 id ở §2 theo thứ tự 1–13. Khi tạo mặc định, giao dịch bỏ qua bản ghi đã có để giữ tên, vị trí và trạng thái của thể loại mà Admin đã chỉnh.

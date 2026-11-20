@@ -1,0 +1,26 @@
+# Put limit_req_zone in the http context. Replace the host and TLS paths.
+limit_req_zone $binary_remote_addr zone=readora_iot:10m rate=10r/s;
+
+server {
+    listen 443 ssl;
+    server_name readora-gateway.example;
+    ssl_certificate /etc/nginx/tls/readora.fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/readora.privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 4k;
+    client_body_timeout 10s;
+
+    location ~ ^/v1/(device|status|command)$ {
+        limit_req zone=readora_iot burst=20 nodelay;
+        limit_req_status 429;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header Host $host;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 30s;
+        proxy_pass http://127.0.0.1:8753;
+    }
+
+    location / {
+        return 404;
+    }
+}

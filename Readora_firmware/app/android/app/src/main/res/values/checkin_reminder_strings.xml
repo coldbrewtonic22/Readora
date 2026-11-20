@@ -1,0 +1,5 @@
+<resources>
+    <string name="checkin_reminder_channel">Nhắc check-in</string>
+    <string name="checkin_reminder_title">Đến giờ check-in Readora</string>
+    <string name="checkin_reminder_body">Hôm nay bạn chưa check-in. Ghi lại thời gian đọc hoặc nghe của bạn nhé.</string>
+</resources>

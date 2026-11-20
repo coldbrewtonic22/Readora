@@ -1,0 +1,124 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:readora/core/services/mqtt_service.dart';
+import 'package:readora/features/devices/data/device_delivery.dart';
+import 'package:readora/features/sessions/domain/reading_session.dart';
+
+const device = 'rd-aaaaabbbbbcc';
+
+class _Mqtt extends Fake implements MqttService {
+  bool available = false;
+  final configs = <Map<String, dynamic>>[];
+  final ended = <(String, String?)>[];
+
+  @override
+  Future<void> pushConfig(String deviceId, Map<String, dynamic> config) async {
+    expect(deviceId, device);
+    if (!available) throw Exception('Gateway unavailable');
+    configs.add(config);
+  }
+
+  @override
+  Future<void> publishSession(
+    String deviceId, {
+    required String state,
+    String? sessionId,
+    String? bookTitle,
+  }) async {
+    expect(state, 'ended');
+    if (!available) throw Exception('Gateway unavailable');
+    ended.add((deviceId, sessionId));
+  }
+}
+
+ReadingSession _read(String id) => ReadingSession(
+  id: id,
+  bookId: 'book',
+  bookTitle: 'Book',
+  startedAt: DateTime(2026, 11, 20),
+  localDate: '2026-11-20',
+  trigger: SessionTrigger.manual,
+  kind: SessionKind.read,
+  pauses: const [],
+  deviceId: device,
+);
+
+void main() {
+  late _Mqtt mqtt;
+  String? disk;
+  DeviceDelivery open() {
+    final delivery = DeviceDelivery(
+      key: 'test-device-delivery',
+      mqtt: mqtt,
+      load: () async => disk,
+      save: (value) async => disk = value,
+      retryInterval: const Duration(days: 1),
+    );
+    addTearDown(delivery.close);
+    return delivery;
+  }
+
+  setUp(() {
+    mqtt = _Mqtt();
+    disk = null;
+  });
+
+  test('latest configuration survives restart and clears after ACK', () async {
+    final first = open();
+    await first.queueSettings(device, {'awayTimeoutSec': 180});
+    await first.queueSettings(device, {'awayTimeoutSec': 240});
+    await first.flush();
+    expect(mqtt.configs, isEmpty);
+    first.close();
+
+    mqtt.available = true;
+    final restarted = open();
+    await restarted.flush();
+    expect(mqtt.configs, [
+      {'awayTimeoutSec': 240},
+    ]);
+    expect((jsonDecode(disk!) as Map)['settings'], isEmpty);
+  });
+
+  test(
+    'interrupted end waits for the first session snapshot after restart',
+    () async {
+      final first = open();
+      first.observe(_read('read-1'));
+      expect(await first.prepareSession(device, 'read-1'), isTrue);
+      first.observe(null);
+      await first.flush();
+      first.close();
+
+      mqtt.available = true;
+      final restarted = open();
+      await restarted.flush();
+      expect(mqtt.ended, isEmpty);
+      restarted.observe(null);
+      await restarted.flush();
+      expect(mqtt.ended, [(device, 'read-1')]);
+      expect((jsonDecode(disk!) as Map)['sessions'], isEmpty);
+    },
+  );
+
+  test(
+    'an active read on the same device supersedes the previous marker',
+    () async {
+      final first = open();
+      first.observe(_read('older'));
+      expect(await first.prepareSession(device, 'older'), isTrue);
+      first.close();
+
+      mqtt.available = true;
+      final restarted = open();
+      restarted.observe(_read('newer'));
+      expect(await restarted.prepareSession(device, 'newer'), isTrue);
+      await restarted.flush();
+      expect(mqtt.ended, isEmpty);
+      restarted.observe(null);
+      await restarted.flush();
+      expect(mqtt.ended, [(device, 'newer')]);
+    },
+  );
+}

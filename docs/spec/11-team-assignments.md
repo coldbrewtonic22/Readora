@@ -31,7 +31,7 @@
 |---|---|---|---|---|
 | **Mã yêu cầu** | BOOK-01→10, CHK-01→06, ADMIN-04, AUTH-06, AUTH-08 | IOT-01→09, SES-01→09, NOTE-01→05, ADMIN-07 | SRCH-01→09, STAT-01→09, AUDIO-01→14, ADMIN-01 | AUTH-01→05, AUTH-07, LOOKUP-01→06, QUOTE-01→05, NFC-01→09, ADMIN-02→03, ADMIN-05→06 |
 | **Màn hình** | U01–U04, U06–U08, U19, U27, U28, A06 (11) | U10–U12, U14 (note), U25, U26, A10, A11 (8) | U14 (đánh dấu sách nói), U15–U18, U29–U32, A01 (10) | C01–C06, U05, U09, U13, U14 (quote), U20–U24, A02–A05, A07–A09 (22) |
-| **Thư mục code** | `features/books`, `checkin`, `home`, `profile`, `admin/genres` | `firmware/`, `core/services/mqtt_service.dart`, `features/sessions`, `devices`, `entries` (phần note), `admin/devices` | `features/search`, `stats`, `audio`, `admin/overview`, `core/utils/vi_normalizer.dart` | `app/` khung, `core/` (trừ phần của người khác), `features/auth`, `lookup`, `entries` (repository + quote), `nfc`, `admin/*` còn lại, `firebase/` |
+| **Thư mục code** | `features/home`, `books`, `checkin`, `profile` | `src/`, `include/`, `mqtt_gateway/`, `features/sessions`, `devices`, phần note U14 | `features/stats`, `audio`, phần Sổ tay/Tìm kiếm trong `entries` | Khung `app/`, `features/auth`, `lookup`, `nfc`, repository và quote trong `entries`, `firebase/` |
 | **Người review dự phòng** | Nhi | Quân | Huy | Lộc |
 
 > Khối lượng: Quân nhiều nhất (kiêm trưởng nhóm). Khi bị chậm, Nhi hỗ trợ màn hình Admin (dùng lại component thống kê/danh sách), Huy hỗ trợ U20–U24 (danh sách bookmark/đơn là màn CRUD đơn giản).
@@ -164,3 +164,43 @@ Huy: CheckinService ──────────────────┴─
 1. Kẹt > 2 giờ → hỏi nhóm hoặc Claude Chat.
 2. Trễ hạn interface → báo ngay, người phụ thuộc tiếp tục với fake.
 3. Trễ sprint → cắt theo thứ tự ở [07-roadmap.md §3](07-roadmap.md#3-nếu-bị-trễ--thứ-tự-cắt-bỏ).
+
+## Bàn giao build để nhóm rà — 19/11/2026
+
+Các nhóm U01/U10–U12, U20/U21/U24/A07–A09 và U13–U17 đã có bản đối chiếu Flutter trong [07-roadmap.md](07-roadmap.md#nhật-ký-build-flutter--19112026). Khi rà, dùng yêu cầu và phần phụ trách trong bảng phân công. Các bước cần thiết bị thật vẫn được theo dõi theo module.
+
+## Bản đồ đọc mã khi bảo vệ · 20/11/2026
+
+Mở màn hình trước, lần theo provider hoặc controller đến nơi đọc ghi dữ liệu, rồi mở test. `domain` chứa model và hàm tính, `data` đọc ghi dữ liệu, `application` nối luồng và `presentation` dựng giao diện. Các file `part of` chia màn hình trong cùng thư viện Dart.
+
+### Huy · Thư viện, check-in, hồ sơ
+
+**Màn phụ trách** U01, U02–U04, U06–U08, U19, U27–U28 và A06
+
+- Theo thao tác lưu sách từ form đến repository và bộ đếm. Ở U19, giải thích điều kiện cộng streak.
+- [Trang chủ U01](../../Readora_firmware/app/lib/features/home/presentation/reader_home_screen.dart) · [Form sách](../../Readora_firmware/app/lib/features/books/presentation/book_form_screen.dart) · [BooksRepository](../../Readora_firmware/app/lib/features/books/data/books_repository.dart) · [Lịch U19](../../Readora_firmware/app/lib/features/checkin/presentation/checkin_screen.dart) · [Tính streak](../../Readora_firmware/app/lib/features/checkin/domain/streak.dart) · [Hồ sơ](../../Readora_firmware/app/lib/features/profile/presentation/reader_profile_screen.dart) · [Cài đặt](../../Readora_firmware/app/lib/features/profile/presentation/reader_settings_screen.dart) · [Thể loại A06](../../Readora_firmware/app/lib/features/books/presentation/admin_genres_screen.dart)
+- [Test sách](../../Readora_firmware/app/test/books_metadata_test.dart) · [Test check-in](../../Readora_firmware/app/test/checkin_summary_test.dart)
+
+### Lộc · Phiên đọc, ghi chú và IoT
+
+**Màn phụ trách** U10–U12, note U14, U25–U26, A10–A11 và firmware
+
+- Theo startRead, pause, resume và end. Với IoT, lần theo trạng thái bo từ firmware qua MQTT đến màn đọc.
+- [Phiên đọc](../../Readora_firmware/app/lib/features/sessions/presentation/reading_session_screen.dart) · [Kết thúc phiên](../../Readora_firmware/app/lib/features/sessions/presentation/finish_reading_screen.dart) · [Lịch sử phiên](../../Readora_firmware/app/lib/features/sessions/presentation/session_history_screen.dart) · [SessionsRepository](../../Readora_firmware/app/lib/features/sessions/data/sessions_repository.dart) · [Soạn ghi chú U14](../../Readora_firmware/app/lib/features/entries/presentation/entry_compose_screen.dart) · [Màn thiết bị](../../Readora_firmware/app/lib/features/devices/presentation/devices_screens.dart) · [Đồng bộ phiên](../../Readora_firmware/app/lib/features/devices/data/reading_device_sync.dart) · [Gateway](../../Readora_firmware/mqtt_gateway/gateway.py) · [Firmware](../../Readora_firmware/src/main.cpp) · [Lọc hiện diện](../../Readora_firmware/src/presence_filter.cpp) · [Wi-Fi](../../Readora_firmware/src/wifi_setup.cpp)
+- [Test phiên đọc](../../Readora_firmware/app/test/reading_session_flow_test.dart) · [Test gửi lại lệnh](../../Readora_firmware/app/test/device_delivery_test.dart)
+
+### Nhi · Sổ tay, tìm kiếm, thống kê và sách nói
+
+**Màn phụ trách** U15–U18, U29–U32 và A01
+
+- Giải thích tìm kiếm không dấu, số liệu theo năm và cách trình phát lưu mốc nghe.
+- [Sổ tay và tìm kiếm](../../Readora_firmware/app/lib/features/entries/presentation/notebook_and_search_screens.dart) · [Chi tiết mục](../../Readora_firmware/app/lib/features/entries/presentation/entry_details_screen.dart) · [Chuẩn hóa truy vấn](../../Readora_firmware/app/lib/features/entries/domain/entry_search_query.dart) · [Thống kê U18](../../Readora_firmware/app/lib/features/stats/presentation/reading_stats_screen.dart) · [Bộ tính thống kê](../../Readora_firmware/app/lib/features/stats/domain/stats_calculator.dart) · [Tổng quan A01](../../Readora_firmware/app/lib/features/stats/presentation/admin_overview_screen.dart) · [Tìm sách nói](../../Readora_firmware/app/lib/features/audio/presentation/discover_audio_screen.dart) · [Trình phát](../../Readora_firmware/app/lib/features/audio/presentation/audio_player_screen.dart) · [Nhập file](../../Readora_firmware/app/lib/features/audio/presentation/local_audio_screen.dart) · [AudioController](../../Readora_firmware/app/lib/features/audio/application/audio_controller.dart)
+- [Test tìm kiếm](../../Readora_firmware/app/test/entry_search_query_test.dart) · [Test sách nói](../../Readora_firmware/app/test/audiobook_flow_test.dart)
+
+### Quân · Xác thực, tra cứu, OCR và NFC
+
+**Màn phụ trách** C01–C06, U05, U09, U13–U14 quote, U20–U24, A02–A05, A07–A09
+
+- Lần theo một lượt nhập ISBN hoặc chạm bookmark, rồi mở Rules để giải thích quyền User và Admin.
+- [Điều hướng và phân quyền](../../Readora_firmware/app/lib/app/router.dart) · [Xác thực](../../Readora_firmware/app/lib/features/auth/application/auth_actions.dart) · [Quét ISBN](../../Readora_firmware/app/lib/features/lookup/presentation/isbn_scan_screen.dart) · [Tra cứu sách](../../Readora_firmware/app/lib/features/lookup/data/book_lookup.dart) · [Danh mục Admin](../../Readora_firmware/app/lib/features/lookup/presentation/admin_catalog_screen.dart) · [OCR](../../Readora_firmware/app/lib/features/entries/presentation/quote_capture_screen.dart) · [Soạn trích đoạn U14](../../Readora_firmware/app/lib/features/entries/presentation/entry_compose_screen.dart) · [Định tuyến NFC](../../Readora_firmware/app/lib/features/nfc/application/tag_router.dart) · [Admin người dùng](../../Readora_firmware/app/lib/features/auth/presentation/admin_users_screen.dart) · [Admin đơn và kho](../../Readora_firmware/app/lib/features/nfc/presentation/admin_orders_screen.dart) · [Firestore Rules](../../Readora_firmware/firebase/firestore.rules)
+- [Test khóa tài khoản](../../Readora_firmware/app/test/account_lock_test.dart) · [Test ghi bookmark](../../Readora_firmware/app/test/bookmark_writer_test.dart)

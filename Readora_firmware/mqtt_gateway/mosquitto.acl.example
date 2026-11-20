@@ -1,0 +1,19 @@
+user readora-gateway
+topic read readora/v1/+/status
+topic read readora/v1/+/presence
+topic read readora/v1/+/light/state
+topic write readora/v1/+/session
+topic write readora/v1/+/light/set
+topic write readora/v1/+/config/set
+topic write readora/v1/+/admin/test
+
+# Repeat this block for each enrolled ESP32. The broker username is its deviceId.
+user rd-000000000000
+topic write readora/v1/rd-000000000000/status
+topic write readora/v1/rd-000000000000/presence
+topic write readora/v1/rd-000000000000/light/state
+topic write readora/v1/rd-000000000000/event
+topic read readora/v1/rd-000000000000/session
+topic read readora/v1/rd-000000000000/light/set
+topic read readora/v1/rd-000000000000/config/set
+topic read readora/v1/rd-000000000000/admin/test

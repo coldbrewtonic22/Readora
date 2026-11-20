@@ -1,0 +1,4 @@
+storeFile=/absolute/path/to/readora-release.jks
+storePassword=
+keyAlias=readora-release
+keyPassword=

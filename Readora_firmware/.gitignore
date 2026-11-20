@@ -1,0 +1,4 @@
+.pio/
+native_logic_test.exe
+include/secrets.h
+

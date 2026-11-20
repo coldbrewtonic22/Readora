@@ -178,3 +178,34 @@ Mini player: cùng khung với Mini session bar — thay LED Ring bằng **BookC
 - LibriVox: miền công cộng tại Mỹ; phát trực tuyến từ nguồn chính thức → an toàn cho demo.
 - File của người dùng: người dùng chịu trách nhiệm; app không chia sẻ, không tải lên cloud.
 - **Demo tiếng Việt:** nhóm tự thu âm đọc vài trang *Không gia đình* (bản **tự dịch** từ nguyên tác tiếng Pháp *Sans famille*, miền công cộng), xuất mp3, thêm qua U32.
+
+## Ghi nhận U14, U15 và U16 — 19/11/2026
+
+Từ U30, nút đánh dấu mở sheet U14 trên trình phát và giữ mốc tại lúc mở. “Nghe lại 10 giây” tua trên chương hiện tại. Sổ tay và chi tiết hiển thị chip mốc với nội dung trống hoặc có chữ. Chạm chip đưa đến chương tương ứng và lùi tối đa 3 giây so với mốc. Ảnh sheet dùng ngữ cảnh trình phát mô phỏng. Tua và phát lại trên Android thật cần kiểm tra trước nghiệm thu.
+
+## Triển khai U29–U32 · 19/11/2026
+
+- U29 dùng tên trong §7 của spec dữ liệu mẫu để gọi LibriVox, ưu tiên mục khớp tên, lọc trùng theo librivoxId và đánh dấu mục đã có. Sheet hiển thị ngôn ngữ, thời lượng theo chương, số chương và ba chương đầu. Kết quả thử nghiệm dùng MockClient.
+- U30 dùng nền đêm và BookCover chung, có vòng tải ở nút phát, thử lại khi tải hoặc đang phát lỗi, và trạng thái thiếu file kèm lối vào U32. Lối này nhập file vào một sách mới. Việc gắn lại file cho sách cũ cần cơ chế lưu và quyền cập nhật dữ liệu riêng.
+- U31 ghi nhớ lựa chọn hẹn giờ đang bật trong trình phát. Bộ hẹn giờ có cơ chế giảm âm 5 giây và khôi phục âm lượng khi kết thúc hoặc hủy. Dấu hoàn thành theo sự kiện phát hết chương trong lượt mở hiện tại. Chưa xác minh việc giảm âm và phát nền trên Android thật.
+- U32 chọn file đúng định dạng, sắp lại thứ tự, đổi tên chương, chọn thể loại và hiện số file đã sao chép. Dùng thư mục riêng theo mã nhập hiện có để lưu file. Widget test xác nhận tiến độ và dữ liệu chuyển vào repository mô phỏng.
+
+## Trình phát khi khoá hoặc đổi tài khoản · 19/11/2026
+
+Cơ chế AUTH-05 tách việc giải phóng trình phát tại máy khỏi thao tác dừng phiên nghe thông thường. Khi mất quyền hoặc đổi UID, app huỷ timer và luồng theo dõi cũ, xoá tham chiếu sách/phiên trên máy và giải phóng AudioPlayer. Trình phát mới chờ dọn xong trình phát cũ trước khi mở nguồn. Nếu thao tác bắt đầu phiên đã chờ Firestore, kết quả tới sau khi mất quyền không được dùng để bật âm thanh.
+
+## Chuyển từ nghe sang đọc · 19/11/2026
+
+Sau khi người dùng xác nhận chuyển từ phiên nghe sang đọc, app dừng trình phát và ghi kết thúc phiên nghe trước khi khởi tạo phiên đọc. Nếu phiên nghe trên Firestore vẫn đang chạy và không có trình phát đang giữ phiên đó, app kết thúc phiên bằng vị trí nghe đã lưu của sách nếu có. Tổng phút nghe và check-in của phiên đã lưu được giữ.
+
+## Hoàn thiện nhóm U29–U32 · 19/11/2026
+
+- LibriVox dùng `sections` dạng danh sách hoặc map. Khi thiếu link chương, app đọc `item/enclosure` từ RSS và chuyển URL chương sang HTTPS. Khi tìm tên chính xác trả 404, app thử dạng tiền tố của LibriVox. Khi RSS lỗi, giữ các chương hợp lệ nhận từ API. [Tài liệu API LibriVox](https://librivox.org/api/info)
+- App lưu vị trí cục bộ mỗi 5 giây khi phát. Bản Firestore được cập nhật mỗi 60 giây, khi tạm dừng, đổi chương hoặc rời U30. Mở lại so thời gian lưu trước khi chọn chương và vị trí.
+- Tạm dừng 15 phút kết thúc phiên tại thời điểm tạm dừng. Phát tiếp mở phiên mới. Trường hợp app khởi động lại với phiên quá hạn dùng heartbeat cuối. Phiên nghe dưới 60 giây tiếp tục bị loại theo §6.
+- Chạm mốc Sổ tay mở U30, lùi 3 giây trong đúng chương (tối thiểu 0), rồi phát. Nếu đang đọc, app hỏi xác nhận và mở U11 để lưu phiên đọc trước. Phát hết chương cuối kết thúc phiên và đề nghị mở màn đánh dấu đọc xong.
+- U32 gắn file vào chính sách cũ khi xuất phát từ thông báo thiếu file. Người dùng chọn đủ file và sắp xếp theo thứ tự chương. Vị trí hiện tại, mốc ghi, tên chương và trạng thái sách được giữ. Tệp mới dùng thư mục riêng theo mã nhập hiện có.
+
+## Xóa sách nói từ thư viện · 20/11/2026
+
+U07 dừng sách nói được chọn nếu đang mở trước khi xác nhận xóa dữ liệu. File do app nhập được xóa trên máy hiện đang sở hữu bản sao. Dữ liệu đang xóa có thể được xử lý tiếp sau gián đoạn. Cần kiểm chứng trên Android thật với file đã nhập.

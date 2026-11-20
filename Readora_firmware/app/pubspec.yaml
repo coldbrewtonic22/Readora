@@ -1,0 +1,95 @@
+name: readora
+description: "Readora reading journal"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  audio_session: ^0.2.4
+  cloud_firestore: ^7.2.0
+  file_picker: ^13.4.0
+  firebase_auth: ^7.1.0
+  firebase_core: ^5.2.0
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  flutter_svg: ^2.4.0
+  go_router: ^18.1.4
+  google_mlkit_text_recognition: ^1.0.3
+  google_sign_in: ^7.2.0
+  http: ^1.6.0
+  image_cropper: ^13.0.0
+  image_picker: ^1.2.4
+  just_audio: ^0.10.6
+  just_audio_background: ^0.0.1-beta.17
+  material_symbols_icons: ^4.2960.0
+  material_ui: ^1.1.0
+  mobile_scanner: ^7.5.0
+  mqtt_client: ^10.14.0
+  path_provider: ^2.1.6
+  qr_flutter: ^4.1.0
+  shared_preferences: ^2.5.6
+  unorm_dart: ^0.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/google-g.png
+    - assets/fonts/GoogleSans-OFL.txt
+    - assets/figma/device-ring.svg
+    - assets/figma/splash-ring.svg
+    - assets/figma/audio-seek-thumb.svg
+    - assets/figma/home-book-ribbon.svg
+    - assets/figma/home-goal-progress.svg
+    - assets/figma/nfc-book-ribbon.svg
+    - assets/figma/nfc-small-ribbon.svg
+    - assets/figma/nfc-write-phone.svg
+    - assets/figma/nfc-write-wave-inner.svg
+    - assets/figma/nfc-write-wave-outer.svg
+    - assets/figma/ocr-crop-frame.svg
+    - assets/figma/ocr-shutter.svg
+    - assets/figma/reading-dot-away.svg
+    - assets/figma/reading-dot-offline.svg
+    - assets/figma/reading-dot-present.svg
+    - assets/figma/reading-ribbon.svg
+    - assets/figma/reading-ring-active.svg
+    - assets/figma/reading-ring-away.svg
+    - assets/figma/reading-ring-mini.svg
+    - assets/figma/reading-ring-offline.svg
+    - assets/figma/tab-ribbon.svg
+    - assets/figma/isbn-corner-0.svg
+    - assets/figma/isbn-corner-1.svg
+    - assets/figma/isbn-corner-2.svg
+    - assets/figma/isbn-corner-3.svg
+    - assets/figma/isbn-loading.svg
+    - assets/figma/book-detail-ribbon.svg
+  fonts:
+    - family: Google Sans
+      fonts:
+        - asset: assets/fonts/GoogleSans.ttf
+    - family: Be Vietnam Pro
+      fonts:
+        - asset: assets/fonts/BeVietnamPro-Light.ttf
+          weight: 300
+        - asset: assets/fonts/BeVietnamPro-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/BeVietnamPro-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/BeVietnamPro-SemiBold.ttf
+          weight: 600
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/Literata.ttf
+    - family: Literata Quote
+      fonts:
+        - asset: assets/fonts/Literata-Italic.ttf
+          style: italic

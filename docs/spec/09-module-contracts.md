@@ -405,3 +405,70 @@ class AdminRepository {
   Future<String> registerDevice(String name);                      // Lộc, A11
 }
 ```
+
+## Ghi nhận tích hợp U13–U17 — 19/11/2026
+
+- `EntryComposeScreen` tiếp tục gọi `EntriesRepository.create(EntryDraft)` và `update(Entry)` qua provider. Màn chi tiết đóng dấu yêu thích qua phương thức bổ sung `setFavorite(String entryId, bool favorite)` trên cùng repository.
+- `EntrySearchQuery` là logic Dart thuần trong `features/entries/domain/`. Nhận truy vấn gốc, chấm khớp cụm/đủ từ và trả vị trí tô sáng cho văn bản hiển thị Unicode NFC.
+- U13 truyền nội dung đã chọn vào form. U30 truyền `EntryAudioRef` vào sheet U14 và cung cấp callback phát lại. Vai trò, quyền đọc và định dạng tài liệu Firestore tuân theo [03-data-model.md](03-data-model.md).
+
+## Lượt triển khai U02–U08 — 19/11/2026
+
+- U02 có lọc định dạng/thể loại, đổi lưới/danh sách, sắp cập nhật gần nhất và mở danh sách tác giả. Kính lúp mở U17.
+- U03 và U07 nằm trong nhánh Thư viện để giữ thanh điều hướng và mini session khi có phiên đọc.
+- U04 có lựa chọn ISBN, tìm tên, nhập tay và sheet LibriVox/file từ máy. U05 dùng khung SVG từ Figma trên camera và giữ luồng nhập ISBN tay.
+- U06 dùng form tạo và sửa thông tin sách. Mở sửa từ menu U07. Các trường tiến độ, đánh giá và ngày hoàn thành tiếp tục được xử lý ở luồng chuyên biệt.
+- U07 hiển thị thông tin, tiến độ, số liệu tính từ phiên đọc, liên kết bookmark và tab sổ tay/phiên/chương. Số liệu thay đổi theo dữ liệu tài khoản.
+- U08 có đánh giá, cảm nghĩ, ngày hoàn thành, Lưu và Bỏ qua. Gợi ý chuyển bookmark xuất hiện sau khi lưu đối với sách có bookmark.
+
+Kiểm tra đạt 17 test app và 11 lượt dựng ảnh 360 × 800. Hai test bổ sung kiểm tra sửa thông tin giữ tiến độ/đánh giá/ngày hoàn thành, từ chối số trang vượt giới hạn và ISBN trùng. Firestore Emulator đạt sáu ca cho cập nhật trang, sửa metadata và từ chối truy cập từ tài khoản khác.
+
+Ảnh trước dùng fixture thư viện giản lược. Ảnh sau đã bổ sung đủ 22 đầu sách, 19 tác giả và 12 sách hoàn thành năm 2026 theo spec. Lịch sử phiên và chương sách nói vẫn là dữ liệu mô phỏng. Màu bìa dự phòng có thể khác các bìa mẫu Figma. U05 trong widget test hiển thị trạng thái camera giả lập. Quét ISBN, quyền camera và tra cứu qua mạng trên Android thật cần kiểm tra tích hợp.
+
+- [Ảnh Figma · trước · sau U02–U08](../../Readora_firmware/app/build/books-review/Readora-Figma-U02-U08.zip)
+- [APK debug cho Android Emulator](../../Readora_firmware/app/build/readora-figma-u02-u08-debug.apk)
+
+
+Repository có phương thức bổ sung `updatePage(bookId, page)` và `updateMetadata(bookId, draft)`. Sửa thông tin giữ nguyên trạng thái, ngày hoàn thành, tiến độ, nguồn và định dạng. Tên bookmark được cập nhật cùng transaction lưu metadata. Các bản sao thông tin sách trong entries được đồng bộ theo từng nhóm và đọc metadata mới nhất khi thử lại. Rules giới hạn thay đổi ở các trường metadata hoặc currentPage tương ứng, kiểm tra tài khoản chính chủ đang hoạt động.
+
+## Tích hợp U09, U18 và U19 · 19/11/2026
+
+U09 lọc mục note gần nhất của đúng bookId từ stream sổ tay đã sắp theo ngày tạo. U19 gọi manualCheckin với ngày, thời lượng, trang, sách và ghi chú nếu có. U18 lấy thời gian theo các nhóm 7 ngày, 30 ngày hoặc 12 tuần, giữ phút phiên đang chạy riêng khỏi các số liệu đã lưu. Widget test kiểm tra tham số gửi từ form bằng service mô phỏng.
+
+## Tích hợp U25–U32 · 19/11/2026
+
+U28 lấy devicesProvider(false) và defaultDeviceId từ hồ sơ để dẫn đến U26. Mốc tự tạm dừng đọc từ thiết lập của thiết bị. U29 thêm qua BooksRepository.create với trạng thái reading. U32 dùng LocalAudioImporter qua provider, nhận phản hồi theo số file sao chép và lưu qua repository sách. U30 đọc errorStream của trình phát để hiện lỗi và gọi load để thử lại nguồn đã mở.
+
+## Vòng đời theo tài khoản · 19/11/2026
+
+App theo dõi định danh tài khoản đang hoạt động từ quyền truy cập và UID. Khi định danh hết hiệu lực, provider trình phát và MQTT được làm mới. AudioController giải phóng tài nguyên cục bộ qua dispose, còn stop dành cho yêu cầu kết thúc phiên lúc quyền vẫn hợp lệ. Đồng bộ góc đọc chỉ chạy khi hồ sơ đang active và UID khớp.
+
+## Hợp đồng phiên đọc U09–U12 · 19/11/2026
+
+`SessionsRepository.delete(sessionId)` chỉ xoá phiên đã lưu. Thao tác có thể thử lại khi phiên đã bị xoá. Số liệu hồ sơ, sách và ngày được cập nhật theo kiểu phiên trong cùng giao dịch. Màn U11 nhận ID phiên kỳ vọng khi mở từ thông báo hoặc luồng chuyển sách để chỉ lưu phiên tương ứng.
+
+## Tích hợp vị trí và phiên nghe · 19/11/2026
+
+`LibrivoxClient.search` tiếp tục trả dữ liệu sách, kể cả khi chương đi qua RSS. `AudioPositionCache` đọc/ghi vị trí theo UID và bookId. `AudioProgressRepository.attachLocal` thay đường dẫn các track theo cùng chỉ số trong một giao dịch và giữ tiến độ. U30 dùng `track`, `at` và `play=1` cho mốc Sổ tay. Trình phát phát tín hiệu nghe hết cho app, và app hỏi trước khi mở màn hoàn thành sách đang có.
+
+## Hợp đồng đồng bộ streak và thống kê · 19/11/2026
+
+`CheckinService.manualCheckin` giữ chữ ký hiện có và ghi streak cùng giao dịch. `SessionsRepository.end/delete` dùng cùng bộ tính streak khi thay đổi ngày. `genreDistribution` và `ratingDistribution` chỉ dùng sách có trạng thái `finished` và ngày hoàn thành thuộc năm được chọn. Sách có nhiều thể loại được tính một lần vào từng thể loại. Biểu đồ sao giữ năm nhóm từ một đến năm.
+
+## Hợp đồng triển khai của lượt 20/11/2026
+
+- `BooksRepository.updateReadingStatus(bookId, status, startedAt, endedAt)` điều chỉnh trạng thái và ngày, bảo toàn trang. `BooksRepository.delete(bookId)` đánh dấu xóa rồi dọn theo từng giao dịch có thể lặp lại. Dọn phiên dùng cùng hợp đồng của `SessionsRepository.delete` để cập nhật thời lượng và check-in.
+- `EntryDraft.tags` mang nhãn từ U14. `recentSearchesProvider` dùng `SharedPreferencesAsync` với khóa theo UID.
+- `adminDeviceOnlineProvider` dùng `MqttService.watchAllOnline()` cho A01/A10/A11. Hồ sơ chủ lấy theo `devices.ownerUid` với quyền quản trị. `deviceStateProvider(id)` dùng trong luồng của chủ thiết bị.
+
+## Hợp đồng bộ đếm thư viện · 20/11/2026
+
+`BookDraft.readingDates` tùy chọn mang trạng thái và ngày chỉnh từ U06, giữ nguyên chữ ký các phương thức repository. `BooksRepository.finish` tra note cuối hiện có trước khi quyết định tạo mới. `EntriesRepository.create/delete` giữ bộ đếm sổ tay cùng tài liệu. `SessionsRepository` đặt ngày đầu khi bắt đầu và cộng bộ đếm nếu lưu note cuối phiên.
+
+## Đồng bộ T14 và giao tiếp IoT · 20/11/2026
+
+T14 thêm LibraryOutbox dùng ID tài liệu ổn định. Các phương thức create hiện có giữ chữ ký. Cổng HTTPS bọc bên trong MqttService để giữ các màn gọi giao thức chung. Lệnh Admin được mở rộng riêng qua testRegisteredDevice. Provider adminDeviceStatusProvider trả bản ghi online và firmware cho A10/A11.
+
+## Gửi lệnh thiết bị qua lần khởi động lại · 20/11/2026
+
+Các phương thức `MqttService.pushConfig` và `publishSession` giữ chữ ký trong module contract. `DeviceDelivery` lưu lệnh và gọi lại khi mạng trở lại. Gateway dùng bản cấu hình Firestore và đối chiếu trạng thái phiên trước khi publish. Mẫu chạy live ở [12-release.md](12-release.md).

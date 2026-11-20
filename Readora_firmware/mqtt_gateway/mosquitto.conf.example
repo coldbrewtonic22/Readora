@@ -1,0 +1,13 @@
+# Replace paths and use this listener only on the intended Readora broker.
+listener 8883
+allow_anonymous false
+password_file /etc/mosquitto/readora.passwd
+acl_file /etc/mosquitto/readora.acl
+certfile /etc/mosquitto/tls/fullchain.pem
+keyfile /etc/mosquitto/tls/privkey.pem
+tls_version tlsv1.2
+
+# Preserve retained settings and completed state across broker restarts.
+persistence true
+persistence_location /var/lib/mosquitto/
+autosave_interval 30

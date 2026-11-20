@@ -12,48 +12,28 @@
 
 ## 2. Cấu trúc thư mục `app/`
 
-```
-app/
-├── android/                       # cấu hình Android (manifest, MainActivity.kt)
-├── env/                           # dev.json (KHÔNG commit) + dev.example.json
-├── lib/
-│   ├── main.dart                  # khởi tạo Firebase, ProviderScope, chạy App
-│   ├── app/
-│   │   ├── app.dart               # MaterialApp.router, theme, locale vi
-│   │   ├── router.dart            # go_router: routes + redirect theo auth/role
-│   │   └── theme/                 # tokens.dart, app_theme.dart, text_styles.dart
-│   ├── core/
-│   │   ├── strings/               # app_strings.dart — mọi chuỗi tiếng Việt
-│   │   ├── utils/                 # vi_normalizer.dart, isbn.dart, date_x.dart, id_gen.dart
-│   │   ├── widgets/               # component dùng chung: BookCover, AppButton, EmptyState...
-│   │   ├── services/              # mqtt_service.dart, nfc_service.dart, ocr_service.dart,
-│   │   │                          # book_lookup_service.dart, foreground_service.dart
-│   │   ├── firebase/              # firestore_paths.dart, converters
-│   │   └── errors/                # app_exception.dart
-│   └── features/
-│       ├── auth/                  # Quân
-│       ├── books/                 # Huy
-│       ├── lookup/                # Quân
-│       ├── checkin/               # Huy
-│       ├── sessions/              # Lộc
-│       ├── entries/               # Quân + Lộc (quote + note dùng chung)
-│       ├── nfc/                   # Quân (bookmark, order)
-│       ├── devices/               # Lộc
-│       ├── search/                # Nhi
-│       ├── stats/                 # Nhi
-│       ├── audio/                 # Nhi (LibriVox, file từ máy, trình phát, phiên nghe)
-│       ├── home/                  # Huy
-│       ├── profile/               # Huy (hồ sơ, cài đặt)
-│       ├── debug/                 # Nhi + Lộc (seed dữ liệu demo, FakeMqtt) — chỉ bản dev
-│       └── admin/                 # Quân điều phối (overview: Nhi, genres: Huy, devices: Lộc)
-└── test/                          # unit test cho core/utils và domain
+```text
+Readora_firmware/
+├── app/lib/app/               # Khung app, điều hướng, thanh tab và theme
+├── app/lib/core/              # Thành phần dùng chung và dịch vụ
+├── app/lib/features/
+│   ├── home/, books/, checkin/, profile/  # Huy, gồm A06 trong books
+│   ├── sessions/, devices/               # Lộc, gồm A10–A11 trong devices
+│   ├── stats/, audio/                    # Nhi, gồm A01 trong stats
+│   ├── auth/, lookup/, nfc/               # Quân
+│   ├── entries/                          # Quân, Lộc và Nhi dùng chung
+│   └── offline/                          # Hàng đợi sách và sổ tay
+├── app/test/                  # Kiểm thử Flutter
+├── src/, include/, test/      # Firmware, cấu hình và test C++
+├── mqtt_gateway/              # Gateway HTTPS, cấu hình broker và test
+└── firebase/                  # Rules, index, Emulator và công cụ dữ liệu
 ```
 
 Mỗi feature bên trong:
 
 ```
 features/books/
-├── domain/        # book.dart (model + fromMap/toMap), book_status.dart (enum), logic thuần
+├── domain/        # book.dart, book_draft.dart, book_genres.dart
 ├── data/          # books_repository.dart (CRUD Firestore)
 ├── application/   # books_providers.dart, book_form_controller.dart
 └── presentation/  # library_screen.dart, book_detail_screen.dart, widgets/...
@@ -189,8 +169,8 @@ class LibraryScreen extends ConsumerWidget {
 | `/read/end` | U11 | `/admin` | A01 |
 | `/sessions` | U12 | `/admin/users`, `/admin/users/:uid` | A02, A03 |
 | `/audio/discover` | U29 | `/admin/catalog`, `/admin/catalog/:isbn` | A04, A05 |
-| `/audio/player/:bookId?track=&pos=` | U30 (U31 là sheet) | `/admin/genres` | A06 |
-| `/audio/import` | U32 | | |
+| `/audio/play/:bookId?track=&at=` | U30 (U31 là sheet) | `/admin/genres` | A06 |
+| `/audio/local` | U32 | | |
 | | | `/admin/orders`, `/admin/orders/:id` | A07, A08 |
 | | | `/admin/stock` | A09 |
 | | | `/admin/devices`, `/admin/devices/:id` | A10, A11 |
@@ -336,3 +316,70 @@ Dùng bản ổn định mới nhất tại thời điểm tạo dự án; `pubs
 | Kiểm thử Security Rules | Firebase Emulator: user không đọc dữ liệu người khác, không tự nâng quyền, admin không đọc entries | P1 |
 | Widget test | Vài màn hình chính (Library, Search) | P2 |
 | Kiểm thử thủ công | Checklist AC từng module trên máy thật — xem [07-roadmap.md](07-roadmap.md#5-kiểm-thử--nghiệm-thu-nội-bộ) | P0 |
+
+## Ghi nhận route và triển khai Flutter — 19/11/2026
+
+| Màn | Route đang dùng trong bản Android |
+|---|---|
+| U13 | `/entry/capture?book=` |
+| U14 | `/entry/new?book=&note=1` với `note=1` cho ghi chú. Đánh dấu sách nói mở sheet từ U30. |
+| U15, U16 | `/entries`, `/entries/:id` trong nhánh Sổ tay. Link cũ `/entry/:id` chuyển sang `/entries/:id`. |
+| U17 | `/search` toàn màn hình |
+| U12, A09 | `/read/history`, `/admin/bookmark-stock` |
+
+U13 dùng camera/thư viện Android qua `image_picker`, cắt ảnh bằng `image_cropper` và nhận dạng cục bộ bằng ML Kit Latin. U16 gọi Android Sharesheet qua `MethodChannel('readora/share')`. U17 dùng truy vấn Dart thuần, debounce 300 ms và giữ dấu ở văn bản hiển thị. Chế độ demo không khởi tạo lưu trữ trạng thái onboarding Firebase.
+
+## Lượt triển khai U02–U08 — 19/11/2026
+
+- U02 có lọc định dạng/thể loại, đổi lưới/danh sách, sắp cập nhật gần nhất và mở danh sách tác giả. Kính lúp mở U17.
+- U03 và U07 nằm trong nhánh Thư viện để giữ thanh điều hướng và mini session khi có phiên đọc.
+- U04 có lựa chọn ISBN, tìm tên, nhập tay và sheet LibriVox/file từ máy. U05 dùng khung SVG từ Figma trên camera và giữ luồng nhập ISBN tay.
+- U06 dùng form tạo và sửa thông tin sách. Mở sửa từ menu U07. Các trường tiến độ, đánh giá và ngày hoàn thành tiếp tục được xử lý ở luồng chuyên biệt.
+- U07 hiển thị thông tin, tiến độ, số liệu tính từ phiên đọc, liên kết bookmark và tab sổ tay/phiên/chương. Số liệu thay đổi theo dữ liệu tài khoản.
+- U08 có đánh giá, cảm nghĩ, ngày hoàn thành, Lưu và Bỏ qua. Gợi ý chuyển bookmark xuất hiện sau khi lưu đối với sách có bookmark.
+
+Kiểm tra đạt 17 test app và 11 lượt dựng ảnh 360 × 800. Hai test bổ sung kiểm tra sửa thông tin giữ tiến độ/đánh giá/ngày hoàn thành, từ chối số trang vượt giới hạn và ISBN trùng. Firestore Emulator đạt sáu ca cho cập nhật trang, sửa metadata và từ chối truy cập từ tài khoản khác.
+
+Ảnh trước dùng fixture thư viện giản lược. Ảnh sau đã bổ sung đủ 22 đầu sách, 19 tác giả và 12 sách hoàn thành năm 2026 theo spec. Lịch sử phiên và chương sách nói vẫn là dữ liệu mô phỏng. Màu bìa dự phòng có thể khác các bìa mẫu Figma. U05 trong widget test hiển thị trạng thái camera giả lập. Quét ISBN, quyền camera và tra cứu qua mạng trên Android thật cần kiểm tra tích hợp.
+
+- [Ảnh Figma · trước · sau U02–U08](../../Readora_firmware/app/build/books-review/Readora-Figma-U02-U08.zip)
+- [APK debug cho Android Emulator](../../Readora_firmware/app/build/readora-figma-u02-u08-debug.apk)
+
+
+Repository có phương thức bổ sung `updatePage(bookId, page)` và `updateMetadata(bookId, draft)`. Sửa thông tin giữ nguyên trạng thái, ngày hoàn thành, tiến độ, nguồn và định dạng. Tên bookmark được cập nhật cùng transaction lưu metadata. Các bản sao thông tin sách trong entries được đồng bộ theo từng nhóm và đọc metadata mới nhất khi thử lại. Rules giới hạn thay đổi ở các trường metadata hoặc currentPage tương ứng, kiểm tra tài khoản chính chủ đang hoạt động.
+
+## Thông báo nền phiên đọc Android · 19/11/2026
+
+ReadingTimerService hiển thị thông báo foreground cho phiên đọc. Flutter gửi ảnh chụp trạng thái phiên qua MethodChannel. Nút Tạm dừng hoặc Tiếp tục gửi lệnh về bộ điều khiển Flutter, còn Kết thúc mở U11 với ID phiên để xác thực trước khi lưu. App dừng thông báo khi tài khoản mất quyền hoặc phiên đọc kết thúc. Kiểm thử thao tác trên thiết bị thật được theo dõi trong [roadmap](07-roadmap.md).
+
+## Vòng đời sách nói U29–U32 · 19/11/2026
+
+`AudioController` đọc vị trí cục bộ theo UID, điều phối trình phát và một phiên nghe đang chạy. Android trả thông tin RSS qua MethodChannel bằng bộ đọc XML của hệ điều hành. App theo dõi phát/tạm dừng do media controls gửi về, và dùng thời điểm tạm dừng hoặc heartbeat cuối để kết thúc phiên quá hạn. ReaderShell dùng trạng thái cuốn đang mở để hiển thị mini player sau khi đã xét phiên đọc.
+
+## Đồng bộ check-in và nhắc giờ Android · 19/11/2026
+
+`/checkin` nằm trong nhánh Trang chủ của ReaderShell. Sheet chi tiết và nhập tay mở trên root navigator để phủ toàn màn. `CheckinStreakRepository` đọc ngày đủ điều kiện từ server và dùng phiên bản `users.updatedAt` để thử lại khi có cập nhật đồng thời. Giao dịch lưu ngày và hai trường streak cùng lúc.
+
+`CheckinReminderReceiver` lên lịch một lần lúc 21:00 giờ máy, tự lên lịch ngày kế tiếp và đặt lại khi khởi động máy hoặc đổi giờ/múi giờ. Flutter đồng bộ UID đang hoạt động và trạng thái check-in đã biết. Android dùng báo thức chính xác khi được cấp quyền, nếu thiếu quyền thì dùng lịch gần 21:00. Tài khoản mất phiên hoặc tắt nhắc sẽ huỷ lịch. [Hành vi báo thức Android](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms)
+
+`/settings/debug` chỉ có ở bản debug. U18 và U19 demo đọc bộ dữ liệu trong bộ nhớ và lưu thao tác check-in mẫu vào cùng bộ dữ liệu. Các route thông thường tiếp tục lấy dữ liệu tài khoản như cũ.
+
+## Ranh giới dữ liệu khi xóa sách và xem thiết bị · 20/11/2026
+
+U07 đánh dấu sách đang xóa trước, dọn phiên và entry có thể tiếp tục, sau đó gỡ bookmark và xóa tài liệu sách. Luồng cần kết nối Firestore. Khi hoàn thiện khả năng lưu ngoại tuyến T14, giữ nguyên yêu cầu chống bút toán trùng và kiểm tra tài khoản còn hoạt động lúc đồng bộ. A01/A10/A11 dùng luồng online riêng; ACL phân quyền ở broker cần kiểm chứng khi tích hợp.
+
+## Ghi dữ liệu sách và sổ tay nhất quán · 20/11/2026
+
+Repository ghi thay đổi sách/mục và số tổng hợp hồ sơ cùng một commit. Rules kiểm tra cả hai phía commit và chặn ghi lệch. A01 cộng bộ đếm hồ sơ mà quyền Admin được đọc. Quyền đọc thư viện và sổ tay riêng của người khác vẫn bị chặn. Việc lưu ngoại tuyến T14 là lượt riêng.
+
+## Lưu ngoại tuyến, gateway IoT và release · 20/11/2026
+
+T14 dùng tệp hàng đợi riêng cho mỗi UID trong thư mục hỗ trợ ứng dụng. Ghi tệp tạm rồi đổi tên trước khi thông báo lưu. App xem dữ liệu Firestore cache cùng hàng đợi, gọi giao dịch đồng bộ khi hồ sơ đầu xa còn active. API đồng bộ kiểm tra ID tồn tại trước khi cộng bộ đếm. Khi khớp ISBN của bản cũ, cập nhật tham chiếu trong các mục chờ trước khi gửi.
+
+App gửi Firebase ID token qua HTTPS tới gateway IoT. Gateway xác minh danh tính với Firebase Auth và đọc Firestore bằng token của chính người gọi để quyết định quyền. Chỉ gateway và firmware giữ tài khoản MQTT, mỗi thiết bị dùng thông tin của riêng nó. Bản release lấy signing config từ môi trường hoặc android/key.properties, APK QA ký bằng khóa cục bộ riêng.
+
+Seed U28 dùng helper loopback chỉ dành cho project demo-readora trên Firebase Emulator. Bộ dữ liệu được thay trong một Firestore commit, có kiểm tra phiên bản tài liệu. Rules thật giữ nguyên.
+
+## Điều kiện mở luồng đọc khi khởi tạo hồ sơ · 20/11/2026
+
+Repository, luồng phiên và check-in chỉ được mở sau khi hồ sơ của UID hiện tại đủ quyền hoạt động. Lúc đăng ký mới, Firebase Auth có thể báo UID trước khi Firestore tạo hồ sơ. Việc chờ hồ sơ đồng thời đóng lại luồng khi tài khoản khóa hoặc đổi người dùng.

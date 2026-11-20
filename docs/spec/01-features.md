@@ -266,3 +266,103 @@ Chi tiết kỹ thuật: [08-audiobook.md](08-audiobook.md). **Không** dính t�
 - Nghe 6 phút → tạm dừng 20 phút → mở app: có 1 phiên `listen` `completed`, `activeSec ≈ 360`, ngày hôm nay `qualified`.
 - Đánh dấu ở Chương 12 · 18:42 → entry hiện trong Sổ tay với chip; chạm chip → phát từ 18:39.
 - Kill app khi đang ở Chương 3 · 10:00 → mở lại sách → tiếp tục từ ≈ 10:00 (sai số ≤ 5 giây).
+
+## Ghi nhận triển khai — 19/11/2026
+
+- **SES · U01, U10–U12:** Đã có build đối chiếu Trang chủ, phiên đọc đang chạy/tạm dừng/offline, kết thúc và lịch sử phiên.
+- **NFC/Admin · U20, U21, U24, A07–A09:** U20 lấy trạng thái đơn gần nhất. U21 có tiến trình ghi thẻ và lỗi. A07 có tab Đã hủy và lý do từ admin. A08 phân biệt chờ chạm, đang ghi và đã ghi. A09 lấy số lượng từ dữ liệu kho.
+- **QUOTE/NOTE · U13–U14:** Chọn nguồn ảnh từ camera/thư viện, cắt ảnh, chọn dòng theo thứ tự nhận dạng, xem trước và sửa tay. Form giữ nguồn OCR và gắn phiên đúng sách khi lưu. Ghi chú có loại giữa chừng, sau phiên hoặc khi đọc xong.
+- **SRCH · U15–U17:** Sổ tay lọc loại, sách và mục yêu thích. Chi tiết hỗ trợ sửa, sao chép, chia sẻ và xóa. Tìm kiếm hỗ trợ phạm vi, lọc sách/định dạng/thể loại/ngày, AND nhiều từ, tìm cụm trong ngoặc kép và tô sáng trên câu có dấu.
+- **Kiểm thử nghiệm thu:** Kiểm tra camera, cắt ảnh và chất lượng OCR tiếng Việt trên máy Android thật. Đo ngưỡng SRCH với 3.000 mục trước khi đánh dấu đạt chỉ tiêu hiệu năng. Kiểm tra NFC trên thẻ vật lý theo [05-nfc.md](05-nfc.md).
+
+## Lượt đối chiếu U22–U23 — 19/11/2026
+
+U22 đã chỉnh bìa sách, trạng thái đang gán và nhãn bookmark từ đơn đang giao. Luồng chọn sách tiếp tục chỉ nhận sách giấy và ưu tiên nhóm đang đọc. U23 đã chỉnh bìa, checkbox chọn nhiều và khoảng cuộn form người nhận. Địa chỉ dùng ô hai dòng có thể cuộn khi nội dung dài hơn. Gửi yêu cầu tiếp tục dùng mã yêu cầu ổn định để thử lại.
+
+Ba frame Figma dùng làm chuẩn là U22 74:21, U23 79:178 và U23 người nhận 79:262. Dữ liệu U23 minh họa lúc tạo RD-0009, khi Why We Sleep chưa có bookmark. Ảnh và thao tác dựng bằng widget test có dữ liệu mô phỏng.
+
+- [Ảnh Figma · trước · sau](../../Readora_firmware/app/build/order-review/Readora-Figma-U22-U23.zip)
+- [APK debug Android Emulator](../../Readora_firmware/app/build/readora-figma-u22-u23-debug.apk)
+- Kiểm tra thực tế đổi liên kết bookmark và gửi đơn với Firestore/Android cần thực hiện trong lượt thử tích hợp.
+
+## Lượt triển khai U02–U08 — 19/11/2026
+
+- U02 có lọc định dạng/thể loại, đổi lưới/danh sách, sắp cập nhật gần nhất và mở danh sách tác giả. Kính lúp mở U17.
+- U03 và U07 nằm trong nhánh Thư viện để giữ thanh điều hướng và mini session khi có phiên đọc.
+- U04 có lựa chọn ISBN, tìm tên, nhập tay và sheet LibriVox/file từ máy. U05 dùng khung SVG từ Figma trên camera và giữ luồng nhập ISBN tay.
+- U06 dùng form tạo và sửa thông tin sách. Mở sửa từ menu U07. Các trường tiến độ, đánh giá và ngày hoàn thành tiếp tục được xử lý ở luồng chuyên biệt.
+- U07 hiển thị thông tin, tiến độ, số liệu tính từ phiên đọc, liên kết bookmark và tab sổ tay/phiên/chương. Số liệu thay đổi theo dữ liệu tài khoản.
+- U08 có đánh giá, cảm nghĩ, ngày hoàn thành, Lưu và Bỏ qua. Gợi ý chuyển bookmark xuất hiện sau khi lưu đối với sách có bookmark.
+
+Kiểm tra đạt 17 test app và 11 lượt dựng ảnh 360 × 800. Hai test bổ sung kiểm tra sửa thông tin giữ tiến độ/đánh giá/ngày hoàn thành, từ chối số trang vượt giới hạn và ISBN trùng. Firestore Emulator đạt sáu ca cho cập nhật trang, sửa metadata và từ chối truy cập từ tài khoản khác.
+
+Ảnh trước dùng fixture thư viện giản lược. Ảnh sau đã bổ sung đủ 22 đầu sách, 19 tác giả và 12 sách hoàn thành năm 2026 theo spec. Lịch sử phiên và chương sách nói vẫn là dữ liệu mô phỏng. Màu bìa dự phòng có thể khác các bìa mẫu Figma. U05 trong widget test hiển thị trạng thái camera giả lập. Quét ISBN, quyền camera và tra cứu qua mạng trên Android thật cần kiểm tra tích hợp.
+
+- [Ảnh Figma · trước · sau U02–U08](../../Readora_firmware/app/build/books-review/Readora-Figma-U02-U08.zip)
+- [APK debug cho Android Emulator](../../Readora_firmware/app/build/readora-figma-u02-u08-debug.apk)
+
+## Tiến độ triển khai U09, U18 và U19 · 19/11/2026
+
+- U09 hiển thị ghi chú gần nhất của sách đã gán nếu có. Nhánh thẻ kho khóa nút Nhận bookmark khi đang xử lý yêu cầu.
+- CHK-02/04 · U19 có chọn sách khi check-in thủ công, lịch tháng với năm mức nhiệt, chi tiết các phiên đã lưu và thông báo khi phiên còn chạy.
+- STAT-01/02/03/04/05/08/09 · U18 giữ biểu đồ sách theo tháng/quý và các thẻ theo năm, thêm thời gian đọc/nghe/thủ công theo 7 ngày, 30 ngày và 12 tuần, lịch nhiệt, streak, tốc độ 30 ngày và số trang năm chọn.
+- STAT-10 · Phút phiên đang chạy hiển thị riêng; nhiệt và tổng giờ dựa trên dữ liệu đã lưu. Lớp đang chạy hiện dùng viền liền. CHK-05 ghi streak vào hồ sơ Firestore, STAT-06 thể loại và STAT-07 sao vẫn cần hoàn thiện. Streak trên giao diện tính từ ngày đủ điều kiện.
+
+## Lượt triển khai U25–U32 · 19/11/2026
+
+- IOT-07/08 · U25 hiển thị trạng thái kết nối và hiện diện. U26 rà các chế độ đèn và mức sáng. Mức hiển thị 1–100% được đổi sang giá trị MQTT; thao tác đèn khả dụng khi góc đọc trực tuyến.
+- AUTH-06/08 · U27 dùng ảnh HTTPS của hồ sơ và chữ viết tắt dự phòng, có lối trở về quản trị theo vai trò. U28 cho biết phiên bản 1.0.0 và dẫn về U26 để chỉnh thời gian tự tạm dừng. Chưa liên kết góc đọc thì công tắc tự tạm dừng bị vô hiệu.
+- AUDIO-01/03/04/06/07/08 · U29 có bảy truy vấn gợi ý, chi tiết trước khi thêm và thêm vào Đang đọc. U30 có trạng thái tải, lỗi, thử lại và tốc độ 1.75×. U31 hiển thị lựa chọn hẹn giờ, chương hiện tại và chương đã nghe xong trong lượt mở trình phát. U32 cho đổi thứ tự, đổi tên chương, chọn thể loại và xem tiến độ theo file.
+- Còn mở · CHK-06 thông báo 21:00, lối debug bảy lần chạm và gắn lại file cho cùng mục sách ở U30. Trạng thái file thiếu hiện dẫn đến luồng nhập U32. Kiểm thử tương tác Android thật xem 07-roadmap.
+
+## Triển khai C06 và A03 · 19/11/2026
+
+- AUTH-05 · Mất quyền truy cập do khoá, đăng xuất hoặc đổi tài khoản làm trình phát cũ bị giải phóng, bộ hẹn giờ và tác vụ đồng bộ của trình phát bị hủy. Luồng thu hồi không gọi lệnh kết thúc phiên và không ghi bổ sung vào Firestore. Phiên đang khởi tạo cũng không phát sau khi tài khoản đã đổi.
+- ADMIN-02 · Sheet khoá hiện tên, hậu quả và lý do người dùng sẽ thấy. Nút xác nhận bị vô hiệu nếu lý do trống hoặc chỉ chứa khoảng trắng. C06 hiện email, lý do và cung cấp thao tác đăng xuất hoặc sao chép email admin.
+- Khi mở khoá, tài khoản có thể ghi lại theo Rules. Phiên còn active trong Firestore tiếp tục dùng cơ chế phiên đã có. Kiểm tra hệ điều hành dừng phát nền khi app thực sự ở nền vẫn nằm trong lượt Android thực tế.
+
+## Triển khai U09–U12 · 19/11/2026
+
+- **SES-01** — U09 đếm ngược 3 giây khi bookmark liên kết đúng sách. Có thể bấm để đi tiếp ngay hoặc đóng sheet để huỷ. Hết giờ mở xác nhận trang bắt đầu.
+- **SES-06** — Khi bắt đầu đọc sách khác, app hỏi xác nhận. Với phiên đọc, người dùng lưu ở U11 trước khi chuyển. Với phiên nghe, app dừng trình phát, xác nhận phiên đã kết thúc rồi bắt đầu đọc.
+- **SES-07** — Android có thông báo nền với đồng hồ, Tạm dừng hoặc Tiếp tục và Kết thúc. Kết thúc mở U11 để xác nhận trang và lưu. Thao tác từ thông báo cần kiểm tra trên thiết bị thật.
+- **SES-08** — Xoá phiên đã lưu ở U12 yêu cầu xác nhận. Số liệu tương ứng được trừ trong cùng giao dịch. Check-in thủ công, trang hiện tại và ghi chú được giữ.
+
+## Triển khai U29–U32 · 19/11/2026
+
+- **AUDIO-01/02** — U29 đọc `sections` dạng danh sách hoặc map, sắp theo số chương và dùng RSS khi dữ liệu chương thiếu URL. Kết quả lấy số chương từ danh sách có thể phát.
+- **AUDIO-03/14** — U32 chọn nhiều file, sắp xếp và đổi tên chương qua ba bước. Khi U30 thiếu file, U32 gắn lại vào sách cũ. Số file phải khớp số chương để giữ mốc nghe và thứ tự.
+- **AUDIO-09/10/12** — Khôi phục vị trí mới nhất theo tài khoản, phát tiếp khi chạm mốc Sổ tay, kết thúc phiên tại thời điểm tạm dừng nếu quá 15 phút và hỏi đánh dấu hoàn thành khi nghe hết sách.
+- **AUDIO-13** — Thanh mini xuất hiện ở shell khi đã mở sách nói. Phiên đọc có ưu tiên. Hộp xác nhận và U11 xử lý chuyển từ đọc sang nghe.
+
+## Triển khai U18, U19 và U28 · 19/11/2026
+
+- **CHK-05** — Ghi streak hiện tại và dài nhất cùng giao dịch check-in tay, ghi phiên đủ điều kiện hoặc xoá phiên đã lưu. Xoá phiên nghe mới cũng trừ số liệu của sách khi phiên đã cộng vào sách.
+- **CHK-06** — U28 bật/tắt một thông báo cục bộ nhắm mốc 21:00 giờ máy. Ngày đã đủ điều kiện theo trạng thái đã đồng bộ sẽ được bỏ qua. Chạm thông báo mở U19 cho tài khoản hiện tại. Android có thể giao muộn khi quyền báo thức chính xác chưa được cấp.
+- **STAT-06/07/10** — U18 hiển thị top sáu thể loại, biểu đồ đủ năm mức sao theo năm đã chọn và viền nét đứt cho phút phiên đang chạy. Phút chưa lưu vẫn được giữ riêng.
+- **AUTH-08** — U28 tách Về Readora và Phiên bản. Bản debug mở công cụ tạo dữ liệu mẫu sau bảy lần chạm vào phiên bản.
+
+## U06–U07, U14–U17 và U25–U26 · 20/11/2026
+
+- BOOK-03/09. U07 có mục **Trạng thái và ngày đọc**. Chuyển qua lại giữa bốn trạng thái giữ tiến độ và ngày bắt đầu. Ngày kết thúc cùng ngày với lần bắt đầu được lưu theo thứ tự hợp lệ. Xóa có hai xác nhận, dọn entry và phiên đã lưu, gỡ liên kết bookmark và dọn file sách nói trên máy đang giữ file. Nếu bị gián đoạn, mở lại U07 để tiếp tục xóa. Phần tự chuyển trạng thái từ phiên đầu tiên và cập nhật bộ đếm mọi đường ghi được theo dõi ở [07-roadmap.md](07-roadmap.md#đối-chiếu-toàn-bộ-project--20112026).
+- NOTE-05/SRCH. U14 nhận nhãn phân cách bằng dấu phẩy. Tối đa 10 nhãn, mỗi nhãn tối đa 40 ký tự. U15 và U16 hiện nhãn. U17 lưu tối đa 10 truy vấn mỗi tài khoản trên máy khi xác nhận tìm hoặc mở kết quả.
+- IOT/ADMIN. A10 hiện tên chủ thiết bị, A11 hiện tên và email. A01/A10/A11 theo dõi online qua MQTT status. Chi tiết phiên đọc và hiện diện dùng trong luồng của chủ thiết bị. Firmware có cổng Wi-Fi, giữ nút 5 giây để xóa Wi-Fi và BH1750 điều khiển đèn chào.
+
+## Đồng bộ sách, sổ tay và A01 · 20/11/2026
+
+BOOK-02/03/08/09 và NOTE-02/03/04. U06 cho chọn ngày và trạng thái khi tạo hoặc sửa sách. Phiên đầu tiên chuyển sách Muốn đọc sang Đang đọc và điền ngày bắt đầu nếu chưa có. U08 mở lại đánh giá, ngày hoàn thành và ghi chú cuối đã lưu. Tạo, đổi trạng thái hoàn thành, xóa sách, tạo và xóa mục sổ tay cập nhật bộ đếm trong giao dịch. Ghi chú cuối phiên đọc cũng được tính.
+
+A01 hiện tổng số sách từ số liệu hồ sơ. Với dữ liệu mẫu, 22 + 14 + 31 + 3 + 9 + 6 = 85.
+
+## T14, AUTH-02, IOT-06 và U28 · 20/11/2026
+
+- T14. U06 lưu sách mới và U14 lưu trích đoạn gõ tay/OCR vào hàng đợi trên máy. Mục chờ hiện trong thư viện và sổ tay, còn sau khi khởi động lại. Sau khi kiểm tra đúng tài khoản đang hoạt động, app tự đồng bộ và giữ nguyên số lượng khi gửi lại. ISBN trùng với sách cũ được dùng lại cho các trích đoạn còn chờ. Mục lỗi có thể thử lại hoặc bỏ bản lưu trên máy.
+- AUTH-02. C03 dùng logo và phông Google Sans chính thức. APK dùng khóa release riêng hoặc khóa QA khi kiểm thử. Google Sign-In thật cần bật provider, Web OAuth client ID và đăng ký fingerprint chứng chỉ APK trên Firebase.
+- IOT-06/IOT-08/ADMIN-07. Chủ thiết bị nhận trạng thái chi tiết và quyền điều khiển. Admin dùng luồng trạng thái/firmware và lệnh thử riêng. Các thao tác đi qua cổng HTTPS xác minh Firebase ID token.
+- U28. Bản debug ghi bộ dữ liệu vào tài khoản được chỉ định của Firebase Emulator. U28 yêu cầu hai lần xác nhận. Rules môi trường thật không được mở thêm quyền ghi đè toàn bộ dữ liệu.
+
+## Rà tích hợp AUTH, SES, IOT và ADMIN · 20/11/2026
+
+- AUTH-01, AUTH-05 và SES chờ hồ sơ hoạt động trước khi mở luồng Firestore cho phiên và check-in. Rà lại sau khi thấy lỗi quyền thoáng qua trong log Android lúc tạo tài khoản.
+- SES-01 giữ góc đọc mặc định khi vào từ bookmark hoặc từ màn chưa tải danh sách thiết bị. SES-04 chỉ tự tạm dừng khi đã nhận trạng thái vắng. Khi thiết bị online lại trong phiên, app gửi lại trạng thái đang đọc/tạm dừng.
+- ADMIN-04 dùng thứ tự 13 thể loại trong §2 dữ liệu mẫu. A06 xem được danh sách mặc định trong preview và thao tác ghi chỉ bật khi dùng Firebase.

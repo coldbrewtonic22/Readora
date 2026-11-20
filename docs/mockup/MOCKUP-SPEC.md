@@ -375,3 +375,21 @@ Nếu cần bản HTML (ví dụ để import bằng html.to.design): mỗi file
 | 18/11/2026 | U28: "Tạm dừng sau" là lối tắt sang U26 (giá trị thuộc góc đọc); cài đặt của Lan Chi và phiên bản 1.0.0 ở 10-sample-data §4 | Đề xuất của Claude Chat: tránh lưu `awayTimeoutSec` hai nơi |
 | 18/11/2026 | Slider có thuộc tính `Giá trị` (77% / 71%) trong Figma | Instance không cho đổi kích thước lớp con; giữ quy tắc không detach |
 | 18/11/2026 | U15 sắp theo ngày tạo (tr. 54 → tr. 287 → đánh dấu Chương 12); U17 bỏ yêu cầu kết quả sách nói | Dữ liệu mẫu thêm ngày tạo; không entry sách nói nào khớp `hanh phuc` |
+| 19/11/2026 | Đối chiếu Flutter U01/U10–U12, U20/U21/U24/A07–A09 và U13–U17 ở 360 × 800 | [Ảnh và APK các lượt build](../spec/07-roadmap.md#nhật-ký-build-flutter--19112026) |
+
+## Lượt triển khai U02–U08 — 19/11/2026
+
+- U02 có lọc định dạng/thể loại, đổi lưới/danh sách, sắp cập nhật gần nhất và mở danh sách tác giả. Kính lúp mở U17.
+- U03 và U07 nằm trong nhánh Thư viện để giữ thanh điều hướng và mini session khi có phiên đọc.
+- U04 có lựa chọn ISBN, tìm tên, nhập tay và sheet LibriVox/file từ máy. U05 dùng khung SVG từ Figma trên camera và giữ luồng nhập ISBN tay.
+- U06 dùng form tạo và sửa thông tin sách. Mở sửa từ menu U07. Các trường tiến độ, đánh giá và ngày hoàn thành tiếp tục được xử lý ở luồng chuyên biệt.
+- U07 hiển thị thông tin, tiến độ, số liệu tính từ phiên đọc, liên kết bookmark và tab sổ tay/phiên/chương. Số liệu thay đổi theo dữ liệu tài khoản.
+- U08 có đánh giá, cảm nghĩ, ngày hoàn thành, Lưu và Bỏ qua. Gợi ý chuyển bookmark xuất hiện sau khi lưu đối với sách có bookmark.
+
+Kiểm tra đạt 17 test app và 11 lượt dựng ảnh 360 × 800. Hai test bổ sung kiểm tra sửa thông tin giữ tiến độ/đánh giá/ngày hoàn thành, từ chối số trang vượt giới hạn và ISBN trùng. Firestore Emulator đạt sáu ca cho cập nhật trang, sửa metadata và từ chối truy cập từ tài khoản khác.
+
+Ảnh trước dùng fixture thư viện giản lược. Ảnh sau đã bổ sung đủ 22 đầu sách, 19 tác giả và 12 sách hoàn thành năm 2026 theo spec. Lịch sử phiên và chương sách nói vẫn là dữ liệu mô phỏng. Màu bìa dự phòng có thể khác các bìa mẫu Figma. U05 trong widget test hiển thị trạng thái camera giả lập. Quét ISBN, quyền camera và tra cứu qua mạng trên Android thật cần kiểm tra tích hợp.
+
+- [Ảnh Figma · trước · sau U02–U08](../../Readora_firmware/app/build/books-review/Readora-Figma-U02-U08.zip)
+- [APK debug cho Android Emulator](../../Readora_firmware/app/build/readora-figma-u02-u08-debug.apk)
+

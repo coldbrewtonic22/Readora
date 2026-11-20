@@ -1,0 +1,15 @@
+const bookGenres = {
+  'vn-lit': 'Văn học Việt Nam',
+  'world-lit': 'Văn học nước ngoài',
+  'mystery': 'Trinh thám',
+  'self-help': 'Kỹ năng sống',
+  'psychology': 'Tâm lý',
+  'science': 'Khoa học',
+  'history': 'Lịch sử',
+  'philosophy': 'Triết học',
+  'business': 'Kinh tế',
+  'children': 'Thiếu nhi',
+  'comics': 'Truyện tranh',
+  'tech': 'Công nghệ',
+  'other': 'Khác',
+};
