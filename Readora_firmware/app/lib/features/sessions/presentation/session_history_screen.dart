@@ -72,87 +72,95 @@ class _SessionHistoryScreenState extends ConsumerState<SessionHistoryScreen> {
     final books = ref.watch(booksStreamProvider).value ?? const <Book>[];
     final history = ref.watch(sessionHistoryProvider);
     final colors = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: _readingDetailsBar(
-        context,
-        AppStrings.sessionHistory,
-        actions: [
-          IconButton(
-            tooltip: AppStrings.readingHistoryFilter,
-            onPressed: _choose,
-            icon: Icon(
-              Symbols.filter_list_rounded,
-              color: _filter == null ? null : colors.primary,
+    final canGoBack = context.canPop();
+    return PopScope(
+      canPop: canGoBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !canGoBack) context.go('/home');
+      },
+      child: Scaffold(
+        appBar: _readingDetailsBar(
+          context,
+          AppStrings.sessionHistory,
+          backTo: '/home',
+          actions: [
+            IconButton(
+              tooltip: AppStrings.readingHistoryFilter,
+              onPressed: _choose,
+              icon: Icon(
+                Symbols.filter_list_rounded,
+                color: _filter == null ? null : colors.primary,
+              ),
             ),
-          ),
-          const SizedBox(width: AppTokens.space4),
-        ],
-      ),
-      body: history.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) =>
-            const Center(child: Text(AppStrings.sessionUnavailable)),
-        data: (sessions) {
-          final today = ref.watch(readingClockProvider)();
-          final byDay = <String, List<ReadingSession>>{};
-          for (final session in sessions) {
-            if (_filter == null || _filter == session.kind) {
-              (byDay[session.localDate] ??= []).add(session);
+            const SizedBox(width: AppTokens.space4),
+          ],
+        ),
+        body: history.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) =>
+              const Center(child: Text(AppStrings.sessionUnavailable)),
+          data: (sessions) {
+            final today = ref.watch(readingClockProvider)();
+            final byDay = <String, List<ReadingSession>>{};
+            for (final session in sessions) {
+              if (_filter == null || _filter == session.kind) {
+                (byDay[session.localDate] ??= []).add(session);
+              }
             }
-          }
-          if (byDay.isEmpty) {
-            return const Center(child: Text(AppStrings.sessionNoHistory));
-          }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppTokens.space16,
-              AppTokens.space20,
-              AppTokens.space16,
-              AppTokens.space16,
-            ),
-            children: [
-              for (final day in byDay.entries) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _dayLabel(day.key, today),
+            if (byDay.isEmpty) {
+              return const Center(child: Text(AppStrings.sessionNoHistory));
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppTokens.space16,
+                AppTokens.space20,
+                AppTokens.space16,
+                AppTokens.space16,
+              ),
+              children: [
+                for (final day in byDay.entries) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _dayLabel(day.key, today),
+                          style: _readingLabel.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        _durationLabel(
+                          day.value.fold<int>(
+                            0,
+                            (seconds, row) => seconds + row.elapsedAt(today),
+                          ),
+                        ),
                         style: _readingLabel.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
                       ),
-                    ),
-                    Text(
-                      _durationLabel(
-                        day.value.fold<int>(
-                          0,
-                          (seconds, row) => seconds + row.elapsedAt(today),
-                        ),
-                      ),
-                      style: _readingLabel.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppTokens.space12),
-                for (final session in day.value) ...[
-                  _SessionHistoryRow(
-                    session: session,
-                    book: _sessionBook(session, books),
-                    now: today,
-                    onDelete: session.isActive || _deleting
-                        ? null
-                        : () => _delete(session),
+                    ],
                   ),
-                  if (session != day.value.last)
-                    const SizedBox(height: AppTokens.space8),
+                  const SizedBox(height: AppTokens.space12),
+                  for (final session in day.value) ...[
+                    _SessionHistoryRow(
+                      session: session,
+                      book: _sessionBook(session, books),
+                      now: today,
+                      onDelete: session.isActive || _deleting
+                          ? null
+                          : () => _delete(session),
+                    ),
+                    if (session != day.value.last)
+                      const SizedBox(height: AppTokens.space8),
+                  ],
+                  const SizedBox(height: AppTokens.space20),
                 ],
-                const SizedBox(height: AppTokens.space20),
               ],
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

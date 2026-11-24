@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +25,27 @@ class ReaderSettingsScreen extends ConsumerStatefulWidget {
 class _ReaderSettingsScreenState extends ConsumerState<ReaderSettingsScreen> {
   bool _saving = false;
   int _versionTaps = 0;
+  Timer? _versionTapWindow;
+
+  @override
+  void dispose() {
+    _versionTapWindow?.cancel();
+    super.dispose();
+  }
+
+  void _resetVersionTaps() {
+    _versionTapWindow?.cancel();
+    _versionTapWindow = null;
+    _versionTaps = 0;
+  }
+
+  void _tapVersion() {
+    _versionTapWindow ??= Timer(const Duration(seconds: 3), _resetVersionTaps);
+    _versionTaps++;
+    if (_versionTaps < 7) return;
+    _resetVersionTaps();
+    context.push('/settings/debug');
+  }
 
   Future<void> _update(
     AppUser user, {
@@ -250,15 +273,7 @@ class _ReaderSettingsScreenState extends ConsumerState<ReaderSettingsScreen> {
                 ListTile(
                   title: const Text(AppStrings.profileVersion),
                   trailing: const Text('1.0.0'),
-                  onTap: !kDebugMode
-                      ? null
-                      : () {
-                          _versionTaps++;
-                          if (_versionTaps == 7) {
-                            _versionTaps = 0;
-                            context.push('/settings/debug');
-                          }
-                        },
+                  onTap: kDebugMode ? _tapVersion : null,
                 ),
               ],
             ),

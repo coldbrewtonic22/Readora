@@ -225,3 +225,10 @@ Bản đọc thử phát LibriVox và file đã nhập bằng trình phát của
 Test hồi quy tái hiện lỗi truy cập repository Firebase trong nhánh Phát ở chế độ đọc thử. Sau khi sửa, test xác nhận phát, tạm dừng và lưu vị trí cục bộ. Flutter analyze hoàn tất với 0 lỗi phân tích và 93 test Flutter đạt.
 
 Đã thử chính APK demo ARM64 với cuốn *Pride and Prejudice* của Jane Austen trên Pixel_10_2. Android xác nhận AudioTrack hoạt động cho luồng LibriVox và file MP3 phần chương 1–3 đã nhập. File dài 18:52. Cần xác nhận tiếng qua loa trên điện thoại thật. [Nguồn LibriVox](https://librivox.org/pride-and-prejudice-by-jane-austen/)
+
+## Ổn định trình phát Android · 24/11/2026
+
+- **AUDIO-03/04** U32 chỉ lưu mục sách sau khi sao chép và đóng mọi file. U30 kiểm tra đường dẫn trong bộ nhớ riêng trước khi nạp và báo thiếu nội dung bằng thông báo trong app nếu sách chưa có chương.
+- **AUDIO-04/08** U30 và U31 đổi chương qua cùng một bộ điều khiển. Bộ điều khiển kiểm tra chỉ số và xử lý lỗi từ trình phát. Chỉ ghi vị trí khi chỉ số khớp và trình phát đã sẵn sàng. Các lần bấm tua liên tiếp trong 120 ms được gộp và vị trí được giới hạn ở đầu và cuối chương.
+- **AUDIO-05** Bản release ngày 22/11 thiếu tài nguyên biểu tượng media trong bảng tài nguyên APK. Android giữ biểu tượng thông báo và nút media qua cấu hình Gradle. App yêu cầu quyền thông báo lúc bắt đầu nghe trên Android 13 trở lên và truyền thông tin chương, tên sách, tác giả và ảnh bìa khi có cho phiên media.
+- **Kiểm thử** Flutter analyze báo 0 issues và 104 test đạt, gồm chuyển chương khi trình phát báo lỗi, lưu tiến độ qua trạng thái đệm, mở sách thiếu nguồn và tua liên tiếp. Cần xác nhận thông báo, chuyển chương và độ trễ tua trên Samsung Note 10 Lite.

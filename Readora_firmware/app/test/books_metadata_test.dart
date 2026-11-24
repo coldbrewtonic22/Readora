@@ -1,9 +1,42 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:readora/features/books/data/books_repository.dart';
 import 'package:readora/features/books/domain/book.dart';
+import 'package:readora/features/books/presentation/book_visuals.dart';
 import 'package:readora/features/entries/data/entries_repository.dart';
 
 void main() {
+  testWidgets('Fallback cover wraps at word boundaries and shows the author', (
+    tester,
+  ) async {
+    const title = 'Aristotle và Dante';
+    const book = BookDraft(title: title, authors: ['Benjamin Alire Sáenz']);
+    const longWord = BookDraft(title: 'Supercalifragilisticexpialidocious');
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Row(
+          children: [
+            BookCover(book, width: 120, height: 180),
+            BookCover(book, width: 40, height: 60),
+            BookCover(longWord, width: 72, height: 108),
+          ],
+        ),
+      ),
+    );
+    final titleWidget = tester.widget<Text>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text && widget.data?.replaceAll('\n', ' ') == title,
+      ),
+    );
+    expect(titleWidget.data!.split('\n').length, lessThanOrEqualTo(4));
+    expect(titleWidget.overflow, isNot(TextOverflow.ellipsis));
+    expect(find.text('Benjamin Alire Sáenz'), findsOneWidget);
+    expect(find.text('A'), findsOneWidget);
+    expect(find.text('S'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   test('adding or editing a book preserves explicit reading dates', () async {
     final repo = PreviewBooksRepository();
     addTearDown(repo.dispose);

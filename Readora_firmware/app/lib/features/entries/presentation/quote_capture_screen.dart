@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -13,6 +12,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../books/application/books_providers.dart';
 import '../../books/presentation/book_visuals.dart';
+import '../data/ocr_service.dart';
 
 class QuoteCaptureScreen extends ConsumerStatefulWidget {
   const QuoteCaptureScreen({this.bookId, super.key});
@@ -23,18 +23,12 @@ class QuoteCaptureScreen extends ConsumerStatefulWidget {
 
 class _QuoteCaptureScreenState extends ConsumerState<QuoteCaptureScreen> {
   final _picker = ImagePicker();
-  final _recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+  static const _ocr = OcrService();
   String? _image;
   List<String> _lines = const [];
   final _selected = <int>{};
   bool _working = false;
   bool _failed = false;
-
-  @override
-  void dispose() {
-    _recognizer.close();
-    super.dispose();
-  }
 
   Future<void> _capture(ImageSource source) async {
     if (_working) return;
@@ -59,15 +53,8 @@ class _QuoteCaptureScreenState extends ConsumerState<QuoteCaptureScreen> {
       );
       if (crop == null || !mounted) return;
       setState(() => _image = crop.path);
-      final recognized = await _recognizer.processImage(
-        InputImage.fromFilePath(crop.path),
-      );
+      final lines = await _ocr.recognize(File(crop.path));
       if (!mounted) return;
-      final lines = recognized.blocks
-          .expand((block) => block.lines)
-          .map((line) => line.text.trim())
-          .where((line) => line.isNotEmpty)
-          .toList();
       setState(() {
         _failed = lines.isEmpty;
         _lines = lines;
@@ -284,7 +271,7 @@ class _QuoteCaptureScreenState extends ConsumerState<QuoteCaptureScreen> {
     final preview = [
       for (final (index, line) in _lines.indexed)
         if (_selected.contains(index)) line,
-    ].join('\n');
+    ].join(' ');
     return Scaffold(
       appBar: _header(context, AppStrings.ocrSelect),
       body: ListView(

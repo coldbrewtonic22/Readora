@@ -29,8 +29,8 @@
 | AUTH-05 | Tài khoản bị khoá: khi đăng nhập **hoặc** khi đang dùng mà `status` đổi thành `locked` (lắng nghe `users/{uid}`) → hiện C06 (kèm `statusReason`, vẫn giữ phiên đăng nhập để đọc được lý do; Rules chặn mọi thao tác ghi vì `isActive()` sai). Nút "Đăng xuất" trên C06 (hoặc nút Back) → đăng xuất → C03. Khi hiện C06: dừng trình phát và đồng hồ phiên trên máy, **không** ghi Firestore (Rules đã chặn); phiên `active` còn lại được xử lý như app bị kill ở lần mở sau khi được mở khoá | P0 |
 | AUTH-06 | Hồ sơ (U27): đổi tên hiển thị, ảnh từ Google (không upload), xem email, số liệu tóm tắt, lối vào Bookmark/Thiết bị/Đơn/Lịch sử phiên/Cài đặt, Đăng xuất | P1 |
 | AUTH-07 | Onboarding 3 trang lần đầu mở app (C02) — có nhắc "mở khoá màn hình khi chạm bookmark" | P2 |
-| AUTH-08 | Cài đặt (U28): Switch tự tạm dừng phiên đọc (`users.settings.autoPause`); dòng "Tạm dừng sau" là **lối tắt** hiện `awayTimeoutSec` của góc đọc mặc định ("2 phút · Góc đọc phòng ngủ"), chạm → U26 (giá trị chỉ lưu ở `devices.settings`); chưa liên kết góc đọc → Switch disabled kèm dòng "Liên kết góc đọc để dùng", ẩn dòng "Tạm dừng sau". Mục tiêu đọc mỗi ngày (5–240 phút), nhắc check-in, giao diện sáng/tối/hệ thống, phiên bản app (chạm 7 lần → màn debug, chỉ bản dev) | P1 |
-| AUTH-09 | C03 mở C07 Đăng nhập quản trị bằng email/mật khẩu. Chỉ Admin đã được cấp quyền theo UID được vào A01. App đọc quyền từ Firestore máy chủ trước khi mở phân hệ. Tài khoản thường hoặc thiếu hồ sơ nhận thông báo chưa được cấp quyền và bị đăng xuất. Admin bị khoá đi C06. C07 dùng C05 để đặt lại mật khẩu và trở về C07. Admin đầu tiên cấp qua Firebase Console, các Admin tiếp theo cấp/thu ở A03. | P0 |
+| AUTH-08 | Cài đặt (U28): Switch tự tạm dừng phiên đọc (`users.settings.autoPause`); dòng "Tạm dừng sau" là **lối tắt** hiện `awayTimeoutSec` của góc đọc mặc định ("2 phút · Góc đọc phòng ngủ"), chạm → U26 (giá trị chỉ lưu ở `devices.settings`); chưa liên kết góc đọc → Switch disabled kèm dòng "Liên kết góc đọc để dùng", ẩn dòng "Tạm dừng sau". Mục tiêu đọc mỗi ngày (5–240 phút), nhắc check-in, giao diện sáng/tối/hệ thống, phiên bản app (chạm 7 lần trong 3 giây → màn debug, chỉ bản dev) | P1 |
+| AUTH-09 | C03 mở C07 Đăng nhập quản trị bằng email/mật khẩu. Chỉ Admin đã được cấp quyền theo UID được vào A01. App đọc quyền từ Firestore máy chủ trước khi mở phân hệ. Tài khoản thường hoặc thiếu hồ sơ nhận thông báo "Tài khoản chưa được cấp quyền quản trị" và bị đăng xuất. Admin bị khoá đi C06. C07 dùng C05 để đặt lại mật khẩu và trở về C07. Admin đầu tiên cấp qua Firebase Console, các Admin tiếp theo cấp/thu ở A03. | P0 |
 
 **AC:**
 - Gọi trực tiếp Firestore để tự sửa `role` của mình → bị Security Rules từ chối.
@@ -69,10 +69,10 @@
 |---|---|---|
 | LOOKUP-01 | Quét mã vạch EAN-13 (U05, `mobile_scanner`); nhập tay ISBN-10/13; chuẩn hoá ISBN-13; ISBN sai → "Mã ISBN không hợp lệ" | P0 |
 | LOOKUP-02 | Theo ISBN: `catalog/{isbn13}` → Google Books (`q=isbn:`) → OpenLibrary (`/api/books?bibkeys=ISBN:...&jscmd=data&format=json`) → form nhập tay điền sẵn ISBN | P0 |
-| LOOKUP-03 | Theo tên/tác giả: Google Books (`intitle:`/`inauthor:`), tối đa 20 kết quả kèm bìa, tác giả, năm | P0 |
+| LOOKUP-03 | Theo tên/tác giả: Google Books (`intitle:`, thử `inauthor:` nếu chưa có kết quả theo tên), tối đa 20 kết quả kèm bìa, tác giả, năm | P0 |
 | LOOKUP-04 | Sau khi user lưu sách tra được (không phải từ catalog) → ghi `catalog/{isbn13}` (`verified = false`) | P0 |
 | LOOKUP-05 | Ảnh bìa: đổi `http://` → `https://`; OpenLibrary dùng `covers.openlibrary.org/b/isbn/{isbn}-M.jpg`; không có → BookCover tự vẽ | P0 |
-| LOOKUP-06 | Lỗi mạng / HTTP 429 (hết quota) → thử nguồn dự phòng. Nếu chưa ra kết quả và có lỗi tra cứu, thông báo lỗi thay vì báo không tìm thấy. Nút Nhập thông tin sách giữ ISBN đã nhập. Google Books API key đọc từ `--dart-define` (không bắt buộc) | P0 |
+| LOOKUP-06 | Lỗi mạng / HTTP 429 (hết quota) → thử nguồn dự phòng. Nếu chưa ra kết quả và có lỗi tra cứu, thông báo lỗi thay vì báo không tìm thấy. Nút Nhập thông tin sách giữ ISBN đã nhập. Google Books nhận `GOOGLE_BOOKS_API_KEY` qua cấu hình build. U05 gọi Open Library ngay khi Google trả 429. U04 hiển thị nguyên nhân và hướng dẫn cấu hình key khi thiếu và Google trả 429/403 | P0 |
 
 **AC:** quét ISBN có trên Google Books → U06 điền sẵn ≤ 3 giây (4G). ISBN đã có trong catalog → không gọi Google.
 
@@ -112,7 +112,7 @@
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
 | QUOTE-01 | Tạo quote gõ tay: nội dung, trang, cảm nghĩ kèm theo, `sessionId` nếu đang đọc | P0 |
-| QUOTE-02 | **Camera + OCR** (U13): chụp/chọn ảnh → cắt vùng (`image_cropper`) → ML Kit `TextRecognitionScript.latin` → danh sách dòng có ô chọn (theo thứ tự đọc) → ghép → sửa → lưu (`source = ocr`) | P0 |
+| QUOTE-02 | **Camera + OCR** (U13): chụp/chọn ảnh → cắt vùng (`image_cropper`) → ML Kit `TextRecognitionScript.latin` → chuẩn hóa NFC và khoảng trắng → danh sách dòng có ô chọn (theo thứ tự đọc) → ghép bằng khoảng trắng → sửa → lưu (`source = ocr`) | P0 |
 | QUOTE-03 | Ảnh **không lưu lên cloud**; xoá file tạm sau khi lưu hoặc huỷ | P0 |
 | QUOTE-04 | Sửa / xoá / sao chép / chia sẻ (share sheet Android, dạng `"<nội dung>" — <tên sách>`) | P1 |
 | QUOTE-05 | Yêu thích (`favorite`) + lọc yêu thích ở U15 | P2 |
@@ -369,3 +369,9 @@ A01 hiện tổng số sách từ số liệu hồ sơ. Với dữ liệu mẫu,
 - AUTH-01, AUTH-05 và SES chờ hồ sơ hoạt động trước khi mở luồng Firestore cho phiên và check-in. Rà lại sau khi thấy lỗi quyền thoáng qua trong log Android lúc tạo tài khoản.
 - SES-01 giữ góc đọc mặc định khi vào từ bookmark hoặc từ màn chưa tải danh sách thiết bị. SES-04 chỉ tự tạm dừng khi đã nhận trạng thái vắng. Khi thiết bị online lại trong phiên, app gửi lại trạng thái đang đọc/tạm dừng.
 - ADMIN-04 dùng thứ tự 13 thể loại trong §2 dữ liệu mẫu. A06 xem được danh sách mặc định trong preview và thao tác ghi chỉ bật khi dùng Firebase.
+
+## Rà APK Android · 22/11/2026
+
+- AUTH-09. C07 phân biệt sai thông tin đăng nhập, tài khoản Firebase Auth bị vô hiệu hóa và hồ sơ thiếu quyền quản trị.
+- T14. U06 hiện thông báo chờ đồng bộ khi thực sự phải lưu cục bộ. Giao dịch trực tiếp và lần gửi lại dùng chung ID để giữ số đếm nhất quán.
+- LOOKUP-05. Bìa dự phòng M/L dùng token và canh trái dưới theo BookCover. Tên sách xuống dòng giữa các từ, giảm cỡ chữ đến 10 rồi dùng chữ cái đầu nếu vẫn quá dài.

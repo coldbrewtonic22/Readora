@@ -364,7 +364,7 @@ ReadingTimerService hiển thị thông báo foreground cho phiên đọc. Flutt
 
 `CheckinReminderReceiver` lên lịch một lần lúc 21:00 giờ máy, tự lên lịch ngày kế tiếp và đặt lại khi khởi động máy hoặc đổi giờ/múi giờ. Flutter đồng bộ UID đang hoạt động và trạng thái check-in đã biết. Android dùng báo thức chính xác khi được cấp quyền, nếu thiếu quyền thì dùng lịch gần 21:00. Tài khoản mất phiên hoặc tắt nhắc sẽ huỷ lịch. [Hành vi báo thức Android](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms)
 
-`/settings/debug` chỉ có ở bản debug. U18 và U19 demo đọc bộ dữ liệu trong bộ nhớ và lưu thao tác check-in mẫu vào cùng bộ dữ liệu. Các route thông thường tiếp tục lấy dữ liệu tài khoản như cũ.
+`/settings/debug` chỉ có ở bản debug và mở sau bảy lần chạm phiên bản trong 3 giây. U18 và U19 demo đọc bộ dữ liệu trong bộ nhớ và lưu thao tác check-in mẫu vào cùng bộ dữ liệu. Các route thông thường tiếp tục lấy dữ liệu tài khoản như cũ.
 
 ## Ranh giới dữ liệu khi xóa sách và xem thiết bị · 20/11/2026
 
@@ -376,7 +376,7 @@ Repository ghi thay đổi sách/mục và số tổng hợp hồ sơ cùng mộ
 
 ## Lưu ngoại tuyến, gateway IoT và release · 20/11/2026
 
-T14 dùng tệp hàng đợi riêng cho mỗi UID trong thư mục hỗ trợ ứng dụng. Ghi tệp tạm rồi đổi tên trước khi thông báo lưu. App xem dữ liệu Firestore cache cùng hàng đợi, gọi giao dịch đồng bộ khi hồ sơ đầu xa còn active. API đồng bộ kiểm tra ID tồn tại trước khi cộng bộ đếm. Khi khớp ISBN của bản cũ, cập nhật tham chiếu trong các mục chờ trước khi gửi.
+T14 dùng tệp hàng đợi riêng cho mỗi UID trong thư mục hỗ trợ ứng dụng. Ghi tệp tạm rồi đổi tên trước khi thông báo lưu. U06 thử ghi giao dịch Firestore trước. Khi kết nối không khả dụng hoặc hết thời gian chờ, app đưa cùng ID vào hàng đợi và hiện thông báo chờ đồng bộ. App xem dữ liệu Firestore cache cùng hàng đợi, gọi giao dịch đồng bộ khi hồ sơ đầu xa còn active. API đồng bộ kiểm tra ID tồn tại trước khi cộng bộ đếm. Khi khớp ISBN của bản cũ, cập nhật tham chiếu trong các mục chờ trước khi gửi.
 
 App gửi Firebase ID token qua HTTPS tới gateway IoT. Gateway xác minh danh tính với Firebase Auth và đọc Firestore bằng token của chính người gọi để quyết định quyền. Chỉ gateway và firmware giữ tài khoản MQTT, mỗi thiết bị dùng thông tin của riêng nó. Bản release lấy signing config từ môi trường hoặc android/key.properties, APK QA ký bằng khóa cục bộ riêng.
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -25,7 +26,14 @@ class BookLookupService {
   BookLookupService(this._client, [this._db]);
   final http.Client _client;
   final FirebaseFirestore? _db;
-  static const _key = String.fromEnvironment('READORA_GOOGLE_BOOKS_KEY');
+  static const _configuredKey = String.fromEnvironment('GOOGLE_BOOKS_API_KEY');
+  static const _legacyKey = String.fromEnvironment('READORA_GOOGLE_BOOKS_KEY');
+  static const _releaseSha1 = String.fromEnvironment('READORA_RELEASE_SHA1');
+  static final _key = _configuredKey.trim().isEmpty
+      ? _legacyKey.trim()
+      : _configuredKey.trim();
+
+  bool get hasGoogleBooksApiKey => _key.isNotEmpty;
 
   Future<List<BookDraft>> search(String query) async {
     final uri = Uri.https('www.googleapis.com', '/books/v1/volumes', {
@@ -33,40 +41,57 @@ class BookLookupService {
       'maxResults': '20',
       if (_key.isNotEmpty) 'key': _key,
     });
-    final response = await _client.get(uri).timeout(const Duration(seconds: 8));
+    final response = await _get(
+      uri,
+      headers: {
+        if (hasGoogleBooksApiKey && _releaseSha1.isNotEmpty) ...{
+          'X-Android-Package': 'com.readora.app',
+          'X-Android-Cert': _releaseSha1,
+        },
+      },
+    );
     if (response.statusCode == 429) {
-      throw const AppException(AppStrings.bookLookupRateLimited);
+      throw const AppException(AppStrings.bookLookupRateLimited, code: '429');
+    }
+    if (response.statusCode == 403) {
+      throw const AppException(AppStrings.googleBooksForbidden, code: '403');
     }
     if (response.statusCode != 200) {
       throw const AppException(AppStrings.bookLookupUnavailable);
     }
-    final payload = jsonDecode(response.body) as Map<String, dynamic>;
+
+    final items = _decodeObject(response)['items'];
+    if (items == null) return const [];
+    if (items is! List) {
+      throw const AppException(AppStrings.bookLookupUnavailable);
+    }
     final results = <BookDraft>[];
-    for (final item in payload['items'] as List? ?? const []) {
-      final info = item['volumeInfo'] as Map<String, dynamic>?;
-      if (info == null || info['title'] is! String) continue;
-      final identifiers = (info['industryIdentifiers'] as List?) ?? const [];
-      final isbn = identifiers
+    for (final item in items.whereType<Map<String, dynamic>>()) {
+      final info = item['volumeInfo'];
+      if (info is! Map<String, dynamic>) continue;
+      final title = _text(info['title']);
+      if (title == null || title.trim().isEmpty) continue;
+
+      final isbn = _rows(info['industryIdentifiers'])
           .map((id) => normalizeIsbn(id['identifier']?.toString() ?? ''))
           .whereType<String>()
           .firstOrNull;
-      final images = info['imageLinks'] as Map<String, dynamic>?;
+      final images = info['imageLinks'];
+      final date = _text(info['publishedDate']);
       results.add(
         BookDraft(
-          title: info['title'] as String,
-          originalTitle: info['title'] as String,
-          authors:
-              (info['authors'] as List?)?.whereType<String>().toList() ??
-              const [],
+          title: title,
+          originalTitle: title,
+          authors: _strings(info['authors']),
           isbn13: isbn,
-          publisher: info['publisher'] as String?,
-          pageCount: info['pageCount'] as int?,
-          description: info['description'] as String?,
-          language: info['language'] as String?,
-          publishedYear: int.tryParse(
-            (info['publishedDate'] as String? ?? '').split('-').first,
+          publisher: _text(info['publisher']),
+          pageCount: _number(info['pageCount']),
+          description: _text(info['description']),
+          language: _text(info['language']),
+          publishedYear: int.tryParse(date?.split('-').first ?? ''),
+          coverUrl: _https(
+            images is Map<String, dynamic> ? _text(images['thumbnail']) : null,
           ),
-          coverUrl: _https(images?['thumbnail'] as String?),
           source: BookSource.googleBooks,
         ),
       );
@@ -91,35 +116,34 @@ class BookLookupService {
       'jscmd': 'data',
       'format': 'json',
     });
-    final response = await _client.get(uri).timeout(const Duration(seconds: 8));
+    final response = await _get(uri);
     if (response.statusCode == 429) {
       throw const AppException(AppStrings.bookLookupRateLimited);
     }
     if (response.statusCode != 200) {
       throw const AppException(AppStrings.bookLookupUnavailable);
     }
-    final info =
-        (jsonDecode(response.body) as Map<String, dynamic>)[key]
-            as Map<String, dynamic>?;
-    if (info == null || info['title'] is! String) {
+    final info = _decodeObject(response)[key];
+    if (info is! Map<String, dynamic> || info['title'] is! String) {
       if (googleFailure != null) throw googleFailure;
       return null;
     }
+    final cover = info['cover'];
     return BookDraft(
       title: info['title'] as String,
       isbn13: isbn,
-      authors: ((info['authors'] as List?) ?? const [])
+      authors: _rows(info['authors'])
           .map((item) => item['name'])
           .whereType<String>()
           .toList(),
-      publisher: ((info['publishers'] as List?) ?? const [])
+      publisher: _rows(info['publishers'])
           .map((item) => item['name'])
           .whereType<String>()
           .firstOrNull,
       coverUrl: _https(
-        (info['cover'] as Map<String, dynamic>?)?['medium'] as String?,
+        _text(cover is Map<String, dynamic> ? cover['medium'] : null),
       ),
-      pageCount: info['number_of_pages'] as int?,
+      pageCount: _number(info['number_of_pages']),
       source: BookSource.openLibrary,
     );
   }
@@ -194,6 +218,41 @@ class BookLookupService {
       return null;
     }
   }
+
+  Future<http.Response> _get(
+    Uri uri, {
+    Map<String, String> headers = const {},
+  }) async {
+    try {
+      return await _client
+          .get(uri, headers: {'Accept': 'application/json', ...headers})
+          .timeout(const Duration(seconds: 8));
+    } on TimeoutException {
+      throw const AppException(AppStrings.bookLookupNetworkError);
+    } on http.ClientException {
+      throw const AppException(AppStrings.bookLookupNetworkError);
+    }
+  }
+
+  static Map<String, dynamic> _decodeObject(http.Response response) {
+    try {
+      final payload = jsonDecode(utf8.decode(response.bodyBytes));
+      if (payload is Map<String, dynamic>) return payload;
+    } on FormatException {
+      throw const AppException(AppStrings.bookLookupUnavailable);
+    }
+    throw const AppException(AppStrings.bookLookupUnavailable);
+  }
+
+  static Iterable<Map<String, dynamic>> _rows(Object? value) =>
+      value is List ? value.whereType<Map<String, dynamic>>() : const [];
+
+  static List<String> _strings(Object? value) =>
+      value is List ? value.whereType<String>().toList() : const [];
+
+  static String? _text(Object? value) => value is String ? value : null;
+
+  static int? _number(Object? value) => value is int ? value : null;
 
   static String? _https(String? url) {
     if (url == null) return null;

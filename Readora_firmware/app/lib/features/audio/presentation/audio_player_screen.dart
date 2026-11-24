@@ -18,7 +18,7 @@ class AudioPlayerScreen extends ConsumerStatefulWidget {
 class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
   Future<AsyncValue<void>>? _open;
   String? _id;
-  bool _playbackFailed = false, _starting = false;
+  bool _playbackFailed = false, _starting = false, _hasTracks = false;
   StreamSubscription<PlayerException>? _playbackErrors;
   late final AudioController _controller;
 
@@ -39,7 +39,14 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
 
   Future<AsyncValue<void>> _load(AudioController controller, Book book) =>
       AsyncValue.guard(() async {
-        await controller.open(book);
+        try {
+          await controller.open(book);
+        } on AppException catch (error) {
+          if (error.message == AppStrings.audioNoContent && mounted) {
+            _audioError(context, error);
+          }
+          rethrow;
+        }
         final index = widget.track;
         final position = widget.positionSec;
         if (index != null &&
@@ -47,10 +54,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
             index >= 0 &&
             position >= 0 &&
             index < (book.draft.audio?.tracks.length ?? 0)) {
-          await controller.player.seek(
-            Duration(seconds: position),
-            index: index,
-          );
+          await controller.seekTo(Duration(seconds: position), index: index);
           if (widget.autoplay) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted && ModalRoute.of(context)?.isCurrent == true) {
@@ -151,8 +155,10 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
     final controller = ref.watch(audioControllerProvider);
     final player = controller.player;
     final audio = book?.draft.audio;
-    if (book != null && _id != book.id) {
+    final hasTracks = audio?.tracks.isNotEmpty ?? false;
+    if (book != null && (_id != book.id || _hasTracks != hasTracks)) {
       _id = book.id;
+      _hasTracks = hasTracks;
       _playbackFailed = false;
       _open = _load(controller, book);
     }
@@ -321,13 +327,15 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        AppStrings.audioUnavailable,
+                      Text(
+                        book != null && !hasTracks
+                            ? AppStrings.audioNoContent
+                            : AppStrings.audioUnavailable,
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: AppTokens.readingInk),
+                        style: const TextStyle(color: AppTokens.readingInk),
                       ),
                       const SizedBox(height: AppTokens.space12),
-                      if (book != null)
+                      if (book != null && hasTracks)
                         OutlinedButton.icon(
                           onPressed: () {
                             final next = _load(controller, book);
@@ -421,7 +429,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
                             trailing: IconButton(
                               tooltip: AppStrings.retry,
                               onPressed: () => _act(() async {
-                                await player.load();
+                                await controller.retry();
                                 if (mounted) {
                                   setState(() => _playbackFailed = false);
                                 }
@@ -440,7 +448,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
                         onChanged: duration == Duration.zero
                             ? null
                             : (value) => _act(
-                                () => player.seek(
+                                () => controller.seekTo(
                                   Duration(milliseconds: value.round()),
                                 ),
                               ),
@@ -459,14 +467,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
                         children: [
                           _playerIcon(
                             Symbols.skip_previous_rounded,
-                            () => _act(() async {
-                              if (index > 0) {
-                                await player.seek(
-                                  Duration.zero,
-                                  index: index - 1,
-                                );
-                              }
-                            }),
+                            () => _act(() => controller.selectTrack(index - 1)),
                           ),
                           _playerIcon(
                             Symbols.replay_10_rounded,
@@ -506,14 +507,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
                           ),
                           _playerIcon(
                             Symbols.skip_next_rounded,
-                            () => _act(() async {
-                              if (index + 1 < audio.tracks.length) {
-                                await player.seek(
-                                  Duration.zero,
-                                  index: index + 1,
-                                );
-                              }
-                            }),
+                            () => _act(() => controller.selectTrack(index + 1)),
                           ),
                         ],
                       ),
@@ -556,7 +550,7 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
                                 ),
                                 inSheet: true,
                                 onReplay: () => _act(() async {
-                                  await player.seek(
+                                  await controller.seekTo(
                                     Duration(
                                       seconds: (position.inSeconds - 10).clamp(
                                         0,
@@ -615,9 +609,9 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
     AudioController controller, {
     bool sleep = false,
   }) async {
-    final player = controller.player;
-    final tracks = controller.book?.draft.audio?.tracks;
-    if (tracks == null) return;
+    final target = controller.book;
+    final tracks = target?.draft.audio?.tracks;
+    if (tracks == null || tracks.isEmpty) return;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: false,
@@ -626,16 +620,21 @@ class _AudioPlayerScreenState extends ConsumerState<AudioPlayerScreen> {
       barrierColor: Colors.black.withValues(alpha: .32),
       builder: (context) => _ChapterSheet(
         controller: controller,
+        tracks: tracks,
         initialTimer: sleep,
         onChapter: (index) {
           Navigator.pop(context);
-          unawaited(_act(() => player.seek(Duration.zero, index: index)));
+          if (identical(target, controller.book)) {
+            unawaited(_act(() => controller.selectTrack(index)));
+          }
         },
         onTimer: (minutes) {
-          controller.sleepAfter(
-            minutes > 0 ? Duration(minutes: minutes) : null,
-            chapter: minutes == -1,
-          );
+          if (identical(target, controller.book)) {
+            controller.sleepAfter(
+              minutes > 0 ? Duration(minutes: minutes) : null,
+              chapter: minutes == -1,
+            );
+          }
           Navigator.pop(context);
         },
       ),

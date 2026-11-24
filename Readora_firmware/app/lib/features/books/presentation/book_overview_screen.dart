@@ -113,6 +113,18 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
     super.dispose();
   }
 
+  IconButton _backToLibrary(BuildContext context) => IconButton(
+    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+    icon: const Icon(Symbols.arrow_back_rounded),
+    onPressed: () {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/library');
+      }
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -135,7 +147,10 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
     final active = ref.watch(activeSessionProvider).value;
     if (book != null && book.pendingSync) {
       return Scaffold(
-        appBar: AppBar(title: Text(book.title)),
+        appBar: AppBar(
+          leading: _backToLibrary(context),
+          title: Text(book.title),
+        ),
         body: ListView(
           padding: const EdgeInsets.all(AppTokens.space16),
           children: [
@@ -152,6 +167,7 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: bookToolbarHeight(context),
+        leading: _backToLibrary(context),
         actions: [
           if (book != null)
             PopupMenuButton<String>(

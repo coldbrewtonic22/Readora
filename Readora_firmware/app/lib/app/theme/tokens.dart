@@ -13,6 +13,17 @@ abstract final class AppTokens {
   static const readingCoverHistory = Color(0xFF8F7125);
   static const readingCoverAudio = Color(0xFF694E72);
   static const readingCoverRadius = 3.0;
+  static const bookCoverSpine = Color(0x26000000);
+  static const bookCoverPalette = [
+    Color(0xFF2A5C4F),
+    Color(0xFF79483F),
+    Color(0xFF4C5977),
+    Color(0xFF765578),
+    Color(0xFF6C5837),
+    Color(0xFF3E6564),
+    Color(0xFF435237),
+    Color(0xFF785437),
+  ];
   static const readingAppBarHeight = 64.0;
   static const readingQuickSize = 56.0;
   static const readingSummaryHeight = 154.0;

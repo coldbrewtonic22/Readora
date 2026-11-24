@@ -4,7 +4,14 @@ abstract final class AppStrings {
   static const bookLookupRateLimited =
       'Nguồn tra cứu đang giới hạn lượt tìm. Bạn có thể thử lại hoặc nhập thông tin sách.';
   static const bookLookupUnavailable =
-      'Chưa tra cứu được ISBN. Bạn có thể nhập thông tin sách.';
+      'Chưa tra cứu được sách. Bạn có thể thử lại hoặc nhập thông tin sách.';
+  static const bookLookupNetworkError =
+      'Không thể kết nối nguồn tra cứu. Kiểm tra mạng rồi thử lại.';
+  static const googleBooksForbidden =
+      'Google Books từ chối yêu cầu. Kiểm tra quyền sử dụng Books API.';
+  static const googleBooksApiKeySetup =
+      'Để thử tìm sách, cấu hình GOOGLE_BOOKS_API_KEY trong env/dev.json rồi chạy hoặc build lại app.';
+  static const bookLookupSearchHint = 'Tìm theo tên hoặc tác giả';
   static const bookEdit = 'Sửa thông tin sách';
   static const bookUpdatePage = 'Cập nhật trang';
   static const bookTotalHours = 'Tổng giờ đọc';
@@ -271,7 +278,7 @@ abstract final class AppStrings {
   static const signIn = 'Đăng nhập';
   static const adminSignIn = 'Đăng nhập quản trị';
   static const adminSignInChecking = 'Đang xác thực…';
-  static const adminAccessRequired = 'Tài khoản chưa được cấp quyền.';
+  static const adminAccessRequired = 'Tài khoản chưa được cấp quyền quản trị';
   static const email = 'Email';
   static const displayName = 'Tên hiển thị';
   static const password = 'Mật khẩu';
@@ -296,6 +303,8 @@ abstract final class AppStrings {
   static const badCredentials = 'Email hoặc mật khẩu không đúng.';
   static const authOffline = 'Cần kết nối mạng để tiếp tục.';
   static const authUnavailable = 'Không thể xác thực lúc này. Hãy thử lại.';
+  static const authAccountDisabled =
+      'Tài khoản đã bị vô hiệu hóa. Hãy liên hệ quản trị viên.';
   static const googleUnavailable = 'Chưa thể đăng nhập với Google.';
   static const emailInUse = 'Email này đã được sử dụng.';
   static const emailInvalid = 'Nhập địa chỉ email hợp lệ.';
@@ -681,6 +690,7 @@ abstract final class AppStrings {
   static const audioLocal = 'Thêm sách nói từ máy';
   static const audioChooseFiles = 'Chọn file âm thanh';
   static const audioUnavailable = 'Chưa tải được sách nói. Hãy thử lại.';
+  static const audioNoContent = 'Sách này chưa có nội dung âm thanh.';
   static const audioFileMissing = 'File không có trên máy này.';
   static const audioSearch = 'Tìm theo tên hoặc tác giả (tiếng Anh)';
   static const audioByTitle = 'Tên';

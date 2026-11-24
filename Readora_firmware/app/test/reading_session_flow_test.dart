@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:readora/app/app.dart';
 import 'package:readora/app/router.dart';
@@ -306,6 +307,7 @@ void main() {
     'switch listen',
     'cancel switch',
     'delete',
+    'history back',
     'visual read',
   ]) {
     testWidgets('reading flow $mode', (tester) async {
@@ -316,7 +318,10 @@ void main() {
       addTearDown(tester.view.reset);
       final isSwitch = mode.contains('switch');
       final repo = FakeSessions(
-        isSwitch || mode == 'delete' || mode == 'visual read'
+        isSwitch ||
+                mode == 'delete' ||
+                mode == 'history back' ||
+                mode == 'visual read'
             ? fixture(
                 kind: mode == 'switch listen'
                     ? SessionKind.listen
@@ -396,6 +401,31 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('42:18'), findsOneWidget);
         await snapshot(tester, key, 'U10');
+      } else if (mode == 'history back') {
+        router.push('/profile');
+        await tester.pumpAndSettle();
+        router.push('/read/history');
+        await tester.pumpAndSettle();
+        final back = find.byIcon(Symbols.arrow_back_rounded);
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(router.state.matchedLocation, '/profile');
+
+        router.go('/read/history');
+        await tester.pumpAndSettle();
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(router.state.matchedLocation, '/home');
+
+        router.push('/read');
+        await tester.pumpAndSettle();
+        router.push('/read/finish');
+        await tester.pumpAndSettle();
+        await button(AppStrings.sessionSave);
+        expect(router.state.matchedLocation, '/read/history');
+        await tester.tap(back);
+        await tester.pumpAndSettle();
+        expect(router.state.matchedLocation, '/read');
       } else if (mode.contains('countdown')) {
         router.push('/nfc/tag/abcdef012345');
         await tester.pumpAndSettle();

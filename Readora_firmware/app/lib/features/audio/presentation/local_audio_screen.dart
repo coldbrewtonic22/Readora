@@ -154,6 +154,14 @@ class _LocalAudioScreenState extends ConsumerState<LocalAudioScreen> {
     }
   }
 
+  void _exit() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/library');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final id = widget.existingBookId;
@@ -163,7 +171,10 @@ class _LocalAudioScreenState extends ConsumerState<LocalAudioScreen> {
     if (id != null &&
         (existing == null || existing.draft.audio?.source != 'local')) {
       return Scaffold(
-        appBar: AppBar(title: const Text(AppStrings.audioRelink)),
+        appBar: AppBar(
+          leading: BackButton(onPressed: _exit),
+          title: const Text(AppStrings.audioRelink),
+        ),
         body: Center(
           child: library!.isLoading
               ? const CircularProgressIndicator()
@@ -203,7 +214,7 @@ class _LocalAudioScreenState extends ConsumerState<LocalAudioScreen> {
                     if (_step > 1) {
                       setState(() => _step--);
                     } else {
-                      context.pop();
+                      _exit();
                     }
                   },
           ),

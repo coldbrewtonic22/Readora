@@ -177,7 +177,7 @@ void main() {
 
     check.completeError(const AppException(AppStrings.adminAccessRequired));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.adminAccessRequired), findsOneWidget);
+    expect(find.text('Tài khoản chưa được cấp quyền quản trị'), findsOneWidget);
     expect(
       find.widgetWithText(FilledButton, AppStrings.signIn),
       findsOneWidget,

@@ -146,8 +146,8 @@ class AuthActions {
         'invalid-email' => AppStrings.emailInvalid,
         'invalid-credential' ||
         'wrong-password' ||
-        'user-not-found' ||
-        'user-disabled' when signingIn => AppStrings.badCredentials,
+        'user-not-found' when signingIn => AppStrings.badCredentials,
+        'user-disabled' => AppStrings.authAccountDisabled,
         _ => AppStrings.authUnavailable,
       };
       throw AppException(message, code: error.code, cause: error);

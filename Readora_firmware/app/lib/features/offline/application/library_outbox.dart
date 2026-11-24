@@ -187,6 +187,32 @@ class LibraryOutbox {
     return operation;
   }
 
+  Future<bool> saveBook(String id, Map<String, dynamic> fields) async {
+    await _ready;
+    if (_closed) throw const AppException(AppStrings.setupPending);
+    if (_writes.any((row) => row.isBook && row.id == id)) {
+      throw const AppException(AppStrings.duplicateBook);
+    }
+
+    try {
+      final savedId = await writeBook(
+        id,
+        fields,
+      ).timeout(const Duration(seconds: 5));
+      if (savedId != id) throw const AppException(AppStrings.duplicateBook);
+      return true;
+    } on TimeoutException {
+      // A late commit and a queued retry use the same document ID.
+    } on FirebaseException catch (error) {
+      if (error.code != 'unavailable' && error.code != 'deadline-exceeded') {
+        rethrow;
+      }
+    }
+
+    await add(LibraryWrite(id, true, fields));
+    return false;
+  }
+
   Future<void> add(LibraryWrite write) async {
     if (_closed) throw const AppException(AppStrings.setupPending);
     await _change((rows) {
@@ -300,17 +326,14 @@ class LibraryOutbox {
   }
 }
 
-Future<void> queueBook(
+Future<bool> saveBookWithOutbox(
   LibraryOutbox queue,
   FirestoreBooksRepository books,
   BookDraft draft,
   BookStatus status,
-) => queue.add(
-  LibraryWrite(
-    books.reserveId(draft.isbn13),
-    true,
-    FirestoreBooksRepository.creationFields(draft, status),
-  ),
+) => queue.saveBook(
+  books.reserveId(draft.isbn13),
+  FirestoreBooksRepository.creationFields(draft, status),
 );
 
 Future<void> queueEntry(

@@ -35,7 +35,11 @@ class _FinishReadingScreenState extends ConsumerState<FinishReadingScreen> {
             returnAfterSave: widget.returnAfterSave,
           )
         : Scaffold(
-            appBar: AppBar(title: const Text(AppStrings.sessionFinish)),
+            appBar: _readingDetailsBar(
+              context,
+              AppStrings.sessionFinish,
+              backTo: '/read',
+            ),
             body: const Center(child: Text(AppStrings.sessionUnavailable)),
           );
   }
@@ -107,6 +111,8 @@ class _FinishReadingFormState extends ConsumerState<_FinishReadingForm> {
       if (mounted) {
         if (widget.returnAfterSave) {
           context.pop(true);
+        } else if (context.canPop()) {
+          context.pushReplacement('/read/history');
         } else {
           context.go('/read/history');
         }
@@ -164,7 +170,11 @@ class _FinishReadingFormState extends ConsumerState<_FinishReadingForm> {
     ].join(' · ');
     void changePage(int page) => setState(() => _page.text = '$page');
     return Scaffold(
-      appBar: _readingDetailsBar(context, AppStrings.sessionFinish),
+      appBar: _readingDetailsBar(
+        context,
+        AppStrings.sessionFinish,
+        backTo: '/read',
+      ),
       body: Form(
         key: _form,
         child: ListView(

@@ -242,10 +242,20 @@ void main() {
     final version = find.text(AppStrings.profileVersion);
     await _show(tester, version);
     await harness.screenshot('U28-scroll');
+    for (var tap = 0; tap < 6; tap++) {
+      await tester.tap(version);
+    }
+    await tester.pump(const Duration(seconds: 3, milliseconds: 1));
+    await tester.tap(version);
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.profileDebugTitle), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+
     for (var tap = 0; tap < 7; tap++) {
       await tester.tap(version);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 150));
     }
+    await tester.pumpAndSettle();
     expect(find.text(AppStrings.profileDebugTitle), findsOneWidget);
     await tester.tap(find.text(AppStrings.profileDemoSeed));
     await tester.pumpAndSettle();

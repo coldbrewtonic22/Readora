@@ -6,6 +6,51 @@ import 'package:readora/features/offline/application/library_outbox.dart';
 
 void main() {
   test(
+    'book saves directly online, and only transient failures queue',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('readora-save-');
+      addTearDown(() => directory.delete(recursive: true));
+      final target = File('${directory.path}/queue.json');
+      var online = true;
+      final attempts = <String>[];
+      final queue = LibraryOutbox(
+        owner: 'reader-online-save',
+        file: Future.value(target),
+        authorize: () async => online,
+        writeBook: (id, fields) async {
+          attempts.add(id);
+          if (id == 'denied') {
+            throw FirebaseException(
+              plugin: 'firestore',
+              code: 'permission-denied',
+            );
+          }
+          if (!online) {
+            throw FirebaseException(plugin: 'firestore', code: 'unavailable');
+          }
+          return id;
+        },
+        writeEntry: (_, _) async {},
+        retryInterval: const Duration(hours: 1),
+      );
+      addTearDown(queue.close);
+
+      expect(await queue.saveBook('online', {'title': 'Online'}), isTrue);
+      await expectLater(
+        queue.saveBook('denied', {'title': 'Denied'}),
+        throwsA(isA<FirebaseException>()),
+      );
+      expect(await target.exists(), isFalse);
+
+      online = false;
+      expect(await queue.saveBook('offline', {'title': 'Offline'}), isFalse);
+      expect((await queue.watch().first).single.id, 'offline');
+      expect(attempts, ['online', 'denied', 'offline']);
+      expect(await target.exists(), isTrue);
+    },
+  );
+
+  test(
     'pending book and quote survive restart and merge onto a legacy ISBN',
     () async {
       final directory = await Directory.systemTemp.createTemp(

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:readora/features/lookup/data/book_lookup.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/strings/app_strings.dart';
 import '../domain/book.dart';
 import 'book_visuals.dart';
@@ -24,7 +25,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   List<BookDraft>? _results;
   int _request = 0;
   bool _loading = false;
-  bool _failed = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -40,7 +41,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
     final query = value.trim();
     setState(() {
       _loading = query.length >= 2;
-      _failed = false;
+      _error = null;
       _results = null;
     });
     if (query.length < 2) return;
@@ -55,24 +56,39 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   }
 
   Future<void> _search(String query, int request) async {
+    final lookup = ref.read(bookLookupServiceProvider);
     try {
-      final results = await ref
-          .read(bookLookupServiceProvider)
-          .search('intitle:$query');
-      if (mounted && request == _request) {
-        setState(() {
-          _results = results;
-          _loading = false;
-        });
+      var results = await lookup.search('intitle:$query');
+      if (!mounted || request != _request) return;
+      if (results.isEmpty) {
+        results = await lookup.search('inauthor:$query');
       }
+      if (!mounted || request != _request) return;
+      setState(() {
+        _results = results;
+        _loading = false;
+      });
+    } on AppException catch (error) {
+      final needsKey =
+          !lookup.hasGoogleBooksApiKey &&
+          (error.code == '429' || error.code == '403');
+      _showError(
+        request,
+        needsKey
+            ? '${error.message}\n${AppStrings.googleBooksApiKeySetup}'
+            : error.message,
+      );
     } on Exception {
-      if (mounted && request == _request) {
-        setState(() {
-          _loading = false;
-          _failed = true;
-        });
-      }
+      _showError(request, AppStrings.bookLookupUnavailable);
     }
+  }
+
+  void _showError(int request, String message) {
+    if (!mounted || request != _request) return;
+    setState(() {
+      _loading = false;
+      _error = message;
+    });
   }
 
   Future<void> _next(String path, {BookDraft? draft}) async {
@@ -150,7 +166,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
             onChanged: _onQuery,
             onSubmitted: (value) => _onQuery(value, immediate: true),
             decoration: InputDecoration(
-              hintText: 'Tìm theo tên sách',
+              hintText: AppStrings.bookLookupSearchHint,
               prefixIcon: const Icon(Symbols.search, size: 21),
               suffixIcon: _input.text.isEmpty
                   ? null
@@ -176,11 +192,13 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           ),
           const SizedBox(height: 20),
           if (_loading) const LinearProgressIndicator(),
-          if (_failed)
+          if (_error case final message?) ...[
+            Text(message),
             TextButton(
               onPressed: () => _onQuery(_input.text, immediate: true),
-              child: const Text('Chưa tìm được sách. Thử lại'),
+              child: const Text(AppStrings.retry),
             ),
+          ],
           if (results?.isEmpty == true)
             const Padding(
               padding: EdgeInsets.all(12),

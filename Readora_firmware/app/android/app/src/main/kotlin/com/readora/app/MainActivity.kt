@@ -42,6 +42,15 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/notifications")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "requestPermission") {
+                    requestNotificationPermissionOnce()
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
         checkinChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/checkin_reminder")
             .apply {
                 setMethodCallHandler { call, result ->
@@ -90,7 +99,7 @@ class MainActivity : AudioServiceActivity() {
                                     .putExtra("seconds", call.argument<Number>("seconds")?.toLong() ?: 0L)
                                     .putExtra("paused", call.argument<Boolean>("paused") ?: false)
                                 startForegroundService(serviceIntent)
-                                requestReadingNotificationPermission()
+                                requestNotificationPermissionOnce()
                                 result.success(null)
                             } catch (error: RuntimeException) {
                                 result.error("reading_timer_unavailable", error.message, null)
@@ -264,7 +273,7 @@ class MainActivity : AudioServiceActivity() {
         readingTimerChannel?.invokeMethod("finishAvailable", null)
     }
 
-    private fun requestReadingNotificationPermission() {
+    private fun requestNotificationPermissionOnce() {
         if (Build.VERSION.SDK_INT < 33 || !resumed ||
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         ) return

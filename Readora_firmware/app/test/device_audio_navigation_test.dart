@@ -167,6 +167,18 @@ class DemoController implements AudioController {
   }
 
   @override
+  Future<void> seekTo(Duration position, {int? index}) =>
+      player.seek(position, index: index);
+
+  @override
+  Future<void> selectTrack(int index) => seekTo(Duration.zero, index: index);
+
+  @override
+  Future<void> retry() async {
+    await player.load();
+  }
+
+  @override
   bool completed(int index) => index < 11;
   @override
   int sleepMinutes = 0;

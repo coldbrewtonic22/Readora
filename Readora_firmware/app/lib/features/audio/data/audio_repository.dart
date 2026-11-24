@@ -419,11 +419,15 @@ class LocalAudioImporter {
             : '';
         final relative = '$caseId/$index$extension';
         final target = '${root.path}/audio/$relative';
-        final sink = File(target).openWrite();
+        final copied = File(target);
+        final sink = copied.openWrite();
         try {
           await sink.addStream(file.readAsByteStream());
         } finally {
           await sink.close();
+        }
+        if (await copied.length() == 0) {
+          throw const AppException(AppStrings.audioUnavailable);
         }
         final durationMs = await metadata.invokeMethod<int>(
           'durationMs',

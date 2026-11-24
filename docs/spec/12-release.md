@@ -141,3 +141,23 @@ $adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
 - `app/build/firebase-audio-review/Readora-Android-Firebase.apk` dùng cấu hình Firebase thật `readora-cf9a0`, gồm các bản sửa tra ISBN và sách nói hiện tại. APK ARM64 đã được ký bằng khóa nhóm, SHA-1 trùng cấu hình Firebase. Bản này dùng cho đăng ký tài khoản trên điện thoại.
 - APK đã cài và mở trên Pixel_10_2. Firebase Auth nhận yêu cầu đăng nhập kiểm tra và trả lỗi thông tin đăng nhập như mong đợi. Màn Tạo tài khoản mở được. Đã tạo một tài khoản đọc thử và xác nhận đăng nhập Email/Password qua Firebase Auth. Còn cần thử đăng ký trong app trên điện thoại thật và xác nhận hồ sơ Firestore được tạo.
 - `app/build/demo-audio-review/Readora-Demo-Audio-R2.apk` ký QA, chọn **Mở bản thử điều hướng → Vào chế độ đọc** để thử LibriVox và file MP3. Chức năng tạo tài khoản cần APK Firebase. Kết quả thử nghe ở [spec sách nói](08-audiobook.md).
+
+## Google Books API key
+
+Tạo key cho Books API của dự án. Để chạy dev, sao chép `app/env/dev.example.json` thành `app/env/dev.json`, điền `GOOGLE_BOOKS_API_KEY` rồi chạy từ thư mục `app`.
+
+~~~powershell
+flutter run --dart-define-from-file=env/dev.json
+~~~
+
+Khi build APK Firebase của nhóm, đặt cùng trường trong file cấu hình cục bộ truyền cho `-FirebaseConfig`. Bản ký dùng `READORA_RELEASE_SHA1` để gửi thông tin chứng chỉ khi gọi Google Books. Lưu key thật trong file cục bộ được Git bỏ qua. Tên cấu hình cũ `READORA_GOOGLE_BOOKS_KEY` vẫn được đọc nếu trường mới để trống. [Cấu hình Books API](https://developers.google.com/books/docs/v1/using#APIKey)
+
+## APK Android Firebase · 22/11/2026
+
+Tệp build cục bộ `app/build/reader-review-20261122/Readora-Android-Firebase-20261122.apk` chạy trên Android ARM64 và dùng Firebase `readora-cf9a0`. Chữ ký APK khớp SHA-1 của khóa nhóm. Bản này chứa các sửa đổi C07, LOOKUP, T14, BookCover, OCR và U28. Flutter analyze báo 0 issues và 100 test Flutter đã qua. Bản build này dùng cấu hình Google Books chưa có API key. [Chi tiết bản sửa](01-features.md#rà-apk-android--22112026)
+
+- Bản đóng lại `app/build/reader-review-20261122/readora version 2.0.apk` dùng Firebase `readora-cf9a0` và có Google Books API key từ cấu hình cục bộ. Đã xác minh APK ARM64 và chữ ký khóa nhóm. Google Books trả HTTP 200 và có kết quả khi tìm theo tên Fantastic Mr Fox và tra ISBN `9780140328721` bằng cấu hình của bản build.
+
+## APK QA điều hướng và sách nói · 24/11/2026
+
+`app/build/Readora-Audio-QA-20261124.apk` là bản ARM64 dùng cấu hình demo và chữ ký QA. Đã xác minh biểu tượng thông báo, Play/Pause và chuyển chương có mặt trong bảng tài nguyên của APK release. Flutter analyze báo 0 issues và 104 test đạt. Cần thử thao tác phát nền và thông báo trên Android thật. [Chi tiết sách nói](08-audiobook.md#ổn-định-trình-phát-android--24112026)

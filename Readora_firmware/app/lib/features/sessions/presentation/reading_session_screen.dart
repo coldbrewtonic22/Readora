@@ -151,8 +151,10 @@ class _ReadingScreenState extends ConsumerState<ReadingScreen> {
     }
     if (session == null || session.kind != SessionKind.read || choosing) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text(AppStrings.read),
+        appBar: _readingDetailsBar(
+          context,
+          AppStrings.read,
+          backTo: '/home',
           actions: [
             IconButton(
               tooltip: AppStrings.sessionHistory,

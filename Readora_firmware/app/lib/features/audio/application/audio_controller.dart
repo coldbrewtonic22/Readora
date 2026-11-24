@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
@@ -87,14 +88,17 @@ class AudioController {
       onDetach: () => unawaited(_persist(sync: true)),
     );
     _advance = player.positionDiscontinuityStream.listen((event) {
+      if (!_canUsePlayer || _changingTimeline || _validTrack == null) return;
       if (event.reason == PositionDiscontinuityReason.autoAdvance) {
-        if (event.previousEvent.currentIndex case final index?) {
+        if (_isValidIndex(event.previousEvent.currentIndex)) {
+          final index = event.previousEvent.currentIndex!;
           _completed.add(index);
         }
         if (_sleepMinutes == -1) unawaited(_sleepNow());
       }
-      if (event.previousEvent.currentIndex != event.event.currentIndex) {
-        unawaited(_persist(sync: true));
+      final next = event.event.currentIndex;
+      if (next != null && next != event.previousEvent.currentIndex) {
+        _saveTrackChange(next);
       }
     });
     _playing = player.playingStream.listen((playing) {
@@ -118,9 +122,14 @@ class AudioController {
       );
     });
     _processing = player.processingStateStream.listen((state) {
-      if (state == ProcessingState.completed) {
-        if (player.currentIndex case final index?) _completed.add(index);
-        unawaited(_background(_finishBook));
+      if (!_canUsePlayer || _changingTimeline) return;
+      if (state == ProcessingState.ready && _trackToSave != null) {
+        unawaited(_persist(sync: true, expectedTrack: _trackToSave));
+      } else if (state == ProcessingState.completed) {
+        if (_validTrack case final index?) {
+          _completed.add(index);
+          unawaited(_background(_finishBook));
+        }
       }
     });
   }
@@ -132,12 +141,27 @@ class AudioController {
   Future<void> _pending = Future.value();
   Future<void> _localWrite = Future.value();
   bool _disposed = false;
+  bool _changingTimeline = false;
+  int? _trackToSave;
+  Timer? _seekTimer;
+  Completer<void>? _relativeSeek;
+  int _seekSeconds = 0;
 
   bool get _canUsePlayer =>
       !_disposed &&
       _ref.mounted &&
       _owner != null &&
       _ref.read(activeAccountIdProvider) == _owner;
+
+  bool _isValidIndex(int? index) =>
+      index != null &&
+      index >= 0 &&
+      index < (book?.draft.audio?.tracks.length ?? 0);
+
+  int? get _validTrack {
+    final index = player.currentIndex;
+    return _isValidIndex(index) ? index : null;
+  }
 
   void _requireAccess() {
     if (!_canUsePlayer) throw const AppException(AppStrings.audioUnavailable);
@@ -184,16 +208,20 @@ class AudioController {
     }
   }
 
-  Future<void> open(Book target) => _serialize(() => _open(target));
+  Future<void> open(Book target) {
+    _cancelRelativeSeek();
+    return _serialize(() => _open(target));
+  }
 
   Future<void> _open(Book target) async {
     await _previousDisposal;
     _requireAccess();
-    if (book?.id == target.id && player.audioSources.isNotEmpty) return;
     final data = target.draft.audio;
     if (data == null || data.tracks.isEmpty) {
-      throw const AppException(AppStrings.audioUnavailable);
+      throw const AppException(AppStrings.audioNoContent);
     }
+    if (book?.id == target.id && player.audioSources.isNotEmpty) return;
+    final cover = Uri.tryParse(target.draft.coverUrl ?? '');
     final root = data.source == 'local'
         ? await getApplicationDocumentsDirectory()
         : null;
@@ -215,8 +243,7 @@ class AudioController {
           : (remote?.scheme == 'https' && remote?.hasAuthority == true
                 ? remote
                 : null);
-      if (uri == null ||
-          (uri.isScheme('file') && !await File.fromUri(uri).exists())) {
+      if (uri == null || (uri.isScheme('file') && !await _playableFile(uri))) {
         throw const AppException(AppStrings.audioFileMissing);
       }
       sources.add(
@@ -226,8 +253,13 @@ class AudioController {
             id: '${target.id}:$index',
             title: track.title,
             album: target.title,
-            artist: target.authors.join(', '),
-            artUri: Uri.tryParse(target.draft.coverUrl ?? ''),
+            artist: target.authors.isEmpty ? null : target.authors.join(', '),
+            duration: track.durationSec > 0
+                ? Duration(seconds: track.durationSec)
+                : null,
+            artUri: cover?.scheme == 'https' && cover?.hasAuthority == true
+                ? cover
+                : null,
           ),
         ),
       );
@@ -251,11 +283,13 @@ class AudioController {
     );
     final last = local?.position ?? Duration(seconds: data.positionSec);
     _completed.clear();
-    await player.setAudioSources(
-      sources,
-      initialIndex: index,
-      initialPosition: last.isNegative ? Duration.zero : last,
-    );
+    await _changeTimeline(() async {
+      await player.setAudioSources(
+        sources,
+        initialIndex: index,
+        initialPosition: last.isNegative ? Duration.zero : last,
+      );
+    });
     _requireAccess();
     await player.setSpeed(
       (local?.speed ?? data.playbackSpeed).clamp(0.75, 2.0),
@@ -285,6 +319,11 @@ class AudioController {
     });
   }
 
+  Future<bool> _playableFile(Uri uri) async {
+    final file = File.fromUri(uri);
+    return await file.exists() && await file.length() > 0;
+  }
+
   Future<void> toggle() => _toggle();
 
   Future<void> playAfterReading(String sessionId) =>
@@ -293,6 +332,9 @@ class AudioController {
   Future<void> _toggle({String? finishedReadingId}) => _serialize(() async {
     final target = book;
     if (!_canUsePlayer || target == null) return;
+    if (_validTrack == null) {
+      throw const AppException(AppStrings.audioUnavailable);
+    }
     if (player.playing && !_finished) {
       await player.pause();
       await _recordPause();
@@ -301,7 +343,9 @@ class AudioController {
     if (_finished) {
       await player.pause();
       if (_sessionId case final id?) await _endSession(id, at: _finishedAt);
-      await player.seek(Duration.zero);
+      final index = _validTrack;
+      if (index == null) throw const AppException(AppStrings.audioUnavailable);
+      await _seek(Duration.zero, index);
       _finished = false;
       _finishedAt = null;
     }
@@ -312,7 +356,19 @@ class AudioController {
         return _background(_recordPause);
       }),
     );
+    unawaited(_requestNotificationPermission());
   });
+
+  Future<void> _requestNotificationPermission() async {
+    const notifications = MethodChannel('readora/notifications');
+    try {
+      await notifications.invokeMethod<void>('requestPermission');
+    } on MissingPluginException {
+      // The permission channel is Android-only.
+    } on PlatformException catch (error) {
+      debugPrint('Could not request notification permission: ${error.code}');
+    }
+  }
 
   Future<void> _beginListening(Book target, {String? finishedReadingId}) async {
     _requireAccess();
@@ -355,9 +411,13 @@ class AudioController {
       if (_sessionId case final id?) {
         if (_pausedAt != null) await repo.resume(id, at: now);
       } else {
+        final index = _validTrack;
+        if (index == null) {
+          throw const AppException(AppStrings.audioUnavailable);
+        }
         final created = await repo.startListen(
           book: target,
-          track: player.currentIndex ?? 0,
+          track: index,
           positionSec: player.position.inSeconds,
         );
         _requireAccess();
@@ -427,14 +487,15 @@ class AudioController {
     bool usePosition = true,
   }) async {
     _requireAccess();
+    final point = usePosition ? _positionSnapshot() : null;
     await _ref
         .read(sessionsRepositoryProvider)
         .end(
           id,
           at: at,
-          endTrack: usePosition ? player.currentIndex : null,
-          endPositionSec: usePosition ? player.position.inSeconds : null,
-          playbackSpeed: usePosition ? player.speed : null,
+          endTrack: point?.track,
+          endPositionSec: point?.position.inSeconds,
+          playbackSpeed: point?.speed,
         );
     _closedSessionId = id;
     if (_sessionId == id) {
@@ -468,29 +529,120 @@ class AudioController {
 
   Future<void> flushPosition() => _persist(sync: true);
 
-  Future<void> seekBy(int seconds) => player.seek(
-    Duration(
-      seconds: (player.position.inSeconds + seconds).clamp(
-        0,
-        player.duration?.inSeconds ?? (1 << 30),
-      ),
-    ),
-  );
+  Future<void> selectTrack(int index) => seekTo(Duration.zero, index: index);
 
-  Future<void> setSpeed(double speed) async {
-    await player.setSpeed(speed);
-    await _persist(sync: true);
+  Future<void> seekTo(Duration position, {int? index}) {
+    _cancelRelativeSeek();
+    final target = book;
+    final track = index ?? _validTrack;
+    return _serialize(() async {
+      if (!_canUsePlayer || !identical(book, target) || track == null) return;
+      await _seek(position, track);
+    });
   }
 
-  Future<void> _persist({bool sync = false}) async {
-    final id = book?.id;
-    if (!_canUsePlayer || id == null) return;
-    final point = AudioPosition(
-      player.currentIndex ?? 0,
-      player.position,
-      player.speed,
-      _clock(),
+  Future<void> _seek(Duration position, int index) async {
+    if (!_isValidIndex(index) || index >= player.audioSources.length) return;
+    final previous = _validTrack;
+    final duration = previous == index
+        ? player.duration
+        : Duration(seconds: book!.draft.audio!.tracks[index].durationSec);
+    final target = position.isNegative
+        ? Duration.zero
+        : duration != null && duration > Duration.zero && position > duration
+        ? duration
+        : position;
+    await _changeTimeline(
+      () => player.seek(target, index: previous == index ? null : index),
     );
+    if (previous != index) _saveTrackChange(index);
+  }
+
+  Future<void> retry() => _serialize(() async {
+    if (!_canUsePlayer || book == null) return;
+    await _changeTimeline(() async {
+      await player.load();
+    });
+  });
+
+  Future<void> _changeTimeline(Future<void> Function() change) async {
+    _changingTimeline = true;
+    try {
+      await change();
+    } catch (error) {
+      debugPrint('Audio timeline change failed: ${error.runtimeType}');
+      throw const AppException(AppStrings.audioUnavailable);
+    } finally {
+      _changingTimeline = false;
+    }
+  }
+
+  Future<void> seekBy(int seconds) {
+    final target = book;
+    final track = _validTrack;
+    if (!_canUsePlayer || track == null) return Future.value();
+
+    final result = _relativeSeek ??= Completer<void>();
+    _seekSeconds += seconds;
+    _seekTimer?.cancel();
+    _seekTimer = Timer(const Duration(milliseconds: 120), () {
+      final offset = _seekSeconds;
+      _relativeSeek = null;
+      _seekSeconds = 0;
+      unawaited(
+        _serialize(() async {
+          if (!_canUsePlayer ||
+              !identical(book, target) ||
+              _validTrack != track ||
+              player.processingState != ProcessingState.ready) {
+            return;
+          }
+          final duration = player.duration ?? Duration.zero;
+          if (duration <= Duration.zero || offset == 0) return;
+          await _seek(player.position + Duration(seconds: offset), track);
+        }).then(result.complete, onError: result.completeError),
+      );
+    });
+    return result.future;
+  }
+
+  void _cancelRelativeSeek() {
+    _seekTimer?.cancel();
+    _relativeSeek?.complete();
+    _relativeSeek = null;
+    _seekSeconds = 0;
+  }
+
+  Future<void> setSpeed(double speed) => _serialize(() async {
+    if (!_canUsePlayer || book == null) return;
+    await player.setSpeed(speed);
+    await _persist(sync: true);
+  });
+
+  void _saveTrackChange(int index) {
+    if (!_canUsePlayer || _validTrack != index) return;
+    _trackToSave = index;
+    unawaited(_persist(sync: true, expectedTrack: index));
+  }
+
+  AudioPosition? _positionSnapshot({int? expectedTrack}) {
+    if (!_canUsePlayer || _changingTimeline) return null;
+    final track = _validTrack;
+    final state = player.processingState;
+    if (track == null ||
+        (expectedTrack != null && track != expectedTrack) ||
+        (state != ProcessingState.ready &&
+            state != ProcessingState.completed)) {
+      return null;
+    }
+    return AudioPosition(track, player.position, player.speed, _clock());
+  }
+
+  Future<void> _persist({bool sync = false, int? expectedTrack}) async {
+    final id = book?.id;
+    final point = _positionSnapshot(expectedTrack: expectedTrack);
+    if (id == null || point == null) return;
+    if (sync && _trackToSave == point.track) _trackToSave = null;
     final cache = _ref.read(audioPositionCacheProvider);
     final write = _localWrite.then((_) => cache.save(_owner!, id, point));
     _localWrite = write.then<void>(
@@ -583,7 +735,10 @@ class AudioController {
     }
   }
 
-  Future<void> stop() => _serialize(_stop);
+  Future<void> stop() {
+    _cancelRelativeSeek();
+    return _serialize(_stop);
+  }
 
   Future<void> _stop() async {
     if (!_canUsePlayer || book == null) return;
@@ -596,6 +751,7 @@ class AudioController {
     if (!_canUsePlayer) return;
     await player.stop();
     book = null;
+    _trackToSave = null;
     _ref.read(openedAudioBookProvider.notifier).set(null);
     _progress?.cancel();
     sleepAfter(null);
@@ -604,6 +760,7 @@ class AudioController {
   Future<void> dispose() async {
     _disposed = true;
     _lifecycle.dispose();
+    _cancelRelativeSeek();
     _sessionId = null;
     book = null;
     _progress?.cancel();

@@ -347,11 +347,13 @@ class _AudioSeekBar extends StatelessWidget {
 class _ChapterSheet extends StatefulWidget {
   const _ChapterSheet({
     required this.controller,
+    required this.tracks,
     required this.initialTimer,
     required this.onChapter,
     required this.onTimer,
   });
   final AudioController controller;
+  final List<AudioTrack> tracks;
   final bool initialTimer;
   final ValueChanged<int> onChapter, onTimer;
 
@@ -368,8 +370,12 @@ class _ChapterSheetState extends State<_ChapterSheet> {
   );
   late final _scroll = ScrollController(
     initialScrollOffset:
-        ((widget.controller.player.currentIndex ?? 0) - 2).clamp(0, 500) *
-        _rowHeight,
+        (_selected - 2).clamp(0, widget.tracks.length - 1) * _rowHeight,
+  );
+
+  int get _selected => (widget.controller.player.currentIndex ?? 0).clamp(
+    0,
+    widget.tracks.length - 1,
   );
 
   @override
@@ -382,8 +388,8 @@ class _ChapterSheetState extends State<_ChapterSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final controller = widget.controller;
-    final tracks = controller.book!.draft.audio!.tracks;
-    final selected = controller.player.currentIndex ?? 0;
+    final tracks = widget.tracks;
+    final selected = _selected;
     return FractionallySizedBox(
       heightFactor: .66,
       child: SafeArea(

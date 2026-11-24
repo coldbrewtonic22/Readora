@@ -123,8 +123,8 @@ class _BookFormScreenState extends ConsumerState<BookFormScreen> {
             throw const AppException(AppStrings.duplicateBook);
           }
         }
-        await queueBook(queue, books, draft, _status);
-        if (mounted) {
+        final synced = await saveBookWithOutbox(queue, books, draft, _status);
+        if (!synced && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text(AppStrings.librarySavedLocally)),
           );

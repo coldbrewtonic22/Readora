@@ -336,8 +336,8 @@ class _EntryComposeScreenState extends ConsumerState<EntryComposeScreen> {
       const SizedBox(height: 8),
       TextField(
         controller: _body,
-        minLines: isQuote && !audio ? 2 : 3,
-        maxLines: 8,
+        minLines: widget.ocrText != null ? 4 : (isQuote && !audio ? 2 : 3),
+        maxLines: widget.ocrText != null ? 10 : 8,
         maxLength: 10000,
         decoration: _entryField(
           colors,

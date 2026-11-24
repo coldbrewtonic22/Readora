@@ -44,7 +44,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | C04 | Đăng ký | Quân | Tên hiển thị, email, mật khẩu, nhập lại mật khẩu; lỗi ngay dưới ô |
 | C05 | Quên mật khẩu | Quân | Email → Gửi liên kết; trạng thái đã gửi |
 | C06 | Tài khoản bị khoá | Quân | Biểu tượng `lock`, email, lý do khoá ("Spam đơn bookmark" — Gia Bảo), "Nếu bạn nghĩ đây là nhầm lẫn, liên hệ admin@readora.app.", Đăng xuất (Primary), Sao chép email admin (Text) |
-| C07 | Đăng nhập quản trị | Quân | Email/mật khẩu, hiện/ẩn mật khẩu, Quên mật khẩu → C05, Về đăng nhập → C03. Khi xác thực, khoá nút và ô nhập. Báo lỗi chung nếu sai thông tin, báo chưa có quyền cho hồ sơ User hoặc thiếu hồ sơ. Admin hoạt động → A01, Admin bị khoá → C06. |
+| C07 | Đăng nhập quản trị | Quân | Email/mật khẩu, hiện/ẩn mật khẩu, Quên mật khẩu → C05, Về đăng nhập → C03. Khi xác thực, khoá nút và ô nhập. Báo lỗi chung nếu sai thông tin, báo "Tài khoản chưa được cấp quyền quản trị" cho hồ sơ User hoặc thiếu hồ sơ. Admin hoạt động → A01, Admin bị khoá → C06. |
 
 ## 3. Màn hình người dùng
 
@@ -53,7 +53,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | U01 | Trang chủ | Huy | "Chào buổi tối, Lan Chi" + avatar + kính lúp; thẻ Streak (12 ngày) và thẻ Hôm nay (vòng tiến độ 42/60 phút); thẻ Góc đọc (LED Ring nhỏ, tên, pill trạng thái, đèn); carousel Đang đọc (Karamazov, Sapiens, Chiến tranh và hòa bình — sách nói có nút "Nghe tiếp"); QuoteCard ngẫu nhiên; lối tắt Thêm sách, Check-in |
 | U02 | Thư viện | Huy | Tab Đang đọc 3 · Muốn đọc 3 · Đã đọc 15 · Bỏ dở 1; chip lọc định dạng (Sách giấy · Ebook · Sách nói) + thể loại; sắp xếp; lưới/danh sách; nút "Tác giả"; FAB Thêm sách |
 | U03 | Tác giả | Huy | Danh sách A–Z kèm số sách (Fyodor Dostoevsky · 4); chạm → danh sách sách |
-| U04 | Thêm sách | Huy | 4 lựa chọn lớn: Quét mã ISBN · Tìm theo tên · Nhập tay · **Sách nói**; ô tìm theo tên + kết quả Google Books. Chọn Sách nói → sheet: "Tìm trên LibriVox" / "Chọn file từ máy" |
+| U04 | Thêm sách | Huy | 4 lựa chọn lớn: Quét mã ISBN · Tìm theo tên · Nhập tay · **Sách nói**; ô tìm theo tên hoặc tác giả + kết quả Google Books. Lỗi nguồn hiện riêng với trạng thái kết quả trống. Chọn Sách nói → sheet: "Tìm trên LibriVox" / "Chọn file từ máy" |
 | U05 | Quét ISBN | Quân | Camera, khung quét, đèn flash, nhập ISBN tay, trạng thái "Đang tra cứu…" |
 | U06 | Thông tin sách (form) | Huy | Bìa, tên, tên gốc, tác giả (chip), ISBN, số trang, NXB, năm, định dạng, thể loại, trạng thái, ngày; nhãn nguồn dữ liệu |
 | U07 | Chi tiết sách | Huy | Header bìa L + tên (display) + tên gốc + tác giả + sao; tiến độ; số liệu (giờ, phiên, tốc độ); bookmark; nút chính; tab Sổ tay / Phiên đọc. **Biến thể sách nói:** tiến độ theo thời lượng ("còn 54 giờ 20 phút"), nút "Nghe tiếp", tab **Chương**, dòng "Sách nói từ LibriVox — miền công cộng" hoặc "File trên máy này" |
@@ -277,3 +277,9 @@ C03 thêm logo Google theo yêu cầu nhận diện chính thức. U06 và U14 g
 C03 → **Đăng nhập quản trị** → C07. Admin đang hoạt động đi A01. Admin bị khoá đi C06. Tài khoản thường sau khi xác thực ở C07 nhận thông báo và ở lại màn sau khi app đóng phiên. C05 quay về màn đăng nhập đã mở nó.
 
 [Mockup C07](https://www.figma.com/design/n7yvB3b9aKqX64p5fFQVZN/Readora---Mockup?node-id=136-204) · [Ảnh so sánh Android và Figma](../../Readora_firmware/app/build/admin-auth-review/Readora-C03-C07-Figma-Android.png)
+
+## Quay lại từ các màn đọc và sách nói · 24/11/2026
+
+- **U12** hiển thị nút quay lại theo Figma. Nút trở về màn đã mở U12 hoặc về Trang chủ khi U12 là màn gốc. Sau khi lưu phiên, U11 được thay bằng U12 và giữ màn phía dưới nếu có.
+- **U10, U11, U07, U32** có lối quay lại cả khi màn đứng một mình. U07 và U32 dùng Thư viện làm đích khi không còn màn trước. U11 về màn Đọc trong trường hợp đó.
+- Đã rà các route toàn màn hình và các luồng điều hướng thay màn của người đọc và quản trị. Kiểm thử Flutter xác nhận nút U12 trở về Hồ sơ sau khi mở từ Hồ sơ và về Trang chủ khi mở trực tiếp.

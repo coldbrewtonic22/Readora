@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:readora/core/errors/app_exception.dart';
+import 'package:readora/core/strings/app_strings.dart';
 import 'package:readora/features/audio/application/audio_controller.dart';
 import 'package:readora/features/audio/data/audio_repository.dart';
 import 'package:readora/features/audio/domain/audio_book_data.dart';
@@ -202,6 +204,101 @@ void main() {
     },
   );
 
+  testWidgets('A new audiobook requires a playlist before loading audio', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    addTearDown(harness.scope.dispose);
+    final missing = Book(
+      'empty',
+      const BookDraft(title: 'Empty', format: BookFormat.audio),
+      BookStatus.reading,
+    );
+    await expectLater(
+      harness.controller.open(missing),
+      throwsA(
+        isA<AppException>().having(
+          (error) => error.message,
+          'message',
+          AppStrings.audioNoContent,
+        ),
+      ),
+    );
+    expect(harness.player.audioSources, isEmpty);
+    await harness.controller.open(_book);
+    await harness.controller.toggle();
+    expect(harness.player.playing, isTrue);
+  });
+
+  testWidgets(
+    'Switching chapters avoids stale position writes and handles failed seeks',
+    (tester) async {
+      final harness = _Harness();
+      addTearDown(harness.scope.dispose);
+      final controller = harness.controller;
+      final player = harness.player;
+      await controller.open(_book);
+      player.position = const Duration(seconds: 21);
+      await controller.flushPosition();
+
+      await controller.selectTrack(-1);
+      await controller.selectTrack(2);
+      expect(player.seeks, isEmpty);
+
+      player.onSeek = () => throw StateError('Native seek failed');
+      await expectLater(
+        controller.selectTrack(1),
+        throwsA(isA<AppException>()),
+      );
+      expect((await harness.cache.load('reader', _book.id))?.track, 0);
+
+      player.onSeek = () async {
+        player.currentIndex = -1;
+        player.processingState = ProcessingState.buffering;
+        await controller.flushPosition();
+        final saved = await harness.cache.load('reader', _book.id);
+        expect(saved?.track, 0);
+        expect(saved?.position.inSeconds, 21);
+        player.processingState = ProcessingState.ready;
+      };
+      await controller.selectTrack(1);
+      await controller.flushPosition();
+      final saved = await harness.cache.load('reader', _book.id);
+      expect(saved?.track, 1);
+      expect(saved?.position, Duration.zero);
+    },
+  );
+
+  testWidgets('Relative seeks preserve precision and combine rapid taps', (
+    tester,
+  ) async {
+    final harness = _Harness();
+    addTearDown(harness.scope.dispose);
+    await harness.controller.open(_book);
+    harness.player.position = const Duration(milliseconds: 12250);
+    final rewind = harness.controller.seekBy(-10);
+    await tester.pump(const Duration(milliseconds: 120));
+    await rewind;
+    expect(harness.player.position, const Duration(milliseconds: 2250));
+
+    final rapid = [
+      harness.controller.seekBy(-10),
+      harness.controller.seekBy(-10),
+    ];
+    await tester.pump(const Duration(milliseconds: 120));
+    await Future.wait(rapid);
+    expect(harness.player.seeks, [
+      const Duration(milliseconds: 2250),
+      Duration.zero,
+    ]);
+
+    harness.player.position = const Duration(seconds: 179);
+    final advance = harness.controller.seekBy(30);
+    await tester.pump(const Duration(milliseconds: 120));
+    await advance;
+    expect(harness.player.position, harness.player.duration);
+  });
+
   testWidgets('Preview playback works without a Firebase listening session', (
     tester,
   ) async {
@@ -394,6 +491,21 @@ class _Player implements AudioPlayer {
   int? currentIndex;
   @override
   Duration position = Duration.zero;
+  @override
+  Duration get duration => const Duration(minutes: 3);
+  final seeks = <Duration>[];
+  Future<void> Function()? onSeek;
+
+  @override
+  Future<void> seek(Duration? position, {int? index}) async {
+    await onSeek?.call();
+    currentIndex = index ?? currentIndex;
+    if (position != null) {
+      this.position = position;
+      seeks.add(position);
+    }
+  }
+
   @override
   double speed = 1;
   @override

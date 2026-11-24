@@ -44,7 +44,13 @@ PreferredSizeWidget _readingDetailsBar(
   BuildContext context,
   String title, {
   List<Widget>? actions,
+  required String backTo,
 }) => AppBar(
+  leading: IconButton(
+    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+    icon: const Icon(Symbols.arrow_back_rounded),
+    onPressed: () => _returnFromReading(context, backTo),
+  ),
   title: Text(title),
   toolbarHeight: AppTokens.readingAppBarHeight,
   titleSpacing: 0,
@@ -58,6 +64,14 @@ PreferredSizeWidget _readingDetailsBar(
   ),
   actions: actions,
 );
+
+void _returnFromReading(BuildContext context, String fallback) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go(fallback);
+  }
+}
 
 const _readingLabel = TextStyle(
   fontFamily: 'Be Vietnam Pro',

@@ -148,7 +148,8 @@ class BookLookupService {
   /// catalog → Google Books → OpenLibrary. null nếu cả hai nguồn ngoài đều không có kết quả.
   /// Nếu chưa tìm được và có lỗi nguồn, trả lỗi để UI hiện cách nhập tay.
   Future<BookDraft?> byIsbn(String isbn13);
-  /// Google Books, tối đa 20 kết quả.
+  /// Google Books, tối đa 20 kết quả. Query nhận Unicode đã nhập.
+  /// Lỗi 429/403 giữ mã HTTP trong AppException để U04 nêu đúng nguyên nhân.
   Future<List<BookDraft>> search(String query);
   /// Ghi catalog/{isbn13} (verified = false) nếu chưa có. Gọi sau khi user lưu sách.
   Future<void> cacheToCatalog(BookDraft draft, String uid);
@@ -411,7 +412,7 @@ class AdminRepository {
 
 - `EntryComposeScreen` tiếp tục gọi `EntriesRepository.create(EntryDraft)` và `update(Entry)` qua provider. Màn chi tiết đóng dấu yêu thích qua phương thức bổ sung `setFavorite(String entryId, bool favorite)` trên cùng repository.
 - `EntrySearchQuery` là logic Dart thuần trong `features/entries/domain/`. Nhận truy vấn gốc, chấm khớp cụm/đủ từ và trả vị trí tô sáng cho văn bản hiển thị Unicode NFC.
-- U13 truyền nội dung đã chọn vào form. U30 truyền `EntryAudioRef` vào sheet U14 và cung cấp callback phát lại. Vai trò, quyền đọc và định dạng tài liệu Firestore tuân theo [03-data-model.md](03-data-model.md).
+- U13 lấy các dòng Unicode NFC từ `OcrService`, ghép các dòng đã chọn bằng khoảng trắng rồi đưa vào ô sửa nhiều dòng của U14. U30 truyền `EntryAudioRef` vào sheet U14 và cung cấp callback phát lại. Vai trò, quyền đọc và định dạng tài liệu Firestore tuân theo [03-data-model.md](03-data-model.md).
 
 ## Lượt triển khai U02–U08 — 19/11/2026
 
