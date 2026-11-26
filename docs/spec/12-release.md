@@ -161,3 +161,13 @@ Tệp build cục bộ `app/build/reader-review-20261122/Readora-Android-Firebas
 ## APK QA điều hướng và sách nói · 24/11/2026
 
 `app/build/Readora-Audio-QA-20261124.apk` là bản ARM64 dùng cấu hình demo và chữ ký QA. Đã xác minh biểu tượng thông báo, Play/Pause và chuyển chương có mặt trong bảng tài nguyên của APK release. Flutter analyze báo 0 issues và 104 test đạt. Cần thử thao tác phát nền và thông báo trên Android thật. [Chi tiết sách nói](08-audiobook.md#ổn-định-trình-phát-android--24112026)
+
+## APK Firebase · Kiểm thử phạm vi Huy và LibriVox · 25/11/2026
+
+`app/build/Readora-20261125-LibriVox.apk` là bản ARM64 dùng Firebase `readora-cf9a0` và chữ ký nhóm. Đã xác minh tương thích cài đè bản 25/11 trước đó, tài nguyên media và danh sách gợi ý gồm bảy sách LibriVox với 288 chương.
+
+Flutter analyze báo 0 issues, 105 test qua. Firebase Emulator xác minh seed hai lần vẫn có 22 sách, 142 mục sổ tay và streak 12/21. Google Books trả kết quả cho ISBN `9780140328721`. Kiểm thử thao tác trên Android thật còn cần thực hiện.
+
+## APK Firebase · Khôi phục bookmark NFC · 26/11/2026
+
+`app/build/Readora-20261126-NFC.apk` là bản ARM64 dùng Firebase `readora-cf9a0`. Đã xác minh chữ ký nhóm, khả năng cài đè bản 25/11 và hành động **Khôi phục bookmark** trong mã đã đóng gói. Flutter 106 test đạt và Firebase Emulator xác minh quyền khôi phục của chủ thẻ. Thử khôi phục trên Firebase thật cần triển khai Rules mới. [Spec NFC](05-nfc.md#kiểm-thử-thẻ-vật-lý--26112026)

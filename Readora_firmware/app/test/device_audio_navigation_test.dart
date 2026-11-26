@@ -200,7 +200,11 @@ LibrivoxClient catalog({required List<Uri> requests}) => LibrivoxClient(
         request.url.queryParameters['title'] ??
         'White Nights and Other Stories';
     if (title == 'no-result') return http.Response('{"books":[]}', 200);
-    if (title == 'network-error') return http.Response('', 503);
+    if (title == 'network-error' ||
+        title == 'Wuthering' ||
+        title == 'The White Nights & Other Stories') {
+      return http.Response('', 522);
+    }
     const demo = <String, (String, String, int, int)>{
       'War and Peace': ('Leo', 'Tolstoy', 61, 365),
       'Crime and Punishment': ('Fyodor', 'Dostoyevsky', 22, 42),
@@ -685,10 +689,25 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text(AppStrings.audioNetworkError), findsOneWidget);
           await capture(tester, key, entry.key);
+          await tester.enterText(query, 'Wuthering');
+          await tester.pump(const Duration(milliseconds: 450));
+          await tester.pumpAndSettle();
+          expect(
+            find.text(AppStrings.audioSuggestionsFallback),
+            findsOneWidget,
+          );
+          expect(find.text('Wuthering Heights'), findsOneWidget);
+          await tester.enterText(query, 'The White Nights & Other Stories');
+          await tester.pump(const Duration(milliseconds: 450));
+          await tester.pumpAndSettle();
+          expect(find.text('White Nights and Other Stories'), findsOneWidget);
           await tapVisible(tester, find.text(AppStrings.catalogAuthors));
           await tester.pump(const Duration(milliseconds: 450));
           await tester.pumpAndSettle();
-          expect(requests.last.queryParameters['author'], 'network-error');
+          expect(
+            requests.last.queryParameters['author'],
+            'The White Nights & Other Stories',
+          );
         case 'U30-error':
           controller.player.errors.add(
             PlayerException(0, 'Fixture failure', 1),

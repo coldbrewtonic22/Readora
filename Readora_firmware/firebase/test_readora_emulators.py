@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from demo_seed_server import FIRESTORE, Handler, Seed, call
+from demo_seed_server import FIRESTORE, ROOT, Handler, Seed, call
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mqtt_gateway"))
 from gateway import Firebase, Gateway, ApiError  # noqa: E402
@@ -69,6 +69,57 @@ def expect_denied(action, status=403):
         raise AssertionError("Unauthorized request accepted")
 
 
+def verify_bookmark_restoration(owner_uid, owner, other, admin):
+    def update_status(tag_id, token, **extra_fields):
+        document = f"{ROOT}/tags/{tag_id}"
+        return api(f"{FIRESTORE}:commit", token, {"writes": [{
+            "update": {"name": document, "fields": {
+                "status": {"stringValue": "active"}, **extra_fields,
+            }},
+            "updateMask": {"fieldPaths": ["status", *extra_fields]},
+            "updateTransforms": [{"fieldPath": "updatedAt", "setToServerValue": "REQUEST_TIME"}],
+        }]})
+
+    fields = {
+        "status": {"stringValue": "revoked"},
+        "ownerUid": {"stringValue": owner_uid},
+        "source": {"stringValue": "self"},
+        "label": {"stringValue": "Bookmark QA"},
+        "tagUid": {"stringValue": "04112233445566"},
+        "bookId": {"nullValue": None},
+        "bookTitle": {"nullValue": None},
+    }
+
+    tag_id = "revokedself1"
+    seed(f"tags/{tag_id}", fields)
+    assert update_status(tag_id, other) == 403
+    assert update_status(tag_id, admin) == 403
+    assert update_status(tag_id, owner, ownerUid={"stringValue": "another"}) == 403
+    assert update_status(tag_id, owner, bookId={"stringValue": "other-book"}) == 403
+    assert update_status(tag_id, owner) == 200
+    restored = call(f"{FIRESTORE}/tags/{tag_id}", token=owner)["fields"]
+    assert restored["status"] == {"stringValue": "active"}
+    assert all(restored[key] == value for key, value in fields.items() if key != "status")
+
+    seed("tags/revokedstk01", {**fields, "source": {"stringValue": "stock"}})
+    assert update_status("revokedstk01", owner) == 200
+    seed("tags/revokedstk02", {
+        **fields, "source": {"stringValue": "stock"}, "ownerUid": {"nullValue": None},
+    })
+    assert update_status("revokedstk02", owner) == 403
+
+    order_tag = "revokedord01"
+    seed(f"tags/{order_tag}", {
+        **fields, "source": {"stringValue": "order"}, "orderId": {"stringValue": "qa-order"},
+    })
+    order = {"uid": {"stringValue": owner_uid}, "status": {"stringValue": "cancelled"}}
+    seed("tagOrders/qa-order", order)
+    assert update_status(order_tag, owner) == 403
+    seed("tagOrders/qa-order", {**order, "status": {"stringValue": "shipped"}})
+    assert update_status(order_tag, owner) == 200
+    print("PASS NFC-05: owner restores an unassigned tag, rejects other accounts and cancelled orders.")
+
+
 def main(path):
     target, demo = account("seed-readora@example.test", "user")
     other, reader = account("reader-readora@example.test", "user")
@@ -109,6 +160,8 @@ def main(path):
         finally:
             server.shutdown()
             running.join()
+
+    verify_bookmark_restoration(target, demo, reader, admin)
 
     for identifier, uid in ((A, target), (B, other)):
         seed(f"devices/{identifier}", {"ownerUid": {"stringValue": uid}})

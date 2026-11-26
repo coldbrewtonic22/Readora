@@ -10,6 +10,8 @@ import 'package:readora/core/services/nfc_service.dart';
 import 'package:readora/core/strings/app_strings.dart';
 import 'package:readora/features/books/application/books_providers.dart';
 import 'package:readora/features/nfc/application/tag_router.dart';
+import 'package:readora/features/nfc/domain/bookmark_tag.dart';
+import 'package:readora/features/nfc/presentation/owned_bookmarks_screen.dart';
 import 'package:readora/features/nfc/presentation/write_bookmark_screen.dart';
 import 'package:readora/features/nfc/application/bookmark_writer.dart';
 import 'package:readora/features/nfc/data/bookmark_repository.dart';
@@ -71,7 +73,73 @@ class _Registration implements BookmarkRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Restoration implements BookmarkRepository {
+  final tags = StreamController<List<BookmarkTag>>();
+  final restoredBy = <(String, String)>[];
+
+  static const revoked = BookmarkTag(
+    id: 'abcdef012345',
+    source: TagSource.self,
+    status: TagStatus.revoked,
+    label: 'Bookmark 1',
+  );
+
+  @override
+  Future<void> restore(String tagId, String uid) async {
+    restoredBy.add((tagId, uid));
+    tags.add([
+      BookmarkTag(
+        id: tagId,
+        source: revoked.source,
+        status: TagStatus.active,
+        label: revoked.label,
+        ownerUid: uid,
+      ),
+    ]);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  testWidgets('U20 restores the existing bookmark as unassigned', (
+    tester,
+  ) async {
+    final repository = _Restoration();
+    addTearDown(repository.tags.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ownedBookmarksProvider.overrideWith((_) => repository.tags.stream),
+          bookmarkActionsProvider.overrideWithValue(
+            BookmarkActions(repository, 'owner'),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const OwnedBookmarksScreen(),
+        ),
+      ),
+    );
+    repository.tags.add([_Restoration.revoked]);
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.nfcRevokedShort), findsOneWidget);
+
+    await tester.tap(find.byTooltip(AppStrings.nfcManage('Bookmark 1')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.nfcRevoke), findsNothing);
+    await tester.tap(find.text(AppStrings.nfcRestore));
+    await tester.pumpAndSettle();
+    expect(repository.restoredBy, [('abcdef012345', 'owner')]);
+    expect(find.text(AppStrings.nfcRevokedShort), findsNothing);
+    expect(find.text(AppStrings.nfcUnboundShort), findsOneWidget);
+
+    await tester.tap(find.byTooltip(AppStrings.nfcManage('Bookmark 1')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.nfcChangeBook), findsOneWidget);
+  });
+
   test('verified NFC draft survives a failed registration without rewriting the tag', () async {
     final preferences = _MemoryPreferences();
     final nfc = _WriterHardware();

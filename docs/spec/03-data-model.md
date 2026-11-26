@@ -204,7 +204,7 @@ devices/{deviceId}                   thiết bị góc đọc ESP32
 | `label` | string? | tên do user đặt, ví dụ "Bookmark xanh" |
 | `source` | `self` \| `stock` \| `order` | |
 | `orderId` | string? | |
-| `status` | `active` \| `revoked` | |
+| `status` | `active` \| `revoked` | Chủ đang hoạt động có thể khôi phục thẻ đã thu hồi về `active` khi chưa gán sách. Thẻ thuộc đơn đã hủy không được khôi phục. |
 | `tagUid` | string? | UID phần cứng (hex), tham khảo |
 | `createdBy` | string | uid người ghi thẻ |
 | `claimedAt` | Timestamp? | |

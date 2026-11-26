@@ -43,6 +43,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/audio/librivox_suggestions.json
     - assets/brand/google-g.png
     - assets/fonts/GoogleSans-OFL.txt
     - assets/figma/device-ring.svg

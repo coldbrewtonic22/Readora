@@ -14,6 +14,7 @@ import 'package:readora/features/books/data/genres_repository.dart'
 import '../../../app/theme/tokens.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/strings/app_strings.dart';
+import '../../../core/utils/vi_normalizer.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../books/application/books_providers.dart';
 import '../../books/domain/book.dart';

@@ -153,7 +153,7 @@ Chi tiết: [05-nfc.md](05-nfc.md).
 | NFC-02 | Chạm khi app đang mở → đọc trong app, cùng luồng | P0 |
 | NFC-03 | Định tuyến theo 05-nfc §3 (không tồn tại / thu hồi / kho / người khác / chưa gán / đã gán ± phiên đang chạy) | P0 |
 | NFC-04 | **Tự cấu hình:** ghi bookmark mới (U21) → tạo `tags` (`self`) → gán sách | P0 |
-| NFC-05 | Gán / đổi sách (U22) — **chỉ sách `paper`**; đặt tên; thu hồi | P0 |
+| NFC-05 | Gán / đổi sách (U22) — **chỉ sách `paper`**; đặt tên; thu hồi và khôi phục bookmark thuộc tài khoản đang hoạt động (U20) | P0 |
 | NFC-06 | Chạm bookmark của sách đang có phiên đọc → mở U11 kết thúc phiên | P0 |
 | NFC-07 | Nhận bookmark kho (`stock`) | P1 |
 | NFC-08 | Đặt dịch vụ cấu hình (U23) + theo dõi đơn (U24) + huỷ khi `pending` | P1 |

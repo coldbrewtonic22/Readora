@@ -185,6 +185,23 @@ service cloud.firestore {
       }
 
 
+      function restorableOrderBookmark() {
+        let orderId = resource.data.get('orderId', null);
+        return validBookId(orderId) && exists(tagOrderPath(orderId))
+          && get(tagOrderPath(orderId)).data.uid == request.auth.uid
+          && getAfter(tagOrderPath(orderId)).data.status in ['processing', 'shipped', 'completed'];
+      }
+
+      function validBookmarkRestoration() {
+        let data = request.resource.data;
+        return resource.data.ownerUid == request.auth.uid
+          && data.status == 'active'
+          && data.get('bookId', null) == null && data.get('bookTitle', null) == null
+          && data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && (data.source in ['self', 'stock']
+            || (data.source == 'order' && restorableOrderBookmark()));
+      }
+
       function validSelfWrittenTag() {
         let data = request.resource.data;
         return data.keys().hasOnly(['ownerUid', 'source', 'status', 'bookId', 'bookTitle',
@@ -237,9 +254,10 @@ service cloud.firestore {
           || resource.data.get('ownerUid', '') == request.auth.uid
           || (resource.data.source == 'stock' && activeAdmin()));
       allow update: if activeBookmarkReader() && validTagId(tagId)
-        && resource.data.status == 'active'
         && request.resource.data.updatedAt == request.time
-        && (validClaim() || validTagBinding() || validBookmarkRename() || validBookmarkRevocation());
+        && ((resource.data.status == 'active'
+            && (validClaim() || validTagBinding() || validBookmarkRename() || validBookmarkRevocation()))
+          || (resource.data.status == 'revoked' && validBookmarkRestoration()));
     }
 
 

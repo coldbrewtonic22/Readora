@@ -195,6 +195,10 @@ abstract final class AppStrings {
   static const nfcRevokeTitle = 'Thu hồi bookmark?';
   static String nfcRevokeDescription(String label) =>
       'Sau khi thu hồi $label, chạm thẻ sẽ không mở sách đã gán.';
+  static const nfcRestore = 'Khôi phục bookmark';
+  static const nfcRestored = 'Đã khôi phục bookmark. Bạn có thể gán sách.';
+  static const nfcRestoreUnavailable = 'Bookmark này không thể khôi phục.';
+  static const nfcRestoreFailed = 'Chưa khôi phục được bookmark. Hãy thử lại.';
   static String nfcManage(String label) => 'Quản lý $label';
   static String nfcSourceDate(String source, String date) => '$source · $date';
   static String nfcBookmarkCount(int count) => '$count bookmark';
@@ -654,7 +658,9 @@ abstract final class AppStrings {
   static const deviceOwner = 'Chủ sở hữu';
   static const deviceOnline = 'Trực tuyến';
   static const audioSuggestions = 'Gợi ý từ tủ sách của bạn';
-  static const audioNetworkError = 'Chưa kết nối được LibriVox.';
+  static const audioNetworkError = 'Danh mục LibriVox tạm thời chưa phản hồi.';
+  static const audioSuggestionsFallback =
+      'Bạn vẫn có thể tìm trong danh sách sách nói gợi ý.';
   static const audioSaveLocal = 'Lưu sách nói';
   static const audioRenameTrack = 'Đổi tên chương';
   static const audioPlay = 'Phát';

@@ -97,6 +97,8 @@ class BookmarkActions {
 
   Future<void> revoke(String tagId) => _repository.revoke(tagId, _uid);
 
+  Future<void> restore(String tagId) => _repository.restore(tagId, _uid);
+
   Future<void> claim(String tagId) async {
     try {
       await _repository.claim(tagId, _uid);

@@ -69,7 +69,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 | U17 | Tìm kiếm | Nhi | Ô tìm tự focus; chip phạm vi; tìm gần đây (lúc chưa gõ — không bắt buộc vẽ mockup); kết quả nhóm theo loại, tô sáng; bộ lọc (sheet); ví dụ `hanh phuc` → 1 kết quả *Đêm trắng* |
 | U18 | Thống kê | Nhi | Bộ chọn năm 2026; 4 thẻ (12 cuốn · 191 giờ · 142 mục · 19 giờ nghe); sách hoàn thành Tháng/Quý; thời gian Ngày/Tuần cột chồng Đọc/Nghe/Thủ công + lớp "Đang chạy" (STAT-10, số liệu 10-sample-data §6b); lịch nhiệt 12 tuần; tốc độ 38 trang/giờ · 6.535 trang năm nay; thể loại; phân bố sao năm 2026 (7 × 5★, 5 × 4★). Không có kính lúp |
 | U19 | Check-in & lịch | Huy | Streak 12 / dài nhất 21; lịch tháng heat; chạm ngày → chi tiết; Check-in hôm nay → sheet |
-| U20 | Bookmark của tôi | Quân | 4 bookmark (10-sample-data §4): Bookmark xanh → Karamazov (Tự ghi), Bookmark đỏ → Sapiens (Chính hãng), RD-0009-1 → Why We Sleep và RD-0009-2 trống (Đặt dịch vụ · Đang giao); Ghi bookmark mới, Đặt bookmark cấu hình sẵn, Đơn của tôi |
+| U20 | Bookmark của tôi | Quân | 4 bookmark (10-sample-data §4): Bookmark xanh → Karamazov (Tự ghi), Bookmark đỏ → Sapiens (Chính hãng), RD-0009-1 → Why We Sleep và RD-0009-2 trống (Đặt dịch vụ · Đang giao); Ghi bookmark mới, Đặt bookmark cấu hình sẵn, Đơn của tôi; menu thẻ đã thu hồi có Khôi phục bookmark khi đủ quyền |
 | U21 | Ghi bookmark | Quân | Chọn sách → minh hoạ đặt thẻ vào mặt sau → đang ghi → thành công / lỗi |
 | U22 | Gán sách cho bookmark | Quân | Danh sách sách **giấy** (ưu tiên Đang đọc) có ô tìm; Lưu |
 | U23 | Đặt bookmark cấu hình sẵn | Quân | Chọn nhiều sách giấy; số bookmark trống; người nhận, SĐT, địa chỉ, ghi chú; "Không thanh toán trong app"; Gửi yêu cầu |

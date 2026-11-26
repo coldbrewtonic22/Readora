@@ -265,6 +265,42 @@ class BookmarkRepository {
     });
   }
 
+  Future<void> restore(String tagId, String uid) async {
+    final tag = _tags.doc(tagId);
+    await _db.runTransaction((transaction) async {
+      final data = (await transaction.get(tag)).data();
+      if (data == null || data['ownerUid'] != uid) {
+        throw const AppException(AppStrings.nfcForeign);
+      }
+      if (data['status'] == TagStatus.active.name) return;
+      if (data['status'] != TagStatus.revoked.name ||
+          data['bookId'] != null ||
+          data['bookTitle'] != null) {
+        throw const AppException(AppStrings.nfcRestoreUnavailable);
+      }
+      if (data['source'] == TagSource.order.name) {
+        final orderId = data['orderId'];
+        if (orderId is! String || orderId.isEmpty || orderId.contains('/')) {
+          throw const AppException(AppStrings.nfcRestoreUnavailable);
+        }
+        final order = _db.collection(FirestorePaths.tagOrders).doc(orderId);
+        final orderData = (await transaction.get(order)).data();
+        if (orderData?['uid'] != uid ||
+            ![
+              'processing',
+              'shipped',
+              'completed',
+            ].contains(orderData?['status'])) {
+          throw const AppException(AppStrings.nfcRestoreUnavailable);
+        }
+      }
+      transaction.update(tag, {
+        'status': TagStatus.active.name,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
   CollectionReference<Map<String, dynamic>> get _tags =>
       _db.collection(FirestorePaths.tags);
 

@@ -90,7 +90,8 @@ Huỷ khi còn pending ── cancelled   Huỷ kèm lý do ── cancelled
 ## 5. Quản lý bookmark (U20, U22)
 
 - Danh sách: tên bookmark, bìa nhỏ + tên sách đang gán, nguồn (Tự ghi / Chính hãng / Đặt dịch vụ), ngày (`createdAt`; thẻ kho dùng `claimedAt`). Thẻ của đơn chưa `completed` hiện thêm nhãn trạng thái đơn ("Đang xử lý" / "Đang giao") — thẻ đã thuộc về user từ lúc admin ghi.
-- Hành động: đổi sách, đặt tên, thu hồi (thẻ vật lý vẫn còn nhưng chạm sẽ báo đã thu hồi).
+- Chủ thẻ có thể đổi sách, đặt tên, thu hồi và khôi phục. Thu hồi gỡ liên kết sách và giữ mã thẻ vật lý. Khi thẻ đang thu hồi, chạm thẻ sẽ báo đã thu hồi.
+- Chủ thẻ vào U20, mở menu của thẻ và chọn **Khôi phục bookmark**. Thẻ trở về **Chưa gán** với cùng chủ sở hữu, mã NFC và tên cũ. Chọn **Đổi sách** hoặc chạm lại để chọn một cuốn sách giấy. Thẻ của đơn bị hủy vẫn bị chặn.
 - Khi sách chuyển `finished`: gợi ý "Chuyển bookmark sang sách khác?" (danh sách sách `reading`/`want`).
 - Đồng bộ hai chiều: đổi sách cho tag → cập nhật `books.tagId` của sách cũ (null) và sách mới, dùng `WriteBatch`.
 
@@ -124,6 +125,12 @@ Widget test dựng năm nhánh thẻ đã gán, thẻ kho, chưa gán, của ng�
 ## Đếm ngược U09 · 19/11/2026
 
 Sheet của thẻ đã gán mở xác nhận trang bắt đầu sau 3 giây. Nút chính mở bước xác nhận ngay. Chạm vùng tối hoặc đóng sheet huỷ bộ đếm. Nếu đúng cuốn đang có phiên đọc, app mở U11. Ca dùng thẻ NFC thật vẫn cần chạy trên Android.
+
+## Kiểm thử thẻ vật lý · 26/11/2026
+
+Người dùng đã thử trên Android thật và xác nhận thẻ tự ghi có nhãn **Tự ghi**, gán đúng bìa, tên và số trang, mở được sách khi app đang mở hoặc đã đóng, bắt đầu và kết thúc phiên, đổi tên và đổi sách. Ca thu hồi tái hiện được trạng thái **Đã thu hồi** trên U20, từ đó bổ sung thao tác khôi phục. Cần thử lại thao tác khôi phục trên APK có bản sửa.
+
+Flutter 106 test đạt, gồm ca U20 khôi phục thành **Chưa gán**. Firebase Emulator xác nhận chủ đang hoạt động khôi phục được thẻ tự ghi và thẻ kho của mình. Tài khoản khác, thẻ kho chưa có chủ và thẻ của đơn hủy bị từ chối. Firestore Rules chỉ cho phép đổi trạng thái và thời điểm cập nhật trong thao tác khôi phục.
 
 ## Gỡ bookmark khi xóa sách · 20/11/2026
 

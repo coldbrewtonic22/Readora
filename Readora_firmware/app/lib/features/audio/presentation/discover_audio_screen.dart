@@ -1,5 +1,7 @@
 part of 'audio_screens.dart';
 
+typedef _AudioDiscoveryResults = ({List<BookDraft> books, bool limited});
+
 class DiscoverAudioScreen extends ConsumerStatefulWidget {
   const DiscoverAudioScreen({super.key});
   @override
@@ -12,15 +14,38 @@ class _DiscoverAudioScreenState extends ConsumerState<DiscoverAudioScreen> {
   String _query = '';
   Timer? _debounce;
   Future<List<BookDraft>>? _suggestions;
-  late Future<AsyncValue<List<BookDraft>>> _results;
+  late Future<AsyncValue<_AudioDiscoveryResults>> _results;
   bool _adding = false;
 
-  Future<AsyncValue<List<BookDraft>>> _request() => AsyncValue.guard(() {
-    final client = ref.read(librivoxProvider);
-    return _query.trim().isEmpty
-        ? (_suggestions ??= client.suggestions())
-        : client.search(_query, author: _author);
-  });
+  Future<AsyncValue<_AudioDiscoveryResults>> _request() =>
+      AsyncValue.guard(() async {
+        final client = ref.read(librivoxProvider);
+        final query = _query.trim();
+        final author = _author;
+        if (query.isEmpty) {
+          final books = await (_suggestions ??= client.suggestions());
+          return (books: books, limited: false);
+        }
+        try {
+          final books = await client.search(query, author: author);
+          return (books: books, limited: false);
+        } on Exception {
+          final suggestions = await (_suggestions ??= client.suggestions());
+          final term = _audioSearchKey(query);
+          return (
+            books: [
+              for (final book in suggestions)
+                if (author
+                    ? book.authors.any(
+                        (name) => _audioSearchKey(name).contains(term),
+                      )
+                    : _audioSearchKey(book.title).contains(term))
+                  book,
+            ],
+            limited: true,
+          );
+        }
+      });
 
   @override
   void initState() {
@@ -162,36 +187,45 @@ class _DiscoverAudioScreenState extends ConsumerState<DiscoverAudioScreen> {
             },
           ),
           const SizedBox(height: AppTokens.space12),
-          FutureBuilder<AsyncValue<List<BookDraft>>>(
+          FutureBuilder<AsyncValue<_AudioDiscoveryResults>>(
             future: _results,
             builder: (context, state) {
               if (state.connectionState == ConnectionState.waiting) {
                 return const LinearProgressIndicator();
               }
-              if (state.data?.hasError ?? false) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(AppStrings.audioNetworkError),
-                    TextButton.icon(
-                      onPressed: () {
-                        _debounce?.cancel();
-                        setState(() {
-                          if (_query.trim().isEmpty) _suggestions = null;
-                          _results = _request();
-                        });
-                      },
-                      icon: const Icon(Symbols.refresh_rounded),
-                      label: const Text(AppStrings.retry),
-                    ),
-                  ],
-                );
+              final result = state.data?.value;
+              final books = result?.books ?? const <BookDraft>[];
+              final limited = result?.limited ?? false;
+              final unavailable = state.data?.hasError ?? false;
+              if (books.isEmpty && !limited && !unavailable) {
+                return const Text(AppStrings.entriesNoResults);
               }
-              final books = state.data?.value ?? const [];
-              if (books.isEmpty) return const Text(AppStrings.entriesNoResults);
               return Column(
                 children: [
-                  if (_query.trim().isEmpty)
+                  if (limited || unavailable)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(AppStrings.audioNetworkError),
+                          if (limited)
+                            const Text(AppStrings.audioSuggestionsFallback),
+                          TextButton.icon(
+                            onPressed: () {
+                              _debounce?.cancel();
+                              setState(() {
+                                if (_query.trim().isEmpty) _suggestions = null;
+                                _results = _request();
+                              });
+                            },
+                            icon: const Icon(Symbols.refresh_rounded),
+                            label: const Text(AppStrings.retry),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_query.trim().isEmpty && books.isNotEmpty)
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Padding(
@@ -230,6 +264,13 @@ class _DiscoverAudioScreenState extends ConsumerState<DiscoverAudioScreen> {
     );
   }
 }
+
+String _audioSearchKey(String value) =>
+    normalizeVi(value)
+        .replaceAll('&', ' and ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim()
+        .replaceFirst(RegExp(r'^(?:the|an?) '), '');
 
 String _catalogDetails(BookDraft draft) {
   final tracks = draft.audio!.tracks;

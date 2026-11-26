@@ -21,7 +21,12 @@ import '../domain/audio_book_data.dart';
 final librivoxProvider = Provider<LibrivoxClient>((ref) {
   final client = http.Client();
   ref.onDispose(client.close);
-  return LibrivoxClient(client);
+  return LibrivoxClient(
+    client,
+    loadSuggestedCatalog: () {
+      return rootBundle.loadString('assets/audio/librivox_suggestions.json');
+    },
+  );
 });
 
 final audioPositionCacheProvider = Provider<AudioPositionCache>(
@@ -86,9 +91,14 @@ final audioProgressRepositoryProvider = Provider<AudioProgressRepository>((
 });
 
 class LibrivoxClient {
-  LibrivoxClient(this._client, {this.parseRss = _parseRss});
+  LibrivoxClient(
+    this._client, {
+    this.parseRss = _parseRss,
+    this.loadSuggestedCatalog,
+  });
   final http.Client _client;
   final Future<List<Map<Object?, Object?>>> Function(String) parseRss;
+  final Future<String> Function()? loadSuggestedCatalog;
 
   static Future<List<Map<Object?, Object?>>> _parseRss(String body) async {
     const channel = MethodChannel('readora/librivox_rss');
@@ -110,6 +120,9 @@ class LibrivoxClient {
   ];
 
   Future<List<BookDraft>> suggestions() async {
+    if (loadSuggestedCatalog case final load?) {
+      return _decodeBooks(await load());
+    }
     final results = await Future.wait(
       suggestedTitles.map((title) async {
         try {
@@ -179,9 +192,19 @@ class LibrivoxClient {
     }
     if (response.statusCode == 404) return const [];
     if (response.statusCode != 200) {
-      throw const AppException(AppStrings.audioUnavailable);
+      throw const AppException(AppStrings.audioNetworkError);
     }
-    final data = jsonDecode(utf8.decode(response.bodyBytes));
+    return _decodeBooks(
+      utf8.decode(response.bodyBytes),
+      fullAuthor: fullAuthor,
+    );
+  }
+
+  Future<List<BookDraft>> _decodeBooks(
+    String body, {
+    String? fullAuthor,
+  }) async {
+    final data = jsonDecode(body);
     if (data is! Map<String, dynamic> || data['books'] is! List) {
       return const [];
     }

@@ -15,7 +15,7 @@ import '../application/tag_orders.dart';
 import '../domain/bookmark_tag.dart';
 import '../domain/tag_order.dart';
 
-enum _BookmarkAction { bind, rename, revoke }
+enum _BookmarkAction { bind, rename, revoke, restore }
 
 class OwnedBookmarksScreen extends ConsumerStatefulWidget {
   const OwnedBookmarksScreen({super.key});
@@ -44,7 +44,7 @@ class _OwnedBookmarksScreenState extends ConsumerState<OwnedBookmarksScreen> {
         builder: (_) => _RenameDialog(initial: tag.label ?? ''),
       );
       if (label == null || !mounted) return;
-    } else {
+    } else if (action == _BookmarkAction.revoke) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
@@ -73,6 +73,13 @@ class _OwnedBookmarksScreenState extends ConsumerState<OwnedBookmarksScreen> {
       final actions = ref.read(bookmarkActionsProvider);
       if (label != null) {
         await actions.rename(tag.id, label);
+      } else if (action == _BookmarkAction.restore) {
+        await actions.restore(tag.id);
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text(AppStrings.nfcRestored)));
+        }
       } else {
         await actions.revoke(tag.id);
       }
@@ -84,7 +91,11 @@ class _OwnedBookmarksScreenState extends ConsumerState<OwnedBookmarksScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            error is AppException ? error.message : AppStrings.nfcWriteFailed,
+            error is AppException
+                ? error.message
+                : action == _BookmarkAction.restore
+                ? AppStrings.nfcRestoreFailed
+                : AppStrings.nfcWriteFailed,
           ),
         ),
       );
@@ -259,8 +270,7 @@ class _OwnedBookmarksScreenState extends ConsumerState<OwnedBookmarksScreen> {
   Widget _card(BuildContext context, BookmarkTag tag, Book? book) {
     final colors = Theme.of(context).colorScheme;
     final revoked = tag.status == TagStatus.revoked;
-    final orderStatus =
-        !revoked && tag.source == TagSource.order && tag.orderId != null
+    final orderStatus = tag.source == TagSource.order && tag.orderId != null
         ? ref.watch(bookmarkOrderStatusProvider(tag.orderId!)).value
         : null;
     final orderLabel = switch (orderStatus) {
@@ -268,6 +278,10 @@ class _OwnedBookmarksScreenState extends ConsumerState<OwnedBookmarksScreen> {
       'shipped' => AppStrings.nfcOrderShipped,
       _ => null,
     };
+    final canRestore =
+        revoked &&
+        (tag.source != TagSource.order ||
+            ['processing', 'shipped', 'completed'].contains(orderStatus));
     final bound = book != null;
     final date = tag.acquiredAt?.toLocal();
     final source = switch (tag.source) {
@@ -419,28 +433,35 @@ class _OwnedBookmarksScreenState extends ConsumerState<OwnedBookmarksScreen> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          else if (!revoked)
+          else if (!revoked || canRestore)
             PopupMenuButton<_BookmarkAction>(
               tooltip: AppStrings.nfcManage(_labelFor(tag)),
               enabled: _working == null,
               icon: const Icon(Symbols.more_vert_rounded),
               onSelected: (action) => _handle(tag, action),
               itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: _BookmarkAction.bind,
-                  child: Text(AppStrings.nfcChangeBook),
-                ),
-                const PopupMenuItem(
-                  value: _BookmarkAction.rename,
-                  child: Text(AppStrings.nfcRename),
-                ),
-                PopupMenuItem(
-                  value: _BookmarkAction.revoke,
-                  child: Text(
-                    AppStrings.nfcRevoke,
-                    style: TextStyle(color: colors.error),
+                if (revoked)
+                  const PopupMenuItem(
+                    value: _BookmarkAction.restore,
+                    child: Text(AppStrings.nfcRestore),
+                  )
+                else ...[
+                  const PopupMenuItem(
+                    value: _BookmarkAction.bind,
+                    child: Text(AppStrings.nfcChangeBook),
                   ),
-                ),
+                  const PopupMenuItem(
+                    value: _BookmarkAction.rename,
+                    child: Text(AppStrings.nfcRename),
+                  ),
+                  PopupMenuItem(
+                    value: _BookmarkAction.revoke,
+                    child: Text(
+                      AppStrings.nfcRevoke,
+                      style: TextStyle(color: colors.error),
+                    ),
+                  ),
+                ],
               ],
             ),
         ],

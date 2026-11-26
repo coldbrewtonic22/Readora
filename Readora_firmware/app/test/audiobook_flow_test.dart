@@ -36,6 +36,36 @@ const _book = Book(
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('The bundled catalog loads seven LibriVox recordings', () async {
+    final scope = ProviderContainer();
+    addTearDown(scope.dispose);
+    final draftBooks = await scope.read(librivoxProvider).suggestions();
+    expect(draftBooks.map((book) => book.audio?.librivoxId), [
+      '722',
+      '755',
+      '743',
+      '3142',
+      '4419',
+      '911',
+      '3581',
+    ]);
+    for (final book in draftBooks) {
+      expect(book.authors, isNotEmpty);
+      expect(book.audio?.tracks, isNotEmpty);
+      expect(
+        book.audio!.tracks.map((track) => Uri.parse(track.url!)),
+        everyElement(
+          isA<Uri>().having((url) => (url.scheme, url.host), 'stream origin', (
+            'https',
+            'archive.org',
+          )),
+        ),
+      );
+    }
+  });
+
   test(
     'LibriVox falls back to surname and keeps the requested author',
     () async {
