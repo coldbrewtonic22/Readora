@@ -97,7 +97,18 @@ class BookmarkActions {
 
   Future<void> revoke(String tagId) => _repository.revoke(tagId, _uid);
 
-  Future<void> restore(String tagId) => _repository.restore(tagId, _uid);
+  Future<void> restore(String tagId) async {
+    try {
+      await _repository.restore(tagId, _uid);
+    } on FirebaseException catch (error) {
+      final message = switch (error.code) {
+        'permission-denied' => AppStrings.nfcRestorePermissionDenied,
+        'unavailable' || 'deadline-exceeded' => AppStrings.nfcRestoreNetwork,
+        _ => AppStrings.nfcRestoreFailed,
+      };
+      throw AppException(message, code: error.code, cause: error);
+    }
+  }
 
   Future<void> claim(String tagId) async {
     try {

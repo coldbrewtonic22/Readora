@@ -128,9 +128,15 @@ Sheet của thẻ đã gán mở xác nhận trang bắt đầu sau 3 giây. Nú
 
 ## Kiểm thử thẻ vật lý · 26/11/2026
 
-Người dùng đã thử trên Android thật và xác nhận thẻ tự ghi có nhãn **Tự ghi**, gán đúng bìa, tên và số trang, mở được sách khi app đang mở hoặc đã đóng, bắt đầu và kết thúc phiên, đổi tên và đổi sách. Ca thu hồi tái hiện được trạng thái **Đã thu hồi** trên U20, từ đó bổ sung thao tác khôi phục. Cần thử lại thao tác khôi phục trên APK có bản sửa.
+Người dùng đã thử trên Android thật và xác nhận thẻ tự ghi có nhãn **Tự ghi**, gán đúng bìa, tên và số trang, mở được sách khi app đang mở hoặc đã đóng, bắt đầu và kết thúc phiên, đổi tên và đổi sách. Ca thu hồi tái hiện được trạng thái **Đã thu hồi** trên U20, từ đó bổ sung thao tác khôi phục. Bản APK sau đó đã có nút khôi phục, nhưng lần thử trên Android thật vẫn báo không khôi phục được.
 
 Flutter 106 test đạt, gồm ca U20 khôi phục thành **Chưa gán**. Firebase Emulator xác nhận chủ đang hoạt động khôi phục được thẻ tự ghi và thẻ kho của mình. Tài khoản khác, thẻ kho chưa có chủ và thẻ của đơn hủy bị từ chối. Firestore Rules chỉ cho phép đổi trạng thái và thời điểm cập nhật trong thao tác khôi phục.
+
+### Sửa lỗi khôi phục trên Firebase thật · 26/11/2026
+
+Rules đang chạy trên `readora-cf9a0` chỉ cho cập nhật bookmark còn hoạt động. Chạy đúng Rules đó trong Emulator tái hiện HTTP 403 khi chủ thẻ chuyển `revoked` sang `active`. Chạy Rules mới xác nhận chủ thẻ khôi phục được và tài khoản khác hoặc thẻ từ đơn đã hủy vẫn bị từ chối. Sau khi triển khai, bản Rules đọc lại từ Firebase khớp bản đã kiểm thử.
+
+U20 có thông báo riêng khi máy chủ từ chối quyền và khi app không kết nối được máy chủ. Flutter analyze báo 0 lỗi và 108 test đạt, gồm hai ca phân biệt lỗi quyền và kết nối. Các lỗi nghiệp vụ như bookmark thuộc tài khoản khác vẫn dùng thông báo tương ứng. Với APK đã có nút **Khôi phục bookmark**, kiểm thử lại bằng dấu ba chấm của thẻ **Đã thu hồi** → **Khôi phục bookmark** → kiểm tra trạng thái **Chưa gán** → **Đổi sách** → chạm lại thẻ vật lý. Cần xác nhận ca này trên thiết bị của người báo lỗi.
 
 ## Gỡ bookmark khi xóa sách · 20/11/2026
 

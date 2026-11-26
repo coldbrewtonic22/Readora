@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:readora/app/theme/app_theme.dart';
+import 'package:readora/core/errors/app_exception.dart';
 import 'package:readora/core/firebase/firebase_setup.dart';
 import 'package:readora/core/services/nfc_service.dart';
 import 'package:readora/core/strings/app_strings.dart';
@@ -74,8 +77,9 @@ class _Registration implements BookmarkRepository {
 }
 
 class _Restoration implements BookmarkRepository {
-  final tags = StreamController<List<BookmarkTag>>();
+  final tags = StreamController<List<BookmarkTag>>.broadcast();
   final restoredBy = <(String, String)>[];
+  FirebaseException? failure;
 
   static const revoked = BookmarkTag(
     id: 'abcdef012345',
@@ -87,6 +91,8 @@ class _Restoration implements BookmarkRepository {
   @override
   Future<void> restore(String tagId, String uid) async {
     restoredBy.add((tagId, uid));
+    final error = failure;
+    if (error != null) throw error;
     tags.add([
       BookmarkTag(
         id: tagId,
@@ -103,6 +109,27 @@ class _Restoration implements BookmarkRepository {
 }
 
 void main() {
+  for (final (code, message) in [
+    ('permission-denied', AppStrings.nfcRestorePermissionDenied),
+    ('unavailable', AppStrings.nfcRestoreNetwork),
+  ]) {
+    test('U20 reports Firestore restoration error $code', () async {
+      final error = FirebaseException(plugin: 'cloud_firestore', code: code);
+      final repository = _Restoration()..failure = error;
+      addTearDown(repository.tags.close);
+      final actions = BookmarkActions(repository, 'owner');
+
+      await expectLater(
+        actions.restore(_Restoration.revoked.id),
+        throwsA(
+          isA<AppException>()
+              .having((failure) => failure.message, 'message', message)
+              .having((failure) => failure.code, 'code', code)
+              .having((failure) => failure.cause, 'cause', error),
+        ),
+      );
+    });
+  }
   testWidgets('U20 restores the existing bookmark as unassigned', (
     tester,
   ) async {

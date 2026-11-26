@@ -198,6 +198,10 @@ abstract final class AppStrings {
   static const nfcRestore = 'Khôi phục bookmark';
   static const nfcRestored = 'Đã khôi phục bookmark. Bạn có thể gán sách.';
   static const nfcRestoreUnavailable = 'Bookmark này không thể khôi phục.';
+  static const nfcRestorePermissionDenied =
+      'Máy chủ từ chối khôi phục bookmark. Hãy liên hệ quản trị viên.';
+  static const nfcRestoreNetwork =
+      'Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử khôi phục lại.';
   static const nfcRestoreFailed = 'Chưa khôi phục được bookmark. Hãy thử lại.';
   static String nfcManage(String label) => 'Quản lý $label';
   static String nfcSourceDate(String source, String date) => '$source · $date';

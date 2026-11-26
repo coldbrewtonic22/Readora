@@ -170,4 +170,4 @@ Flutter analyze báo 0 issues, 105 test qua. Firebase Emulator xác minh seed ha
 
 ## APK Firebase · Khôi phục bookmark NFC · 26/11/2026
 
-`app/build/Readora-20261126-NFC.apk` là bản ARM64 dùng Firebase `readora-cf9a0`. Đã xác minh chữ ký nhóm, khả năng cài đè bản 25/11 và hành động **Khôi phục bookmark** trong mã đã đóng gói. Flutter 106 test đạt và Firebase Emulator xác minh quyền khôi phục của chủ thẻ. Thử khôi phục trên Firebase thật cần triển khai Rules mới. [Spec NFC](05-nfc.md#kiểm-thử-thẻ-vật-lý--26112026)
+`app/build/Readora-20261126-NFC.apk` là bản ARM64 dùng Firebase `readora-cf9a0`. Đã xác minh chữ ký nhóm, khả năng cài đè bản 25/11 và hành động **Khôi phục bookmark** trong mã đã đóng gói. Flutter 106 test đạt và Firebase Emulator xác minh quyền khôi phục của chủ thẻ. Đã triển khai và đối chiếu Firestore Rules mới đang phục vụ dự án vào 13:39 ngày 26/11/2026 (UTC+7). Chỉ triển khai Firestore Rules. APK này đã có luồng khôi phục và dùng được với Rules mới. [Spec NFC](05-nfc.md#kiểm-thử-thẻ-vật-lý--26112026)
