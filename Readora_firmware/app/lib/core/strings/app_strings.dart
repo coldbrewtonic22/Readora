@@ -310,6 +310,8 @@ abstract final class AppStrings {
       'Nếu email $email tồn tại, liên kết đặt lại mật khẩu đã được gửi. Kiểm tra cả thư mục Spam.';
   static const badCredentials = 'Email hoặc mật khẩu không đúng.';
   static const authOffline = 'Cần kết nối mạng để tiếp tục.';
+  static const authTimeout =
+      'Máy chủ phản hồi chậm. Hãy kiểm tra kết nối rồi thử lại.';
   static const authUnavailable = 'Không thể xác thực lúc này. Hãy thử lại.';
   static const authAccountDisabled =
       'Tài khoản đã bị vô hiệu hóa. Hãy liên hệ quản trị viên.';

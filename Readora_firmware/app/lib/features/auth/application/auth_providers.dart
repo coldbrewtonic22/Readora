@@ -17,11 +17,11 @@ final authStateProvider = StreamProvider<User?>(
       : Stream.value(null),
 );
 
-final adminSignInPendingProvider = NotifierProvider<AdminSignInGate, bool>(
-  AdminSignInGate.new,
+final signInPendingProvider = NotifierProvider<SignInGate, bool>(
+  SignInGate.new,
 );
 
-class AdminSignInGate extends Notifier<bool> {
+class SignInGate extends Notifier<bool> {
   @override
   bool build() => false;
 
@@ -29,7 +29,7 @@ class AdminSignInGate extends Notifier<bool> {
 }
 
 final currentUidProvider = Provider<String?>((ref) {
-  if (ref.watch(adminSignInPendingProvider)) return null;
+  if (ref.watch(signInPendingProvider)) return null;
   return ref.watch(authStateProvider).asData?.value?.uid;
 });
 
@@ -59,7 +59,7 @@ final appAccessProvider = Provider<AppAccess>((ref) {
       PreviewSession.locked => AppAccess.locked,
     };
   }
-  if (ref.watch(adminSignInPendingProvider)) return AppAccess.loading;
+  if (ref.watch(signInPendingProvider)) return AppAccess.loading;
   final auth = ref.watch(authStateProvider);
   if (auth.hasError) return AppAccess.unavailable;
   if (auth.isLoading) return AppAccess.loading;

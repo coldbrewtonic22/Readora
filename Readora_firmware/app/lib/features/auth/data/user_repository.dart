@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -7,20 +9,34 @@ import '../domain/app_user.dart';
 
 class UserRepository {
   UserRepository(this._db);
+  static const _profileTimeout = Duration(seconds: 8);
   final FirebaseFirestore _db;
+  AppUser? _verifiedProfile;
 
   DocumentReference<Map<String, dynamic>> _profile(String uid) =>
       _db.doc(FirestorePaths.user(uid));
 
-  Stream<AppUser?> watch(String uid) =>
-      _profile(uid).snapshots().map((snapshot) {
-        final data = snapshot.data();
-        return data == null ? null : _decode(uid, data);
-      });
+  void primeVerifiedProfile(AppUser profile) => _verifiedProfile = profile;
+
+  Stream<AppUser?> watch(String uid) async* {
+    final verified = _verifiedProfile;
+    _verifiedProfile = null;
+    final useVerified = verified?.uid == uid;
+    if (useVerified) yield verified;
+    yield* _profile(uid)
+        .snapshots(includeMetadataChanges: useVerified)
+        // Keep the verified role/status until the live listener reaches the server.
+        .skipWhile((snapshot) => useVerified && snapshot.metadata.isFromCache)
+        .map((snapshot) {
+          final data = snapshot.data();
+          return data == null ? null : _decode(uid, data);
+        });
+  }
 
   Future<AppUser?> readFromServer(String uid) async {
     final snapshot = await _profile(uid)
-        .get(const GetOptions(source: Source.server));
+        .get(const GetOptions(source: Source.server))
+        .timeout(_profileTimeout);
     final data = snapshot.data();
     return data == null ? null : _decode(uid, data);
   }
@@ -81,14 +97,14 @@ class UserRepository {
     );
   }
 
-  Future<void> ensureProfile(User user) async {
+  Future<AppUser?> ensureProfile(User user) async {
     final email = user.email;
     if (email == null) throw StateError('Firebase user has no email.');
     final ref = _profile(user.uid);
-    final snapshot = await ref.get();
-    if (snapshot.exists) {
-      await _touchIfNeeded(ref, snapshot.data()!);
-      return;
+    final profile = await readFromServer(user.uid);
+    if (profile != null) {
+      unawaited(_touchIfNeeded(ref, profile));
+      return profile;
     }
     await _db.runTransaction((transaction) async {
       if ((await transaction.get(ref)).exists) return;
@@ -112,17 +128,18 @@ class UserRepository {
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
-    });
+    }, timeout: _profileTimeout);
+    return null;
   }
 
   Future<void> _touchIfNeeded(
     DocumentReference<Map<String, dynamic>> ref,
-    Map<String, dynamic> data,
+    AppUser profile,
   ) async {
-    if (data['status'] != 'active') return;
-    final last = data['lastActiveAt'] as Timestamp?;
+    if (profile.status != UserStatus.active) return;
+    final last = profile.lastActiveAt;
     if (last != null &&
-        DateTime.now().difference(last.toDate()) < const Duration(hours: 1)) {
+        DateTime.now().difference(last) < const Duration(hours: 1)) {
       return;
     }
     try {

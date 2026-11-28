@@ -283,3 +283,7 @@ C03 → **Đăng nhập quản trị** → C07. Admin đang hoạt động đi A
 - **U12** hiển thị nút quay lại theo Figma. Nút trở về màn đã mở U12 hoặc về Trang chủ khi U12 là màn gốc. Sau khi lưu phiên, U11 được thay bằng U12 và giữ màn phía dưới nếu có.
 - **U10, U11, U07, U32** có lối quay lại cả khi màn đứng một mình. U07 và U32 dùng Thư viện làm đích khi không còn màn trước. U11 về màn Đọc trong trường hợp đó.
 - Đã rà các route toàn màn hình và các luồng điều hướng thay màn của người đọc và quản trị. Kiểm thử Flutter xác nhận nút U12 trở về Hồ sơ sau khi mở từ Hồ sơ và về Trang chủ khi mở trực tiếp.
+
+## Phản hồi khi tải hồ sơ ở C03 và C07 · 28/11/2026
+
+C03 và C07 dùng cùng luồng tải hồ sơ sau xác thực. App vào U01, A01 hoặc C06 ngay khi có hồ sơ máy chủ phù hợp. Màn đăng nhập dùng vùng lỗi hiện có để báo khi Firestore phản hồi quá chậm. C07 vẫn đóng phiên của tài khoản thiếu quyền Admin.

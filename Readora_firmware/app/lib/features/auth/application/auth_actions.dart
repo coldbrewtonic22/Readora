@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -21,40 +23,26 @@ class AuthActions {
       FirebaseSetup.googleClientId.isNotEmpty &&
       !FirebaseSetup.emulator;
 
-  Future<void> signIn(String email, String password) => _request(() async {
-    final result = await FirebaseAuth.instance.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
-    await _ensureOrSignOut(result.user!);
-  }, signingIn: true);
+  Future<void> signIn(String email, String password) => _request(
+    () => _finishSignIn(
+      () => FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      ),
+    ),
+    signingIn: true,
+  );
 
-  Future<void> signInAsAdmin(String email, String password) =>
-      _request(() async {
-        final auth = FirebaseAuth.instance;
-        final gate = _ref.read(adminSignInPendingProvider.notifier);
-        gate.setPending(true);
-        try {
-          final result = await auth.signInWithEmailAndPassword(
-            email: email,
-            password: password,
-          );
-          try {
-            final profile = await _ref
-                .read(userRepositoryProvider)
-                .readFromServer(result.user!.uid);
-            if (profile?.role != UserRole.admin) {
-              throw const AppException(AppStrings.adminAccessRequired);
-            }
-          } catch (_) {
-            await auth.signOut();
-            _ref.invalidate(authStateProvider);
-            rethrow;
-          }
-        } finally {
-          gate.setPending(false);
-        }
-      }, signingIn: true);
+  Future<void> signInAsAdmin(String email, String password) => _request(
+    () => _finishSignIn(
+      () => FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      ),
+      adminOnly: true,
+    ),
+    signingIn: true,
+  );
 
   Future<void> register(String name, String email, String password) =>
       _request(() async {
@@ -81,10 +69,11 @@ class AuthActions {
     final account = await google.authenticate();
     final token = account.authentication.idToken;
     if (token == null) throw const AppException(AppStrings.authUnavailable);
-    final result = await FirebaseAuth.instance.signInWithCredential(
-      GoogleAuthProvider.credential(idToken: token),
+    await _finishSignIn(
+      () => FirebaseAuth.instance.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: token),
+      ),
     );
-    await _ensureOrSignOut(result.user!);
   }, signingIn: true);
 
   Future<void> resetPassword(String email) => _request(() async {
@@ -113,6 +102,33 @@ class AuthActions {
       } on Exception {
         /* Firebase is signed out. */
       }
+    }
+  }
+
+  Future<void> _finishSignIn(
+    Future<UserCredential> Function() authenticate, {
+    bool adminOnly = false,
+  }) async {
+    final gate = _ref.read(signInPendingProvider.notifier);
+    gate.setPending(true);
+    try {
+      final user = (await authenticate()).user!;
+      final repository = _ref.read(userRepositoryProvider);
+      try {
+        final profile = adminOnly
+            ? await repository.readFromServer(user.uid)
+            : await repository.ensureProfile(user);
+        if (adminOnly && profile?.role != UserRole.admin) {
+          throw const AppException(AppStrings.adminAccessRequired);
+        }
+        if (profile != null) repository.primeVerifiedProfile(profile);
+      } catch (_) {
+        await FirebaseAuth.instance.signOut();
+        _ref.invalidate(authStateProvider);
+        rethrow;
+      }
+    } finally {
+      gate.setPending(false);
     }
   }
 
@@ -151,14 +167,15 @@ class AuthActions {
         _ => AppStrings.authUnavailable,
       };
       throw AppException(message, code: error.code, cause: error);
+    } on TimeoutException catch (error) {
+      throw AppException(AppStrings.authTimeout, cause: error);
     } on FirebaseException catch (error) {
-      throw AppException(
-        error.code == 'unavailable'
-            ? AppStrings.authOffline
-            : AppStrings.authUnavailable,
-        code: error.code,
-        cause: error,
-      );
+      final message = switch (error.code) {
+        'unavailable' => AppStrings.authOffline,
+        'deadline-exceeded' => AppStrings.authTimeout,
+        _ => AppStrings.authUnavailable,
+      };
+      throw AppException(message, code: error.code, cause: error);
     }
   }
 }
