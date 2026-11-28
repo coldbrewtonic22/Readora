@@ -12,6 +12,7 @@ class PresenceFilter {
   // Returns true only when the stable presence state changes.
   bool update(bool raw_present, uint32_t now_ms);
   bool present() const { return present_; }
+  void resetInput() { initialized_ = false; }
   void setAwayMs(uint32_t away_ms);
 
  private:

@@ -9,10 +9,13 @@ void ReadingStateMachine::onPresence(bool present) {
 }
 
 void ReadingStateMachine::onSession(SessionCommand command) {
-  if (command == SessionCommand::running) session_active_ = true;
-  if (command == SessionCommand::ended) session_active_ = false;
-  // A manually paused session keeps its reading light, per 04-iot.md.
-  onPresence(present_);
+  if (command == SessionCommand::running && !session_active_) {
+    session_active_ = true;
+    state_ = ReadingState::reading;
+  } else if (command == SessionCommand::ended) {
+    session_active_ = false;
+    onPresence(present_);
+  }
 }
 
 }  // namespace readora

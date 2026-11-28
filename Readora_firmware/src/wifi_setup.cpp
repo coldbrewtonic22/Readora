@@ -1,5 +1,9 @@
 #include "wifi_setup.h"
 
+#if __has_include("secrets.h")
+#include "secrets.h"
+#endif
+
 #include <Arduino.h>
 #include <DNSServer.h>
 #include <Preferences.h>
@@ -11,6 +15,7 @@
 namespace readora {
 namespace {
 constexpr uint32_t kConnectLimitMs = 20000;
+constexpr uint32_t kSuccessDisplayMs = 8000;
 DNSServer dns;
 WebServer portal(80);
 Preferences wifiSettings;
@@ -23,13 +28,12 @@ String accessPoint;
 String formToken;
 
 const char kPageStart[] PROGMEM =
-    "<!doctype html><html lang='vi'><meta charset='utf-8'>"
+    "<!doctype html><html lang='vi'><head><meta charset='utf-8'>"
     "<meta name='viewport' content='width=device-width,initial-scale=1'>"
     "<title>Readora · Cài Wi-Fi</title>"
     "<style>body{background:#f3f4ef;color:#1c2321;font:16px system-ui;margin:32px auto;padding:0 16px;max-width:420px}"
     "input,button{display:block;width:100%;box-sizing:border-box;margin:8px 0 16px;padding:12px}"
-    "button{background:#2a5c4f;color:white;border:0;border-radius:20px}</style>"
-    "<h1>Cài Wi-Fi cho Readora</h1>";
+    "button{background:#2a5c4f;color:white;border:0;border-radius:20px}</style>";
 
 bool fromSetupNetwork() {
   if (portal.client().localIP() == WiFi.softAPIP()) return true;
@@ -40,10 +44,12 @@ bool fromSetupNetwork() {
 void showPortal() {
   if (!fromSetupNetwork()) return;
   String page(FPSTR(kPageStart));
+  if (trying) page += F("<meta http-equiv='refresh' content='2;url=/'>");
+  page += F("</head><body><h1>Cài Wi-Fi cho Readora</h1>");
   if (connectedAt != 0) {
     page += F("<p>Đã kết nối Wi-Fi. Góc đọc sẽ đóng mạng cài đặt.</p>");
   } else if (trying) {
-    page += F("<p>Đang thử kết nối. Chờ vài giây rồi mở lại trang này.</p>"
+    page += F("<p>Đang thử kết nối. Trang sẽ tự cập nhật.</p>"
               "<p><a href='/'>Kiểm tra kết nối</a></p>");
   } else {
     if (failed) page += F("<p>Chưa kết nối được. Kiểm tra tên mạng và mật khẩu.</p>");
@@ -53,6 +59,7 @@ void showPortal() {
               "<label>Mật khẩu<input name='pass' type='password' maxlength='63' autocomplete='new-password'></label>"
               "<button>Kết nối</button></form>");
   }
+  page += F("</body></html>");
   portal.sendHeader("Cache-Control", "no-store");
   portal.send(200, "text/html; charset=utf-8", page);
 }
@@ -75,32 +82,47 @@ void receiveCredentials() {
     showPortal();
     return;
   }
-  WiFi.disconnect(false, false);
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(ssid.c_str(), password.c_str());
   trying = true;
   failed = false;
-  started = millis();
   showPortal();
+  Serial.println("Wi-Fi: connecting to the selected network");
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect(false, false);
+  WiFi.begin(ssid.c_str(), password.c_str());
+  started = millis();
 }
 
-void startPortal() {
-  if (open) return;
-  WiFi.mode(WIFI_AP_STA);
+bool startPortal() {
+  if (open) return true;
+  const int channel = WiFi.status() == WL_CONNECTED ? WiFi.channel() : 1;
+  if (!WiFi.mode(WIFI_AP_STA)) {
+    Serial.println("Wi-Fi setup unavailable: AP+STA mode could not start");
+    return false;
+  }
+#if defined(READORA_SETUP_AP_PASSWORD)
+  constexpr char setupPassword[] = READORA_SETUP_AP_PASSWORD;
+  static_assert(sizeof(setupPassword) >= 9 && sizeof(setupPassword) <= 64,
+                "Setup Wi-Fi password must be 8-63 characters");
+#else
   char setupPassword[13];
-  char token[17];
   snprintf(setupPassword, sizeof(setupPassword), "%08lx%04lx",
            static_cast<unsigned long>(esp_random()),
            static_cast<unsigned long>(esp_random() & 0xffff));
+#endif
+  char token[17];
   snprintf(token, sizeof(token), "%08lx%08lx", static_cast<unsigned long>(esp_random()),
            static_cast<unsigned long>(esp_random()));
-  if (!WiFi.softAP(accessPoint.c_str(), setupPassword, 1, false, 1)) return;
+  if (!WiFi.softAP(accessPoint.c_str(), setupPassword, channel, false, 1)) {
+    Serial.println("Wi-Fi setup unavailable: access point could not start");
+    return false;
+  }
   formToken = token;
   open = true;
   dns.start(53, "*", WiFi.softAPIP());
   portal.begin();
   Serial.printf("Wi-Fi setup: %s / WPA2: %s / http://%s\n",
                 accessPoint.c_str(), setupPassword, WiFi.softAPIP().toString().c_str());
+  return true;
 }
 }  // namespace
 
@@ -111,6 +133,10 @@ void beginWifi(const char* deviceId, const char* legacySsid, const char* legacyP
   portal.on("/", HTTP_GET, showPortal);
   portal.on("/save", HTTP_POST, receiveCredentials);
   portal.onNotFound(showPortal);
+  WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t details) {
+    Serial.printf("Wi-Fi disconnected: reason=%u\n",
+                  static_cast<unsigned>(details.wifi_sta_disconnected.reason));
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.persistent(true);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -131,14 +157,18 @@ void beginWifi(const char* deviceId, const char* legacySsid, const char* legacyP
   }
 }
 
-void serviceWifi(uint32_t now) {
+void serviceWifi() {
   if (open) {
     dns.processNextRequest();
     portal.handleClient();
   }
+  const uint32_t now = millis();
   if (trying) {
-    if (WiFi.status() == WL_CONNECTED) {
+    const auto status = WiFi.status();
+    if (status == WL_CONNECTED) {
+      WiFi.setAutoReconnect(true);
       trying = false;
+      Serial.printf("Wi-Fi connected: IP=%s\n", WiFi.localIP().toString().c_str());
       if (open) {
         wifiSettings.putBool("setup", false);
         connectedAt = now;
@@ -146,11 +176,12 @@ void serviceWifi(uint32_t now) {
     } else if (static_cast<uint32_t>(now - started) >= kConnectLimitMs) {
       trying = false;
       failed = true;
+      Serial.printf("Wi-Fi connection timed out: status=%d\n", static_cast<int>(status));
       WiFi.disconnect(false, false);
       startPortal();
     }
   }
-  if (open && connectedAt != 0 && static_cast<uint32_t>(now - connectedAt) >= 3000) {
+  if (open && connectedAt != 0 && static_cast<uint32_t>(now - connectedAt) >= kSuccessDisplayMs) {
     dns.stop();
     portal.stop();
     WiFi.softAPdisconnect(true);
@@ -160,10 +191,13 @@ void serviceWifi(uint32_t now) {
   }
 }
 
-void resetWifi() {
+bool openWifiSetup() {
+  if (open) return true;
+  if (!startPortal()) return false;
+  trying = false;
+  failed = false;
   wifiSettings.putBool("setup", true);
-  WiFi.disconnect(true, true);
-  ESP.restart();
+  return true;
 }
 
 bool wifiSetupOpen() { return open; }

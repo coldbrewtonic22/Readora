@@ -13,29 +13,31 @@
 #include <freertos/queue.h>
 #include <atomic>
 #include <WiFi.h>
+#include <esp_system.h>
 #include <time.h>
 
 #include "config.h"
 #include "ambient.h"
 #include "wifi_setup.h"
 #include "presence_filter.h"
+#include "radar_report.h"
 #include "reading_state.h"
+#include "setup_button.h"
 
 namespace {
 CRGB leds[readora::kLedCount];
 readora::PresenceFilter presence(readora::kPresenceEnterMs,
                                 readora::kDefaultAwayMs);
 readora::ReadingStateMachine reading;
+readora::RadarReport radar;
+bool presence_available = true;
 bool light_enabled = true;
-bool last_button_down = false;
-bool raw_button_down = false;
-bool reset_sent = false;
-uint32_t pressed_at = 0;
+readora::SetupButton setup_button;
 uint32_t last_lux_publish = 0;
 bool pending_lux_update = false;
 uint16_t lux_threshold = 50;
 uint8_t last_brightness = 0;
-uint32_t last_button_change_ms = 0;
+
 uint32_t last_frame_ms = 0;
 uint8_t reading_brightness = readora::kReadingBrightness;
 bool welcome_enabled = true;
@@ -55,6 +57,9 @@ uint32_t mqtt_outage_since = 0;
 bool mqtt_outage = false;
 Preferences preferences;
 enum class LightMode { automatic, off, reading, welcome };
+constexpr uint32_t kLightTestMs = 3000;
+constexpr uint32_t kClockRetryMs = 60000;
+uint32_t last_clock_sync_ms = 0;
 bool light_test_active = false;
 uint32_t light_test_started = 0;
 uint8_t light_test_brightness = readora::kReadingBrightness;
@@ -76,11 +81,16 @@ void publishJson(const char* suffix, const JsonDocument& body, bool retained) {
 }
 
 void publishPresence() {
-  JsonDocument payload;
-  payload["present"] = presence.present();
-  payload["since"] = presence_epoch;
+  JsonDocument document;
+  JsonObject payload = document.to<JsonObject>();
+  if (presence_available) {
+    payload["present"] = presence.present();
+    payload["since"] = presence_epoch;
+    const int distance = radar.distanceCm(millis());
+    if (presence.present() && distance >= 0) payload["distanceCm"] = distance;
+  }
   if (readora::ambientLux() >= 0) payload["lux"] = readora::ambientLux();
-  publishJson("presence", payload, true);
+  publishJson("presence", document, true);
 }
 
 const char* modeName() {
@@ -101,6 +111,15 @@ void publishLight() {
   publishJson("light/state", payload, true);
 }
 
+bool startLightTest(uint8_t brightness) {
+  if (readora::wifiSetupOpen()) return false;
+  light_test_active = true;
+  light_test_started = millis();
+  light_test_brightness = brightness;
+  publishLight();
+  return true;
+}
+
 void onMessage(char* path, byte* bytes, unsigned int size) {
   JsonDocument data;
   if (deserializeJson(data, bytes, size)) return;
@@ -117,10 +136,7 @@ void onMessage(char* path, byte* bytes, unsigned int size) {
     const String mode = received == topic("admin/test") ? "test" : data["mode"] | "";
     const int requested = data["brightness"] | static_cast<int>(reading_brightness);
     if (mode == "test") {
-      light_test_active = true;
-      light_test_started = millis();
-      light_test_brightness = static_cast<uint8_t>(constrain(requested, 1, 255));
-      publishLight();
+      startLightTest(static_cast<uint8_t>(constrain(requested, 1, 255)));
       return;
     }
     if (mode == "off") light_mode = LightMode::off;
@@ -163,6 +179,13 @@ void onMqttEvent(void*, esp_event_base_t, int32_t kind, void* payload) {
     for (const auto suffix : {"session", "light/set", "config/set", "admin/test"}) {
       esp_mqtt_client_subscribe(event->client, topic(suffix).c_str(), 1);
     }
+  } else if (kind == MQTT_EVENT_ERROR && event->error_handle != nullptr) {
+    const auto& error = *event->error_handle;
+    Serial.printf("mqtt_error: type=%d tls=%d stack=%d cert_flags=%d socket=%d connack=%d\n",
+                  static_cast<int>(error.error_type), error.esp_tls_last_esp_err,
+                  error.esp_tls_stack_err, error.esp_tls_cert_verify_flags,
+                  error.esp_transport_sock_errno,
+                  static_cast<int>(error.connect_return_code));
   } else if (kind == MQTT_EVENT_DISCONNECTED) {
     mqtt_connected.store(false);
   } else if (kind == MQTT_EVENT_DATA && event->topic_len > 0 &&
@@ -184,12 +207,21 @@ void setupMqtt() {
   reading_brightness = preferences.getUChar("brightness", readora::kReadingBrightness);
   welcome_enabled = preferences.getBool("welcome", true);
   lux_threshold = preferences.getUShort("lux_limit", 50);
-  if (MQTT_HOST[0] != '\0') configTime(0, 0, "pool.ntp.org");
 }
 
 void serviceMqtt(uint32_t now) {
   if (MQTT_HOST[0] == '\0') return;
-  if (!mqtt && WiFi.status() == WL_CONNECTED && time(nullptr) >= 1700000000) {
+  const bool wifi_ready = WiFi.status() == WL_CONNECTED;
+  const bool time_ready = time(nullptr) >= 1700000000;
+  if (!wifi_ready) {
+    last_clock_sync_ms = 0;
+  } else if (!time_ready &&
+             (last_clock_sync_ms == 0 || now - last_clock_sync_ms >= kClockRetryMs)) {
+    // Start DNS and SNTP only after the station has an IP address.
+    configTime(0, 0, "time.google.com", "time1.google.com", "time2.google.com");
+    last_clock_sync_ms = now;
+  }
+  if (!mqtt && wifi_ready && time_ready) {
     // Verify the broker certificate. Missing provisioning leaves the board offline.
     if (MQTT_ROOT_CA[0] == '\0' || MQTT_USER[0] == '\0' || MQTT_PASS[0] == '\0') return;
     if (!mqtt_inbox) mqtt_inbox = xQueueCreate(5, sizeof(MqttMessage));
@@ -245,7 +277,20 @@ void serviceMqtt(uint32_t now) {
 }
 #endif
 
+void renderSolidLight(CRGB color, uint8_t brightness, uint32_t now_ms) {
+  last_brightness = brightness;
+  FastLED.setBrightness(brightness);
+  fill_solid(leds, readora::kLedCount, color);
+  FastLED.show();
+  last_frame_ms = now_ms;
+}
+
 void renderLight(uint32_t now_ms) {
+  if (readora::wifiSetupOpen()) {
+    const uint8_t brightness = (now_ms / 250) % 2 == 0 ? 24 : 0;
+    renderSolidLight(CRGB::Blue, brightness, now_ms);
+    return;
+  }
   CRGB color = CRGB::Black;
   uint8_t brightness = 0;
   if (light_enabled) {
@@ -276,26 +321,20 @@ void renderLight(uint32_t now_ms) {
     color = CRGB(255, 205, 130);
   }
 #endif
-  if (readora::wifiSetupOpen() && !reading.sessionActive()) {
-    color = CRGB::Blue;
-    brightness = (now_ms / 500) % 2 == 0 ? 24 : 0;
-  }
+
 #if READORA_MQTT_CONFIGURED
-  if (mqtt_outage && !reading.sessionActive() && !readora::wifiSetupOpen() &&
+  if (mqtt_outage && !reading.sessionActive() &&
       now_ms - mqtt_outage_since < 60000) {
     color = CRGB::Blue;
     brightness = (now_ms / 500) % 2 == 0 ? 24 : 0;
   }
-  if (mqtt_outage && !readora::wifiSetupOpen() && now_ms - mqtt_outage_since >= 60000) {
+  if (mqtt_outage && now_ms - mqtt_outage_since >= 60000) {
     const uint32_t pulse = (now_ms - mqtt_outage_since - 60000) % 5000;
     if (pulse < 150 || (pulse >= 300 && pulse < 450)) {
       color = CRGB::Red;
       brightness = 80;
     }
   }
-#endif
-  last_brightness = brightness;
-#if READORA_MQTT_CONFIGURED
   if (light_test_active) {
     last_brightness = light_test_brightness;
     FastLED.setBrightness(light_test_brightness);
@@ -305,14 +344,30 @@ void renderLight(uint32_t now_ms) {
     return;
   }
 #endif
-  FastLED.setBrightness(brightness);
-  fill_solid(leds, readora::kLedCount, color);
-  FastLED.show();
-  last_frame_ms = now_ms;
+  renderSolidLight(color, brightness, now_ms);
 }
 
 void handleDebugCommand(char command) {
-  // Serial commands let the team verify the state machine without MQTT yet.
+  if (command == 's') {
+    const uint32_t now = millis();
+    Serial.printf("hardware: radar_out=%d presence=%d presence_available=%d "
+                  "radar_uart=%d distance_cm=%d lux=%d button_down=%d "
+                  "led_brightness=%u wifi_setup=%d\n",
+                  digitalRead(readora::kPresencePin), presence.present(), presence_available,
+                  radar.isFresh(now), radar.distanceCm(now), readora::ambientLux(),
+                  digitalRead(readora::kButtonPin) == LOW,
+                  static_cast<unsigned int>(last_brightness), readora::wifiSetupOpen());
+#if READORA_MQTT_CONFIGURED
+    Serial.printf("network: wifi_connected=%d time_ready=%d mqtt_started=%d mqtt_connected=%d\n",
+                  WiFi.status() == WL_CONNECTED, time(nullptr) >= 1700000000,
+                  mqtt != nullptr, mqtt_connected.load());
+#endif
+  }
+#if READORA_MQTT_CONFIGURED
+  if (command == 't' && startLightTest(readora::kWelcomeBrightness)) {
+    Serial.println("led_test=rainbow duration_ms=3000");
+  }
+#endif
   if (command == 'r') reading.onSession(readora::SessionCommand::running);
   if (command == 'p') reading.onSession(readora::SessionCommand::paused);
   if (command == 'e') reading.onSession(readora::SessionCommand::ended);
@@ -325,7 +380,11 @@ void handleDebugCommand(char command) {
 
 void setup() {
   Serial.begin(115200);
-  pinMode(readora::kPresencePin, INPUT);
+  const auto reset_reason = esp_reset_reason();
+  Serial.printf("boot: reset_reason=%d brownout=%d\n",
+                static_cast<int>(reset_reason), reset_reason == ESP_RST_BROWNOUT);
+  Serial2.begin(readora::kRadarBaud, SERIAL_8N1, readora::kRadarRxPin, readora::kRadarTxPin);
+  pinMode(readora::kPresencePin, INPUT_PULLDOWN);
   pinMode(readora::kButtonPin, INPUT_PULLUP);
   FastLED.addLeds<WS2812B, readora::kLedPin, GRB>(leds, readora::kLedCount);
   FastLED.setMaxPowerInVoltsAndMilliamps(5, 1500);
@@ -335,69 +394,79 @@ void setup() {
 #if READORA_MQTT_CONFIGURED
   setupMqtt();
 #endif
-  Serial.println("Readora firmware POC ready. Commands: r=read, p=pause, e=end.");
+  Serial.printf("Readora firmware %s ready. Commands: s=status, t=LED test, r=read, p=pause, e=end.\n",
+                READORA_FIRMWARE_VERSION);
 }
 
 void loop() {
   const uint32_t now_ms = millis();
-  if (presence.update(digitalRead(readora::kPresencePin) == HIGH, now_ms)) {
+  while (Serial2.available()) radar.receive(static_cast<uint8_t>(Serial2.read()), now_ms);
+  // Preserve OUT-only wiring. A missing UART stream after a valid report is a sensor loss.
+  const bool radar_available = !radar.hasReport() || radar.isFresh(now_ms);
+  const bool availability_changed = radar_available != presence_available;
+  if (availability_changed) {
+    presence_available = radar_available;
+    presence.resetInput();
+  }
+  const bool presence_changed = presence_available &&
+      presence.update(digitalRead(readora::kPresencePin) == HIGH, now_ms);
+  if (presence_changed) {
     const auto previous = reading.state();
     reading.onPresence(presence.present());
 #if READORA_MQTT_CONFIGURED
     if (previous != reading.state()) light_mode = LightMode::automatic;
     presence_epoch = time(nullptr) >= 1700000000 ? static_cast<uint32_t>(time(nullptr)) : 0;
-    publishPresence();
     publishLight();
 #endif
     Serial.printf("presence=%d state=%d\n", presence.present(),
                   static_cast<int>(reading.state()));
   }
-
-  const bool button_down = digitalRead(readora::kButtonPin) == LOW;
-  if (button_down != raw_button_down) {
-    raw_button_down = button_down;
-    last_button_change_ms = now_ms;
-  }
-  if (raw_button_down != last_button_down &&
-      static_cast<uint32_t>(now_ms - last_button_change_ms) >= 50) {
-    last_button_down = raw_button_down;
-    if (last_button_down) {
-      pressed_at = now_ms;
-      reset_sent = false;
-    } else if (!reset_sent) {
-      light_enabled = !light_enabled;
 #if READORA_MQTT_CONFIGURED
-      JsonDocument event;
-      event["type"] = "button";
-      event["action"] = "short";
-      publishJson("event", event, false);
-      publishLight();
+  if (presence_changed || availability_changed) publishPresence();
 #endif
+
+  const auto button_action = setup_button.update(
+      digitalRead(readora::kButtonPin) == LOW, now_ms);
+  if (button_action == readora::ButtonAction::openWifiSetup) {
+    Serial.println("button=hold opening Wi-Fi setup");
+    if (readora::openWifiSetup()) {
+#if READORA_MQTT_CONFIGURED
+      if (light_test_active) {
+        light_test_active = false;
+        publishLight();
+      }
+#endif
+      renderLight(millis());
     }
+  } else if (button_action == readora::ButtonAction::toggleLight && !readora::wifiSetupOpen()) {
+    light_enabled = !light_enabled;
+    Serial.printf("button=short light_enabled=%d\n", light_enabled);
+#if READORA_MQTT_CONFIGURED
+    JsonDocument event;
+    event["type"] = "button";
+    event["action"] = "short";
+    publishJson("event", event, false);
+    publishLight();
+#endif
   }
-  if (last_button_down && raw_button_down && !reset_sent &&
-      static_cast<uint32_t>(now_ms - pressed_at) >= 5000) {
-    reset_sent = true;
-    readora::resetWifi();
-  }
-  readora::serviceWifi(now_ms);
-  const bool measured = readora::sampleAmbient(now_ms, last_brightness == 0);
+  readora::serviceWifi();
+  const bool measured = readora::sampleAmbient(millis(), last_brightness == 0);
 #if READORA_MQTT_CONFIGURED
   pending_lux_update |= measured;
   if (pending_lux_update && mqtt_connected.load() &&
-      static_cast<uint32_t>(now_ms - last_lux_publish) >= 5000) {
+      (readora::ambientLux() < 0 || now_ms - last_lux_publish >= 5000)) {
     last_lux_publish = now_ms;
     pending_lux_update = false;
     publishPresence();
   }
-  if (light_test_active &&
-      static_cast<uint32_t>(now_ms - light_test_started) >= 3000) {
+  if (light_test_active && static_cast<uint32_t>(now_ms - light_test_started) >= kLightTestMs) {
     light_test_active = false;
     publishLight();
   }
   serviceMqtt(now_ms);
 #endif
   while (Serial.available()) handleDebugCommand(static_cast<char>(Serial.read()));
-  if (static_cast<uint32_t>(now_ms - last_frame_ms) >= 33) renderLight(now_ms);
+  const uint32_t frame_time = millis();
+  if (frame_time - last_frame_ms >= 33) renderLight(frame_time);
 }
 

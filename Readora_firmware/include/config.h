@@ -4,6 +4,11 @@
 
 namespace readora {
 constexpr uint8_t kPresencePin = 27;
+constexpr uint8_t kRadarRxPin = 16;
+constexpr uint8_t kRadarTxPin = 17;
+constexpr uint32_t kRadarBaud = 256000;
+constexpr uint8_t kAmbientSdaPin = 21;
+constexpr uint8_t kAmbientSclPin = 22;
 constexpr uint8_t kLedPin = 13;
 constexpr uint8_t kButtonPin = 14;
 constexpr uint8_t kLedCount = 16;
