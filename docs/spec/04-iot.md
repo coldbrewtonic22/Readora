@@ -146,7 +146,7 @@ BOOT → CONNECTING → IDLE ⇄ PRESENT → READING ⇄ AWAY
 | `test` | cầu vồng 3 giây rồi về chế độ trước | lệnh từ admin/user |
 
 - Lệnh `light/set` với `mode` cụ thể **ghi đè tạm thời** đến khi trạng thái thay đổi; `mode = auto` trả về theo máy trạng thái.
-- Nút nhấn: nhấn ngắn → bật/tắt đèn (publish `event`); giữ 5 giây → xoá WiFi, khởi động lại vào portal.
+- Nút nhấn ngắn bật/tắt đèn và gửi `event` ở chế độ thường. Giữ nút 5 giây mở portal trực tiếp. Đèn xanh dương nháy nhanh trong lúc phát mạng cài đặt, ưu tiên hơn đèn phiên đọc và lệnh thử.
 - Cấu hình nhận qua `config/set` lưu vào NVS, khởi động lại vẫn giữ.
 
 ### 5.4 Định danh thiết bị
@@ -155,6 +155,8 @@ BOOT → CONNECTING → IDLE ⇄ PRESENT → READING ⇄ AWAY
   - **Mã QR** `readora://device/{deviceId}` để in dán lên hộp.
   - Đoạn `secrets.h` mẫu điền sẵn `DEVICE_ID` để nạp firmware.
 - User quét QR ở U25 → liên kết (`ownerUid = uid`).
+
+Khi nạp bo thật, sao chép nguyên mã thiết bị từ A11 vào `DEVICE_ID`. Dùng cùng mã cho tài khoản MQTT của bo và phần `<deviceId>` trong ACL. Nếu broker nhận trạng thái online nhưng A11 hiện Ngoại tuyến, đối chiếu chính xác các mã này, nhất là ký tự dễ nhầm như `1` và `l`.
 
 ## 6. Không có phần cứng thì sao?
 
@@ -184,8 +186,9 @@ App ngắt dịch vụ MQTT của tài khoản cũ. Đồng bộ phiên và xử
 
 ## Firmware Wi-Fi, độ sáng và trạng thái quản trị · 20/11/2026
 
-- Khi thiếu cấu hình hoặc kết nối lúc khởi động không thành công, ESP32 mở `Readora-Setup-xxxx`. Serial 115200 hiện SSID, mật khẩu WPA2 riêng cho lần mở và URL cài đặt. Portal chỉ chấp nhận từ mạng cài đặt; nhập SSID và mật khẩu, thiết bị đóng AP sau khi kết nối. Có thể mở URL từ Serial nếu điện thoại không hiện portal.
-- Giữ nút ít nhất 5 giây để xóa Wi-Fi và khởi động lại vào chế độ cài đặt. Bấm ngắn vẫn bật/tắt đèn. Wi-Fi mới tồn tại qua lần khởi động lại.
+- Khi thiếu cấu hình hoặc kết nối lúc khởi động không thành công, ESP32 mở `Readora-Setup-xxxx`. Serial 115200 hiện SSID, mật khẩu WPA2 và URL cài đặt. Khi đặt `READORA_SETUP_AP_PASSWORD` trong `include/secrets.h`, portal dùng mật khẩu cố định trên bo đó. Cấu hình mặc định tạo một mật khẩu mới mỗi lần mở portal. Portal chỉ chấp nhận từ mạng cài đặt; nhập SSID và mật khẩu, thiết bị đóng AP sau khi kết nối. Có thể mở URL từ Serial nếu điện thoại không hiện portal. Portal tải lại trạng thái mỗi 2 giây. Firmware tính hạn chờ 20 giây sau khi xử lý yêu cầu và ghi địa chỉ IP vào Serial khi kết nối thành công.
+- Từ firmware 1.0.4, giữ nút nối GPIO14 đủ 5 giây để mở mạng cài đặt ngay trong phiên chạy. Đèn xanh dương sáng 250 ms, tắt 250 ms đến khi portal đóng. Giữ nút liên tục chỉ mở một lần. Wi-Fi mới tồn tại qua lần khởi động lại. Serial 115200 ghi trạng thái `wifi_setup`, lý do mất kết nối và cờ `brownout`.
+- Từ firmware 1.0.5, ESP32 bắt đầu đồng bộ giờ sau khi đã có IP và thử lại mỗi 60 giây nếu giờ chưa hợp lệ. MQTT TLS chỉ khởi động khi bo đã có giờ và vẫn xác minh chứng chỉ broker. Lệnh `s` qua Serial 115200 in `wifi_connected`, `time_ready`, `mqtt_started` và `mqtt_connected`. Dòng `mqtt_error` ghi mã TLS, socket hoặc CONNACK để khoanh vùng lỗi kết nối.
 - BH1750 dùng I²C SDA 21/SCL 22, thử địa chỉ 0x23 và 0x5C. Đo lúc vòng LED tắt. Đèn chào ở chế độ tự động chỉ sáng dưới ngưỡng, mặc định 50 lux. Thiếu cảm biến vẫn dùng đèn chào. Thay đổi lux được gửi hạn chế tần suất khi có MQTT.
 - A01/A10/A11 chỉ theo dõi `+/status`. Lệnh thử đèn tạo cầu vồng 3 giây rồi trả đèn về chế độ trước. Kiểm tra cấp quyền MQTT, LWT, Wi-Fi cài lại, lux và đèn trên ESP32 thật vẫn thuộc lượt tích hợp.
 
@@ -208,3 +211,26 @@ Lượt rà này xác định hai ca cần gửi bù là cấu hình U26 khi ESP
 Gateway giữ cấu hình hiện hành theo Firestore và gửi retained QoS 1 kể cả khi ESP32 offline. Khi mất kết nối cả gateway, Android giữ lệnh trong tệp riêng theo UID và thử lại. Gateway đọc phiên active bằng quyền của chủ thiết bị. Lệnh kết thúc đến trễ trên cùng bo được bỏ qua nếu Firestore đã có phiên đọc đang chạy. Firmware 1.0.2 tránh ghi lại cài đặt NVS nếu giá trị đã lưu giống nhau.
 
 Mosquitto TLS và gateway HTTPS đã được kiểm thử trên loopback bằng hai client mô phỏng. Địa chỉ đích, chứng chỉ và kiểm thử trên ESP32 thật để ở [lượt nghiệm thu](12-release.md).
+
+## Nghiệm thu định danh và MQTT TLS · 28/11/2026
+
+Lượt kiểm thử trên ESP32 thật xác định bản ghi A11 và mã MQTT của bo lệch một ký tự. Sau khi đồng bộ mã ở firmware và ACL broker, app Admin hiển thị Trực tuyến. Bản 1.0.5 được build, nạp qua COM3 và xác minh dữ liệu ghi. Sau khi khởi động lại, Serial ghi `wifi_connected=1 time_ready=1 mqtt_started=1 mqtt_connected=1`. Các bài kiểm thử logic firmware trên máy phải qua trước khi nạp.
+
+## Báo cáo cảm biến trong firmware 1.0.6
+
+- Sau khi LD2410C đã gửi khung UART hợp lệ, quá một giây không có khung mới sẽ được báo là chưa có trạng thái hiện diện. Khi chỉ đấu OUT, firmware dùng điện trở kéo xuống và ngưỡng vắng đã cấu hình.
+- BH1750 tiếp tục cập nhật số lux khi vòng LED sáng. Quyết định bật đèn chào dùng số đo khi vòng tắt. Khi mất cảm biến, bo báo lux không khả dụng và thử lại cả hai địa chỉ I²C.
+- Bản 1.0.6 đã build thành công bằng PlatformIO và qua kiểm thử logic firmware trên máy. Kết quả trên bo thật nêu ở trên thuộc bản 1.0.5.
+
+## Giới hạn của cấu hình demo trên laptop · 28/11/2026
+
+Mosquitto, gateway Python và ngrok đang chạy trên laptop dùng để demo. ESP32 và laptop cùng vào hotspot. Điện thoại gọi gateway qua HTTPS và chỉ cần Internet. Nếu laptop tắt hoặc một dịch vụ dừng, app mất trạng thái góc đọc, điều khiển đèn và tự tạm dừng theo cảm biến. Thư viện, sổ tay và phiên đọc thủ công vẫn dùng được theo trạng thái kết nối Firebase của app.
+
+| Tình huống | Công việc cần làm |
+| --- | --- |
+| Bật lại bo ở cùng Wi-Fi | ESP32 dùng thông tin Wi-Fi đã lưu. Nếu laptop đã khởi động lại, chạy lại Mosquitto, gateway và ngrok trước khi kiểm tra **Trực tuyến**. |
+| Đổi Wi-Fi hoặc hotspot | Cài mạng mới qua `Readora-Setup-xxxx`. Trong bản demo, laptop và ESP32 cần cùng tới được mạng của broker. Nếu IP broker đổi, cập nhật địa chỉ lắng nghe, danh tính trong chứng chỉ TLS và cấu hình firmware, rồi nạp lại bo cần dùng địa chỉ mới. |
+| Thêm một bo | Đăng ký ở A11 để lấy mã và QR riêng. Cấp tài khoản MQTT và ACL khớp mã đó, nạp firmware, cài Wi-Fi cho bo rồi liên kết ở U25. Đăng ký trong app tạo bản ghi thiết bị, còn cấp quyền MQTT và nạp bo là các bước vận hành riêng. |
+| Thêm góc đọc ở nhà thành viên khác | Broker của bản demo dùng IP riêng của hotspot. Mạng ngrok hiện tại chỉ đưa app đến gateway HTTPS. Để một APK thấy các bo ở hai nhà, các bo cần cùng trỏ tới một broker MQTT TLS mà hai mạng truy cập được. |
+
+Mỗi gateway hiện kết nối một broker và mỗi APK có một URL gateway. Nếu hai thành viên dựng hai broker cục bộ tách riêng, mỗi lượt demo kiểm tra hệ thống ở một gateway. Đưa broker và gateway lên máy dùng chung là bước triển khai tiếp theo để góc đọc tiếp tục chạy khi laptop cá nhân tắt. [Quy trình chuyển sang máy dùng chung](12-release.md#môi-trường-iot-dùng-chung-cho-nhiều-mạng--28112026).

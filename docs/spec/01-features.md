@@ -171,7 +171,7 @@ Chi tiết: [04-iot.md](04-iot.md). **Không liên quan sách nói** (phương �
 | IOT-02 | Firmware: LED `off / welcome / reading / away / test` + độ sáng | P0 |
 | IOT-03 | Firmware: WiFiManager, MQTT TLS, tự kết nối lại, LWT | P0 |
 | IOT-04 | Firmware: đèn chào chỉ khi phòng tối (BH1750) | P2 |
-| IOT-05 | Firmware: nút nhấn (ngắn: bật/tắt đèn; giữ 5 giây: xoá WiFi) | P1 |
+| IOT-05 | Firmware: nhấn ngắn bật/tắt đèn, giữ 5 giây mở mạng cài đặt Wi-Fi và báo LED nháy | P1 |
 | IOT-06 | App: `MqttService` (kết nối, subscribe, publish, reconnect backoff) | P0 |
 | IOT-07 | App: liên kết thiết bị bằng QR (U25) | P0 |
 | IOT-08 | App: chi tiết thiết bị (U26) — trạng thái, điều khiển đèn, cấu hình, gỡ liên kết | P0 |
@@ -349,7 +349,7 @@ Kiểm tra đạt 17 test app và 11 lượt dựng ảnh 360 × 800. Hai test b
 
 - BOOK-03/09. U07 có mục **Trạng thái và ngày đọc**. Chuyển qua lại giữa bốn trạng thái giữ tiến độ và ngày bắt đầu. Ngày kết thúc cùng ngày với lần bắt đầu được lưu theo thứ tự hợp lệ. Xóa có hai xác nhận, dọn entry và phiên đã lưu, gỡ liên kết bookmark và dọn file sách nói trên máy đang giữ file. Nếu bị gián đoạn, mở lại U07 để tiếp tục xóa. Phần tự chuyển trạng thái từ phiên đầu tiên và cập nhật bộ đếm mọi đường ghi được theo dõi ở [07-roadmap.md](07-roadmap.md#đối-chiếu-toàn-bộ-project--20112026).
 - NOTE-05/SRCH. U14 nhận nhãn phân cách bằng dấu phẩy. Tối đa 10 nhãn, mỗi nhãn tối đa 40 ký tự. U15 và U16 hiện nhãn. U17 lưu tối đa 10 truy vấn mỗi tài khoản trên máy khi xác nhận tìm hoặc mở kết quả.
-- IOT/ADMIN. A10 hiện tên chủ thiết bị, A11 hiện tên và email. A01/A10/A11 theo dõi online qua MQTT status. Chi tiết phiên đọc và hiện diện dùng trong luồng của chủ thiết bị. Firmware có cổng Wi-Fi, giữ nút 5 giây để xóa Wi-Fi và BH1750 điều khiển đèn chào.
+- IOT/ADMIN. A10 hiện tên chủ thiết bị, A11 hiện tên và email. A01/A10/A11 theo dõi online qua MQTT status. Chi tiết phiên đọc và hiện diện dùng trong luồng của chủ thiết bị. Firmware có cổng Wi-Fi và BH1750 điều khiển đèn chào. Cách giữ nút 5 giây trên firmware hiện tại được ghi trong [spec IoT](04-iot.md).
 
 ## Đồng bộ sách, sổ tay và A01 · 20/11/2026
 
@@ -375,3 +375,8 @@ A01 hiện tổng số sách từ số liệu hồ sơ. Với dữ liệu mẫu,
 - AUTH-09. C07 phân biệt sai thông tin đăng nhập, tài khoản Firebase Auth bị vô hiệu hóa và hồ sơ thiếu quyền quản trị.
 - T14. U06 hiện thông báo chờ đồng bộ khi thực sự phải lưu cục bộ. Giao dịch trực tiếp và lần gửi lại dùng chung ID để giữ số đếm nhất quán.
 - LOOKUP-05. Bìa dự phòng M/L dùng token và canh trái dưới theo BookCover. Tên sách xuống dòng giữa các từ, giảm cỡ chữ đến 10 rồi dùng chữ cái đầu nếu vẫn quá dài.
+
+## Luồng tải hồ sơ đăng nhập · 28/11/2026
+
+- AUTH-02/04/05/09. C03, Google và C07 mở màn theo hồ sơ vừa đọc từ Firestore máy chủ. Theo dõi hồ sơ tiếp tục sau khi mở màn để cập nhật khoá tài khoản và vai trò. Khi đăng nhập User, cập nhật `lastActiveAt` chạy nền. Lượt đọc hồ sơ có giới hạn 8 giây và dùng thông báo riêng nếu hết thời gian.
+- Kiểm thử 112 ca Flutter và `flutter analyze` không có lỗi. Các ca hồi quy xác minh lượt ghi hoạt động chạy nền, bỏ qua bản cache cũ sau xác minh, cách ly hồ sơ theo UID và giới hạn chờ. APK IoT đã ký cùng chứng chỉ của bản trước. Thời gian đăng nhập trên điện thoại thật còn cần đo.

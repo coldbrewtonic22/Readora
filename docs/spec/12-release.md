@@ -173,3 +173,14 @@ Flutter analyze báo 0 issues, 105 test qua. Firebase Emulator xác minh seed ha
 `app/build/Readora-20261126-NFC.apk` là bản ARM64 dùng Firebase `readora-cf9a0`. Đã xác minh chữ ký nhóm, khả năng cài đè bản 25/11 và hành động **Khôi phục bookmark** trong mã đã đóng gói. Flutter 106 test đạt và Firebase Emulator xác minh quyền khôi phục của chủ thẻ. Đã triển khai và đối chiếu Firestore Rules mới đang phục vụ dự án vào 13:39 ngày 26/11/2026 (UTC+7). Chỉ triển khai Firestore Rules. APK này đã có luồng khôi phục và dùng được với Rules mới. [Spec NFC](05-nfc.md#kiểm-thử-thẻ-vật-lý--26112026)
 
 APK sau khi sửa thông báo lỗi là `app/build/Readora-20261126-NFC-Fix.apk`, đóng từ commit `09b342e` trên GitHub `main`. Đã xác minh gói `com.readora.app` cho Android ARM64, cùng chữ ký với APK NFC trước và có đủ hai thông báo khôi phục dành cho lỗi quyền và lỗi kết nối. Trên máy thật, cài đè rồi thử khôi phục thẻ đã thu hồi và gán lại sách theo spec NFC.
+
+## Môi trường IoT dùng chung cho nhiều mạng · 28/11/2026
+
+Chuyển từ bản demo trên laptop sang một máy do nhóm quản lý và chạy thường xuyên. Điện thoại phải truy cập được URL gateway HTTPS ổn định. ESP32 phải truy cập được địa chỉ MQTT TLS từ từng Wi-Fi, với chứng chỉ khớp địa chỉ broker và CA trong firmware. Giữ cùng project Firebase của ứng dụng để dùng tiếp mã thiết bị và liên kết đã lưu.
+
+1. Khởi động Mosquitto và gateway Python trên máy dùng chung. Xuất bản gateway qua HTTPS và broker qua MQTT TLS. Chạy hai dịch vụ theo cơ chế tự khởi động của máy chủ.
+2. Cấp tài khoản gateway và tài khoản, ACL riêng cho từng bo. Chuyển các bo hiện có sang broker dùng chung. Provision bo mới ở A11, nạp firmware và cài Wi-Fi tại nơi dùng bo.
+3. Giữ nguyên URL gateway nếu muốn dùng lại APK hiện tại. Nếu URL thay đổi, cập nhật `READORA_IOT_GATEWAY_URL` trong cấu hình build và ký APK bằng khóa nhóm.
+4. Nghiệm thu hai bo ở hai mạng khác nhau. Tắt laptop cá nhân, kiểm tra cả hai bo vẫn trực tuyến, từng chủ chỉ điều khiển được bo của mình, lệnh thử đèn đến đúng bo, và từng bo tự kết nối lại sau khi bật nguồn.
+
+Lượt hiện tại đã kiểm tra một bo trong cấu hình demo. Máy dùng chung và ca hai mạng là mục nghiệm thu tiếp theo.
