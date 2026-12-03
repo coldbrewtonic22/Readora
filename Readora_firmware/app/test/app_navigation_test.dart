@@ -8,6 +8,7 @@ import 'package:readora/core/services/nfc_service.dart';
 import 'package:readora/core/strings/app_strings.dart';
 import 'package:readora/features/books/domain/book.dart';
 import 'package:readora/features/books/application/books_providers.dart';
+import 'package:readora/features/devices/data/devices_repository.dart';
 import 'package:readora/features/nfc/application/tag_router.dart';
 
 class _TestNfcService extends NfcService {
@@ -21,6 +22,7 @@ void main() {
     WidgetTester tester, {
     _TestNfcService? nfc,
     TagRoute? nfcResult,
+    ReadingDevice? linkedDevice,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -29,6 +31,9 @@ void main() {
             booksStreamProvider.overrideWith(
               (_) => Stream.value([nfcResult.book]),
             ),
+          if (linkedDevice != null)
+            devicesProvider(false)
+                .overrideWith((_) => Stream.value([linkedDevice])),
           if (nfc != null) nfcServiceProvider.overrideWithValue(nfc),
           if (nfcResult != null)
             tagRouteProvider('abcdef012345').overrideWith((_) => nfcResult),
@@ -144,7 +149,7 @@ void main() {
   );
 
   testWidgets(
-    'Bound bookmark sheet shows the associated book and opens its route',
+    'A foreground bookmark opens its book with a linked reading corner',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -157,6 +162,13 @@ void main() {
       await openApp(
         tester,
         nfc: nfc,
+        linkedDevice: const ReadingDevice(
+          'rd-abcdefghijkl',
+          'Góc đọc thử',
+          'reader',
+          DevicesRepository.defaults,
+          null,
+        ),
         nfcResult: const Bound(
           Book(
             'paper-book',

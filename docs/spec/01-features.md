@@ -380,3 +380,9 @@ A01 hiện tổng số sách từ số liệu hồ sơ. Với dữ liệu mẫu,
 
 - AUTH-02/04/05/09. C03, Google và C07 mở màn theo hồ sơ vừa đọc từ Firestore máy chủ. Theo dõi hồ sơ tiếp tục sau khi mở màn để cập nhật khoá tài khoản và vai trò. Khi đăng nhập User, cập nhật `lastActiveAt` chạy nền. Lượt đọc hồ sơ có giới hạn 8 giây và dùng thông báo riêng nếu hết thời gian.
 - Kiểm thử 112 ca Flutter và `flutter analyze` không có lỗi. Các ca hồi quy xác minh lượt ghi hoạt động chạy nền, bỏ qua bản cache cũ sau xác minh, cách ly hồ sơ theo UID và giới hạn chờ. APK IoT đã ký cùng chứng chỉ của bản trước. Thời gian đăng nhập trên điện thoại thật còn cần đo.
+
+## Thêm lại sách theo ISBN sau khi xoá · 01/12/2026
+
+- BOOK-09 và LOOKUP-01. Màn quét xác nhận ISBN trong thư viện bằng dữ liệu Firestore máy chủ. Sách đang xoá hiện trạng thái và có lối trở về để tiếp tục xoá. Sau khi giao dịch xoá hoàn tất, người đọc có thể tra và thêm lại cùng ISBN. Lượt thêm mới kiểm tra trùng trên máy chủ, còn lượt thử lại hàng đợi giữ cơ chế gộp theo ID.
+- Khi xoá sách đã đồng bộ, app yêu cầu thử lại nếu lượt ghi liên quan vẫn đang chạy. Sau khi đánh dấu sách đang xoá trên Firestore, app dọn các mục còn chờ của sách trên máy trước khi hoàn tất xoá. Nếu chưa đánh dấu được sách, hàng đợi vẫn giữ dữ liệu. Cơ chế này dùng Rules và dữ liệu Firestore hiện tại.
+- Firebase Emulator xác minh thêm, đánh dấu xoá, xoá rồi tạo lại cùng ID ISBN với Rules hiện tại. Bộ đếm được kiểm tra theo thứ tự 1, 0, 1. Toàn bộ 116 test Flutter đã qua và phân tích tĩnh báo 0 vấn đề.

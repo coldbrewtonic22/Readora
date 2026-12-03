@@ -326,7 +326,10 @@ class FirestoreBooksRepository extends BooksRepository {
   }
 
   @override
-  Future<void> delete(String bookId) async {
+  Future<void> delete(
+    String bookId, {
+    Future<void> Function()? onMarkedForDeletion,
+  }) async {
     final book = _books.doc(bookId);
     final db = book.firestore;
     final profile = db.doc(FirestorePaths.user(_uid));
@@ -349,6 +352,7 @@ class FirestoreBooksRepository extends BooksRepository {
       }
       return _decode(record);
     });
+    await onMarkedForDeletion?.call();
     if (locked == null) return;
 
     const server = GetOptions(source: Source.server);
@@ -433,7 +437,8 @@ class FirestoreBooksRepository extends BooksRepository {
     final result = await _books
         .where('isbn13', isEqualTo: isbn13)
         .limit(1)
-        .get();
+        .get(const GetOptions(source: Source.server))
+        .timeout(const Duration(seconds: 5));
     return result.docs.isEmpty ? null : _decode(result.docs.first);
   }
 
@@ -442,15 +447,11 @@ class FirestoreBooksRepository extends BooksRepository {
     BookDraft draft, {
     BookStatus status = BookStatus.want,
   }) async {
-    if (draft.isbn13 case final isbn?) {
-      if (await findByIsbn(isbn) != null) {
-        throw const AppException(AppStrings.duplicateBook);
-      }
-    }
-    final id = reserveId(draft.isbn13);
-    final actual = await syncCreation(id, creationFields(draft, status));
-    if (actual != id) throw const AppException(AppStrings.duplicateBook);
-    return id;
+    return syncCreation(
+      reserveId(draft.isbn13),
+      creationFields(draft, status),
+      allowExisting: false,
+    );
   }
 
   String reserveId(String? isbn) =>
@@ -498,17 +499,24 @@ class FirestoreBooksRepository extends BooksRepository {
     };
   }
 
-  Future<String> syncCreation(String id, Map<String, dynamic> fields) async {
+  Future<String> syncCreation(
+    String id,
+    Map<String, dynamic> fields, {
+    bool allowExisting = true,
+  }) async {
     final reference = _books.doc(id);
     if (fields['isbn13'] case final String isbn) {
       final prior = await _books
           .where('isbn13', isEqualTo: isbn)
           .limit(1)
           .get(const GetOptions(source: Source.server));
-      if (prior.docs.isNotEmpty) return prior.docs.first.id;
+      if (prior.docs.isNotEmpty) {
+        return _acceptExistingBook(prior.docs.first, allowExisting);
+      }
     }
     return _books.firestore.runTransaction((tx) async {
-      if ((await tx.get(reference)).exists) return id;
+      final current = await tx.get(reference);
+      if (current.exists) return _acceptExistingBook(current, allowExisting);
       final now = FieldValue.serverTimestamp();
       tx.set(reference, {...fields, 'createdAt': now, 'updatedAt': now});
       tx.update(_account, {
@@ -520,6 +528,17 @@ class FirestoreBooksRepository extends BooksRepository {
       });
       return id;
     });
+  }
+
+  static String _acceptExistingBook(
+    DocumentSnapshot<Map<String, dynamic>> book,
+    bool allowExisting,
+  ) {
+    if (book.data()?['deleting'] == true) {
+      throw const AppException(AppStrings.bookDeletePending);
+    }
+    if (!allowExisting) throw const AppException(AppStrings.duplicateBook);
+    return book.id;
   }
 
   static String? _optionalText(String? value) =>

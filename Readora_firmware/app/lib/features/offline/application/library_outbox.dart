@@ -40,6 +40,8 @@ final libraryOutboxProvider = Provider<LibraryOutbox?>((ref) {
           profile.data()?['status'] == 'active';
     },
     writeBook: books.syncCreation,
+    writeNewBook: (id, fields) =>
+        books.syncCreation(id, fields, allowExisting: false),
     writeEntry: entries.syncCreation,
   );
   ref.onDispose(outbox.close);
@@ -87,6 +89,7 @@ class LibraryOutbox {
     required this.file,
     required this.authorize,
     required this.writeBook,
+    this.writeNewBook,
     required this.writeEntry,
     Duration retryInterval = const Duration(seconds: 6),
   }) {
@@ -104,6 +107,7 @@ class LibraryOutbox {
   final Future<File> file;
   final Future<bool> Function() authorize;
   final Future<String> Function(String, Map<String, dynamic>) writeBook;
+  final Future<String> Function(String, Map<String, dynamic>)? writeNewBook;
   final Future<void> Function(String, Map<String, dynamic>) writeEntry;
   final _updates = StreamController<List<LibraryWrite>>.broadcast();
   List<LibraryWrite> _writes = const [];
@@ -111,7 +115,9 @@ class LibraryOutbox {
   late final Timer _timer;
   static final _writesByOwner = <String, Future<void>>{};
   bool _closed = false, _syncing = false;
-  String? _inFlight;
+  LibraryWrite? _inFlight;
+  final _savingBooks = <String>{};
+  final _deletingBooks = <String>{};
 
   Stream<List<LibraryWrite>> watch() async* {
     await _ready;
@@ -190,32 +196,84 @@ class LibraryOutbox {
   Future<bool> saveBook(String id, Map<String, dynamic> fields) async {
     await _ready;
     if (_closed) throw const AppException(AppStrings.setupPending);
-    if (_writes.any((row) => row.isBook && row.id == id)) {
+    if (_deletingBooks.contains(id)) {
+      throw const AppException(AppStrings.bookDeletePending);
+    }
+    if (_writes.any((row) => row.isBook && row.id == id) ||
+        !_savingBooks.add(id)) {
       throw const AppException(AppStrings.duplicateBook);
     }
 
+    final write = Future.sync(() => (writeNewBook ?? writeBook)(id, fields));
     try {
-      final savedId = await writeBook(
-        id,
-        fields,
-      ).timeout(const Duration(seconds: 5));
-      if (savedId != id) throw const AppException(AppStrings.duplicateBook);
-      return true;
-    } on TimeoutException {
-      // A late commit and a queued retry use the same document ID.
-    } on FirebaseException catch (error) {
-      if (error.code != 'unavailable' && error.code != 'deadline-exceeded') {
-        rethrow;
+      try {
+        final savedId = await write.timeout(const Duration(seconds: 5));
+        if (savedId != id) throw const AppException(AppStrings.duplicateBook);
+        return true;
+      } on TimeoutException {
+        // A late commit and a queued retry use the same document ID.
+      } on FirebaseException catch (error) {
+        if (error.code != 'unavailable' && error.code != 'deadline-exceeded') {
+          rethrow;
+        }
       }
+
+      await add(LibraryWrite(id, true, fields));
+      return false;
+    } finally {
+      // A timed-out request can still finish on the server.
+      unawaited(
+        write.then<void>((_) {}, onError: (Object _, StackTrace _) {}).then((
+          _,
+        ) {
+          _savingBooks.remove(id);
+          if (_writes.isNotEmpty) unawaited(flush());
+        }),
+      );
+    }
+  }
+
+  Future<void> deleteBook(
+    Book book,
+    Future<void> Function(Future<void> Function() clearPending) deleteRemote,
+  ) async {
+    await _ready;
+    if (_closed) throw const AppException(AppStrings.setupPending);
+    final ids = {book.id, if (book.isbn13 case final isbn?) 'isbn_$isbn'};
+    final inFlight = _inFlight;
+    if (ids.any(_savingBooks.contains) ||
+        ids.any(_deletingBooks.contains) ||
+        (inFlight != null && ids.contains(_bookIdOf(inFlight)))) {
+      throw const AppException(AppStrings.librarySyncBusy);
     }
 
-    await add(LibraryWrite(id, true, fields));
-    return false;
+    _deletingBooks.addAll(ids);
+    try {
+      await deleteRemote(
+        () => _change((rows) {
+          if (!rows.any((row) => ids.contains(_bookIdOf(row)))) return rows;
+          return rows.where((row) => !ids.contains(_bookIdOf(row))).toList();
+        }),
+      );
+    } finally {
+      _deletingBooks.removeAll(ids);
+      if (_writes.isNotEmpty) unawaited(flush());
+    }
   }
+
+  String? _bookIdOf(LibraryWrite row) =>
+      row.isBook ? row.id : row.fields['bookId'] as String?;
+
+  bool _canFlush(LibraryWrite row) =>
+      !_deletingBooks.contains(_bookIdOf(row)) &&
+      (!row.isBook || !_savingBooks.contains(row.id));
 
   Future<void> add(LibraryWrite write) async {
     if (_closed) throw const AppException(AppStrings.setupPending);
     await _change((rows) {
+      if (_deletingBooks.contains(_bookIdOf(write))) {
+        throw const AppException(AppStrings.bookDeletePending);
+      }
       if (rows.any((row) => row.isBook == write.isBook && row.id == write.id)) {
         throw const AppException(AppStrings.duplicateBook);
       }
@@ -235,7 +293,8 @@ class LibraryOutbox {
   }
 
   Future<void> discard(String id) => _change((rows) {
-    if (_inFlight == id ||
+    if (_inFlight?.id == id ||
+        _savingBooks.contains(id) ||
         rows.any(
           (row) => row.id != id && !row.isBook && row.fields['bookId'] == id,
         )) {
@@ -259,12 +318,13 @@ class LibraryOutbox {
             .where(
               (row) =>
                   !row.failed &&
+                  _canFlush(row) &&
                   (row.isBook || !failureBooks.contains(row.fields['bookId'])),
             )
             .firstOrNull;
         if (next == null || !await authorize() || _closed) return;
-        if (!_writes.contains(next)) continue;
-        _inFlight = next.id;
+        if (!_writes.contains(next) || !_canFlush(next)) continue;
+        _inFlight = next;
         try {
           final actual = next.isBook
               ? await writeBook(next.id, next.fields)

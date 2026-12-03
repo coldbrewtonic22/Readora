@@ -20,7 +20,7 @@ Chip **NTAG213** (144 byte bộ nhớ người dùng). Thẻ chứa **một NDEF
 | Tình huống | Cơ chế |
 |---|---|
 | App đang đóng / ở nền | Android phát intent `NDEF_DISCOVERED` (khớp `scheme=readora host=tag`) → `MainActivity` → `MethodChannel("readora/nfc_intent")` → Dart điều hướng `/nfc/tag/{tagId}` |
-| App đang mở | `NfcService` bật `NfcManager.startSession` khi app ở foreground → đọc URI → cùng luồng xử lý |
+| App đang mở | `MainActivity` bật Reader Mode khi activity ở tiền cảnh → đọc URI NDEF → gửi tới cùng kênh Flutter |
 | Thẻ trắng / không phải Readora | Chỉ đọc được khi app đang mở (không có intent) → đề nghị "Ghi bookmark mới" |
 
 > Điện thoại phải **mở khoá màn hình** thì Android mới đọc NFC. Ghi chú này vào màn onboarding và kịch bản demo.
@@ -141,3 +141,9 @@ U20 có thông báo riêng khi máy chủ từ chối quyền và khi app không
 ## Gỡ bookmark khi xóa sách · 20/11/2026
 
 Khi kết thúc xóa U07, Firestore gỡ `tags.bookId` trong cùng giao dịch với tài liệu sách. Thẻ và chủ sở hữu được giữ, để U20/U22 có thể gán lại.
+
+## Đọc thẻ khi Readora đang mở · 01/12/2026
+
+Android dùng Reader Mode để đọc NDEF khi activity ở tiền cảnh. Khi ghi bookmark, chế độ ghi tạm thay chế độ đọc và trả quyền đọc khi ghi hoặc huỷ xong. Khi app ở nền, Android vẫn mở bookmark qua intent NDEF. Kênh chuyển thẻ vào Flutter dùng chung cho hai trường hợp.
+
+Widget test xác nhận bookmark vẫn mở đúng sách với cấu hình có góc đọc liên kết. Cần nghiệm thu trên Android và thẻ vật lý cho cả ba trạng thái app đang mở, app ở nền và vừa hoàn tất ghi thẻ.

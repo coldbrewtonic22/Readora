@@ -27,6 +27,7 @@ class _IsbnScanScreenState extends ConsumerState<IsbnScanScreen> {
   );
   String? _isbn;
   String? _message;
+  String? _deletingBookId;
   bool _busy = false;
   bool _openingInput = false;
   bool _armed = true;
@@ -53,6 +54,7 @@ class _IsbnScanScreenState extends ConsumerState<IsbnScanScreen> {
     setState(() {
       _isbn = isbn;
       _message = null;
+      _deletingBookId = null;
       _busy = true;
       _armed = false;
     });
@@ -60,7 +62,12 @@ class _IsbnScanScreenState extends ConsumerState<IsbnScanScreen> {
       final existing = await ref.read(booksRepositoryProvider).findByIsbn(isbn);
       if (!mounted) return;
       if (existing != null) {
-        setState(() => _message = 'Sách này đã có trong thư viện.');
+        setState(() {
+          _deletingBookId = existing.deleting ? existing.id : null;
+          _message = existing.deleting
+              ? AppStrings.bookDeletePending
+              : AppStrings.duplicateBook;
+        });
         return;
       }
       final draft = await ref.read(bookLookupServiceProvider).byIsbn(isbn);
@@ -296,6 +303,7 @@ class _IsbnScanScreenState extends ConsumerState<IsbnScanScreen> {
                               TextButton(
                                 onPressed: () => setState(() {
                                   _message = null;
+                                  _deletingBookId = null;
                                   _armed = true;
                                 }),
                                 child: const Text(
@@ -303,8 +311,18 @@ class _IsbnScanScreenState extends ConsumerState<IsbnScanScreen> {
                                   style: TextStyle(color: ink),
                                 ),
                               ),
-                              if (_isbn != null &&
-                                  _message != 'Sách này đã có trong thư viện.')
+                              if (_deletingBookId case final bookId?)
+                                TextButton(
+                                  onPressed: () => context.push(
+                                    '/books/${Uri.encodeComponent(bookId)}',
+                                  ),
+                                  child: const Text(
+                                    AppStrings.bookContinueDelete,
+                                    style: TextStyle(color: ink),
+                                  ),
+                                )
+                              else if (_isbn != null &&
+                                  _message != AppStrings.duplicateBook)
                                 TextButton(
                                   onPressed: () => _openForm(
                                     BookDraft(title: '', isbn13: _isbn),

@@ -11,8 +11,10 @@ import '../../audio/application/audio_controller.dart';
 import '../../entries/data/entries_repository.dart';
 import '../../sessions/data/sessions_repository.dart';
 import '../../sessions/domain/reading_session.dart';
+import '../../offline/application/library_outbox.dart';
 import '../../offline/presentation/pending_library_actions.dart';
 import '../application/books_providers.dart';
+import '../data/books_repository.dart';
 import '../domain/book.dart';
 import '../domain/book_genres.dart';
 import 'book_visuals.dart';
@@ -69,8 +71,21 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
         await ref.read(audioControllerProvider).stop();
       }
       if (!mounted) return;
-      await ref.read(booksRepositoryProvider).delete(book.id);
-      if (mounted) context.go('/library');
+      final repository = ref.read(booksRepositoryProvider);
+      final queue = ref.read(libraryOutboxProvider);
+      if (queue != null && repository is FirestoreBooksRepository) {
+        await queue.deleteBook(
+          book,
+          (clearPending) =>
+              repository.delete(book.id, onMarkedForDeletion: clearPending),
+        );
+      } else {
+        await repository.delete(book.id);
+      }
+      if (mounted) {
+        ref.invalidate(booksStreamProvider);
+        context.go('/library');
+      }
     } on Exception catch (error) {
       if (mounted) {
         _showBookMessage(

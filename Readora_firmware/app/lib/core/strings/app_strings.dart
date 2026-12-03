@@ -572,6 +572,7 @@ abstract final class AppStrings {
   static const bookDeleteError =
       'Chưa xoá xong. Hãy thử lại và kết thúc phiên đang chạy nếu có.';
   static const bookDeletePending = 'Đang chờ xoá dữ liệu của sách';
+  static const bookContinueDelete = 'Tiếp tục xoá sách';
   static const entryTagLabel = 'Nhãn';
   static const entryTagHint = 'Nhập nhãn, cách nhau bằng dấu phẩy';
   static const entryTagLimit = 'Tối đa 10 nhãn, mỗi nhãn tối đa 40 ký tự.';

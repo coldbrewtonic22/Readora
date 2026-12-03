@@ -117,12 +117,6 @@ class _BookFormScreenState extends ConsumerState<BookFormScreen> {
       if (previous == null &&
           queue != null &&
           books is FirestoreBooksRepository) {
-        if (draft.isbn13 case final isbn?) {
-          final visible = ref.read(booksStreamProvider).value ?? const [];
-          if (visible.any((book) => book.isbn13 == isbn)) {
-            throw const AppException(AppStrings.duplicateBook);
-          }
-        }
         final synced = await saveBookWithOutbox(queue, books, draft, _status);
         if (!synced && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

@@ -1,17 +1,21 @@
 package com.readora.app
 
 import android.Manifest
-import android.app.PendingIntent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.content.Intent
-import android.content.IntentFilter
 import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.nfc.FormatException
 import android.nfc.NfcAdapter
+import android.nfc.Tag
+import android.nfc.tech.Ndef
 import android.os.Bundle
+import android.util.Log
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.IOException
 
 class MainActivity : AudioServiceActivity() {
     private var nfcChannel: MethodChannel? = null
@@ -26,11 +30,11 @@ class MainActivity : AudioServiceActivity() {
         this,
         onReaderMode = { enabled ->
             writerMode = enabled
-            if (enabled) stopForegroundDispatch() else startForegroundDispatch()
+            if (enabled) stopBookmarkReader() else startBookmarkReader()
         },
         onWriting = { nfcChannel?.invokeMethod("tagWriting", null) },
     )
-    private var foregroundDispatchEnabled = false
+    private var bookmarkReader: NfcAdapter.ReaderCallback? = null
     private val nfcAdapter by lazy { NfcAdapter.getDefaultAdapter(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -217,34 +221,59 @@ class MainActivity : AudioServiceActivity() {
     override fun onResume() {
         super.onResume()
         resumed = true
-        startForegroundDispatch()
+        startBookmarkReader()
     }
 
-    private fun startForegroundDispatch() {
-        if (!resumed || writerMode || foregroundDispatchEnabled) return
+    private fun startBookmarkReader() {
+        if (!resumed || writerMode || bookmarkReader != null) return
         val adapter = nfcAdapter ?: return
-        if (adapter.isEnabled) {
-            val bookmarkFilter = IntentFilter(NfcAdapter.ACTION_NDEF_DISCOVERED).apply {
-                addCategory(Intent.CATEGORY_DEFAULT)
-                addDataScheme("readora")
-                addDataAuthority("tag", null)
+        if (!adapter.isEnabled) return
+
+        val reader = object : NfcAdapter.ReaderCallback {
+            override fun onTagDiscovered(tag: Tag) {
+                val uri = bookmarkUri(tag) ?: return
+                runOnUiThread {
+                    if (bookmarkReader === this && resumed && !writerMode) {
+                        publishBookmark(uri)
+                    }
+                }
             }
-            // Android fills in the discovered URI and action on this activity-only intent.
-            val dispatchIntent = PendingIntent.getActivity(
+        }
+        bookmarkReader = reader
+        try {
+            adapter.enableReaderMode(
                 this,
-                0,
-                Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                PendingIntent.FLAG_MUTABLE,
+                reader,
+                NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NO_PLATFORM_SOUNDS,
+                null,
             )
-            adapter.enableForegroundDispatch(this, dispatchIntent, arrayOf(bookmarkFilter), null)
-            foregroundDispatchEnabled = true
+        } catch (error: RuntimeException) {
+            bookmarkReader = null
+            Log.w("ReadoraNfc", "Could not start the bookmark reader", error)
+        }
+    }
+
+    private fun bookmarkUri(tag: Tag): Uri? {
+        val ndef = Ndef.get(tag) ?: return null
+        return try {
+            val message = ndef.cachedNdefMessage ?: ndef.use {
+                it.connect()
+                it.ndefMessage
+            }
+            message?.records?.firstOrNull()?.toUri()
+        } catch (_: IOException) {
+            null
+        } catch (_: FormatException) {
+            null
+        } catch (_: RuntimeException) {
+            null
         }
     }
 
     override fun onPause() {
         resumed = false
+        stopBookmarkReader()
         writer.cancel()
-        stopForegroundDispatch()
         super.onPause()
     }
 
@@ -253,10 +282,13 @@ class MainActivity : AudioServiceActivity() {
         super.onDestroy()
     }
 
-    private fun stopForegroundDispatch() {
-        if (foregroundDispatchEnabled) {
-            nfcAdapter?.disableForegroundDispatch(this)
-            foregroundDispatchEnabled = false
+    private fun stopBookmarkReader() {
+        if (bookmarkReader == null) return
+        bookmarkReader = null
+        try {
+            nfcAdapter?.disableReaderMode(this)
+        } catch (error: RuntimeException) {
+            Log.w("ReadoraNfc", "Could not stop the bookmark reader", error)
         }
     }
 
@@ -285,7 +317,10 @@ class MainActivity : AudioServiceActivity() {
 
     private fun receiveNfcIntent(intent: Intent?) {
         if (intent?.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return
-        val uri = intent.data ?: return
+        intent.data?.let(::publishBookmark)
+    }
+
+    private fun publishBookmark(uri: Uri) {
         if (uri.scheme != "readora" || uri.host != "tag") return
         pendingTagUri = uri.toString()
         nfcChannel?.invokeMethod("tagAvailable", null)

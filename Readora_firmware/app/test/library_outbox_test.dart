@@ -1,8 +1,20 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:readora/core/errors/app_exception.dart';
+import 'package:readora/core/strings/app_strings.dart';
+import 'package:readora/features/books/domain/book.dart';
 import 'package:readora/features/offline/application/library_outbox.dart';
+
+const _isbn = '9780141036144';
+const _isbnId = 'isbn_$_isbn';
+const _legacyBook = Book(
+  'legacy-book',
+  BookDraft(title: 'A book', isbn13: _isbn),
+  BookStatus.want,
+);
 
 void main() {
   test(
@@ -141,6 +153,122 @@ void main() {
           .firstWhere((rows) => rows.isEmpty)
           .timeout(const Duration(seconds: 3));
       expect(written, {'existing'});
+    },
+  );
+
+  test(
+    'deleting a synced book clears queued ISBN and related entry writes',
+    () async {
+      final folder = await Directory.systemTemp.createTemp('readora-delete-');
+      addTearDown(() => folder.delete(recursive: true));
+      final sent = <String>[];
+      var online = false;
+      final queue = LibraryOutbox(
+        owner: 'reader-delete',
+        file: Future.value(File('${folder.path}/queue.json')),
+        authorize: () async => online,
+        writeBook: (id, _) async {
+          sent.add(id);
+          return id;
+        },
+        writeEntry: (id, _) async => sent.add(id),
+        retryInterval: const Duration(hours: 1),
+      );
+      addTearDown(queue.close);
+      await queue.add(const LibraryWrite(_isbnId, true, {'isbn13': _isbn}));
+      await queue.add(
+        const LibraryWrite('old-entry', false, {'bookId': _isbnId}),
+      );
+      await queue.add(
+        const LibraryWrite('legacy-entry', false, {'bookId': 'legacy-book'}),
+      );
+      await queue.add(
+        const LibraryWrite('other-entry', false, {'bookId': 'other-book'}),
+      );
+      await queue.deleteBook(_legacyBook, (clearPending) async {
+        await clearPending();
+        expect((await queue.watch().first).map((row) => row.id), [
+          'other-entry',
+        ]);
+      });
+      online = true;
+      await queue.flush();
+      await queue.watch().firstWhere((rows) => rows.isEmpty);
+      expect(sent, ['other-entry']);
+
+      expect(await queue.saveBook(_isbnId, {'isbn13': _isbn}), isTrue);
+      expect(sent, ['other-entry', _isbnId]);
+    },
+  );
+
+  test('a rejected book lock leaves unsent entries available', () async {
+    final folder = await Directory.systemTemp.createTemp('readora-rejected-');
+    addTearDown(() => folder.delete(recursive: true));
+    final queue = LibraryOutbox(
+      owner: 'reader-delete-rejected',
+      file: Future.value(File('${folder.path}/queue.json')),
+      authorize: () async => false,
+      writeBook: (id, _) async => id,
+      writeEntry: (_, _) async {},
+      retryInterval: const Duration(hours: 1),
+    );
+    addTearDown(queue.close);
+    const entry = LibraryWrite('retained-entry', false, {
+      'bookId': 'legacy-book',
+    });
+    await queue.add(entry);
+
+    await expectLater(
+      queue.deleteBook(_legacyBook, (_) async {
+        throw const AppException(AppStrings.sessionAlreadyActive);
+      }),
+      throwsA(isA<AppException>()),
+    );
+    expect(await queue.watch().first, [entry]);
+  });
+
+  test(
+    'a running ISBN write must finish before the book can be deleted',
+    () async {
+      final folder = await Directory.systemTemp.createTemp(
+        'readora-active-write-',
+      );
+      addTearDown(() => folder.delete(recursive: true));
+      final started = Completer<void>();
+      final finish = Completer<String>();
+      final queue = LibraryOutbox(
+        owner: 'reader-delete-active-write',
+        file: Future.value(File('${folder.path}/queue.json')),
+        authorize: () async => true,
+        writeBook: (id, _) {
+          started.complete();
+          return finish.future;
+        },
+        writeEntry: (_, _) async {},
+        retryInterval: const Duration(hours: 1),
+      );
+      addTearDown(queue.close);
+      addTearDown(() {
+        if (!finish.isCompleted) finish.complete(_isbnId);
+      });
+      await queue.add(const LibraryWrite(_isbnId, true, {'isbn13': _isbn}));
+      await started.future;
+
+      await expectLater(
+        queue.deleteBook(
+          _legacyBook,
+          (_) async => fail('Delete started during sync'),
+        ),
+        throwsA(
+          isA<AppException>().having(
+            (error) => error.message,
+            'message',
+            AppStrings.librarySyncBusy,
+          ),
+        ),
+      );
+      finish.complete('legacy-book');
+      await queue.watch().firstWhere((rows) => rows.isEmpty);
     },
   );
 }
