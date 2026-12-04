@@ -1,4 +1,158 @@
 abstract final class AppStrings {
+  static const family = 'Gia đình';
+  static const familyCorner = 'Góc học tập';
+  static const familySignIn = 'Đăng nhập để sử dụng Góc học tập.';
+  static const familyChildren = 'Tài khoản đã liên kết';
+  static const familyNone = 'Chưa có tài khoản liên kết.';
+  static const familyChild = 'Tài khoản con';
+  static const familyParent = 'Phụ huynh';
+  static const familyInvite = 'Mời liên kết tài khoản';
+  static const familyAccept = 'Xác nhận liên kết';
+  static const familyChildId = 'Mã tài khoản con';
+  static const familyCopyId = 'Sao chép mã tài khoản của tôi';
+  static const familyCopyInvite = 'Sao chép mã mời';
+  static const familyCopied = 'Đã sao chép';
+  static const familyInviteCode = 'Mã mời';
+  static const familyInviteHint =
+      'Mã mời dùng một lần và có hiệu lực trong một giờ.';
+  static const familyInvalidInvite =
+      'Mã mời sai, đã hết hạn hoặc đã được dùng.';
+  static const familyUnlink = 'Ngắt liên kết';
+  static const familyUnlinkConfirm = 'Bạn muốn ngắt liên kết gia đình này?';
+  static const familyAssign = 'Gán góc học tập';
+  static const familyChooseDevice = 'Chọn thiết bị';
+  static const familyTimeZone = 'Múi giờ góc học';
+  static const familyNoCorner =
+      'Chưa gán góc học. Hãy liên kết thiết bị và chọn một góc học.';
+  static const familyGatewayError =
+      'Chưa tải được báo cáo từ góc học. Hãy kiểm tra thiết bị và kết nối.';
+  static const familyShowReport = 'Xem góc học';
+  static const familyStudyTime = 'Thời gian tại góc học';
+  static const familyDay = 'Ngày';
+  static const familyMonth = 'Tháng';
+  static const familyQuarter = 'Quý';
+  static const familyPresent = 'Đang có mặt';
+  static const familyNoVisits = 'Chưa có lượt';
+  static const familyMissingData = 'Thiếu dữ liệu';
+  static const familyVisit = 'Lượt tại góc học';
+  static const familySchedule = 'Lịch nhắc';
+  static const familyPersonalSchedule = 'Lịch cá nhân';
+  static const familyAssignedSchedule = 'Lịch được giao';
+  static const familyAddSchedule = 'Thêm lịch nhắc';
+  static const familyEmptySchedule = 'Chưa có lịch nhắc.';
+  static const familyReminderText = 'Nội dung nhắc';
+  static const familyInvalidSchedule =
+      'Nhập nội dung và chọn ít nhất một ngày nhắc.';
+  static const familyPending = 'Chờ máy con đồng bộ';
+  static const familySynced = 'Đã đồng bộ';
+  static const familyNeedsNotification =
+      'Cần quyền thông báo để lịch nhắc hoạt động.';
+  static const familyInexact =
+      'Chưa có quyền báo đúng giờ. Lịch có thể nhắc trễ.';
+  static const familyAlarmSettings = 'Mở cài đặt quyền';
+  static const familyDeleteSchedule = 'Xóa lịch';
+  static const familyDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  static String familyVisits(int count) => '$count lượt';
+  static String familyDuration(int seconds) {
+    final minutes = seconds ~/ 60;
+    return switch (minutes) {
+      0 => '$seconds giây',
+      < 60 => '$minutes phút ${seconds % 60} giây',
+      _ => '${minutes ~/ 60} giờ ${minutes % 60} phút',
+    };
+  }
+
+  static String familyDate(int day, int month, int year) => '$day/$month/$year';
+  static const community = 'Cộng đồng';
+  static const communitySearch = 'Tìm người dùng theo tên';
+  static const communityProfile = 'Hồ sơ cộng đồng';
+  static const communityName = 'Tên hiển thị';
+  static const communityHandle = 'Tên người dùng';
+  static const communityBio = 'Giới thiệu ngắn';
+  static const communityFollow = 'Theo dõi';
+  static const communityUnfollow = 'Bỏ theo dõi';
+  static const communityPost = 'Đăng lên Readora';
+  static const communityPublic = 'Công khai trong Readora';
+  static const communityFollowers = 'Chỉ người theo dõi';
+  static const communityText = 'Nội dung chia sẻ';
+  static const communityLike = 'Thích';
+  static const communityUnlike = 'Đã thích';
+  static const communityComment = 'Bình luận';
+  static const communityShare = 'Chia sẻ';
+  static const communityOpenLink = 'Mở liên kết bài viết';
+  static const communityLink = 'Liên kết bài viết';
+  static const communityAddBook = 'Thêm vào thư viện';
+  static const communityBookAdded = 'Sách đã có trong thư viện';
+  static const communityRemoved = 'Bài viết đã được gỡ hoặc không còn tồn tại.';
+  static const communityDenied = 'Bạn chưa có quyền xem bài viết này.';
+  static const communityEmpty = 'Chưa có bài viết.';
+  static const communityNoProfiles = 'Không tìm thấy hồ sơ phù hợp.';
+  static const communitySignIn = 'Đăng nhập để sử dụng Cộng đồng.';
+  static const communityNeedProfile = 'Hãy tạo hồ sơ cộng đồng trước.';
+  static const communityInvalidProfile =
+      'Nhập tên và tên người dùng từ 3–24 ký tự thường, số hoặc dấu gạch dưới.';
+  static const communityInvalidPost =
+      'Kiểm tra nội dung bài viết hoặc bình luận.';
+  static const communityEdit = 'Sửa bài';
+  static const communityRemove = 'Gỡ bài';
+  static const communityRemoveConfirm = 'Bạn muốn gỡ bài viết này?';
+  static const communityError = 'Thao tác chưa thành công. Vui lòng thử lại.';
+  static const communityQuotes = 'Trích đoạn';
+  static const communityReflection = 'Cảm nghĩ';
+  static const storyCreate = 'Tạo Story';
+  static const storyCover = 'Bìa';
+  static const storyText = 'Đoạn chữ';
+  static const storySourceBook = 'Từ thư viện riêng';
+  static const storySourceText = 'Đoạn chữ đã chọn';
+  static const storyChooseExcerpt = 'Chọn đoạn hiển thị';
+  static const storyInstagram = 'Mở Instagram';
+  static const storySave = 'Lưu ảnh';
+  static const storySaved = 'Đã lưu ảnh';
+  static const storySavedHint =
+      'Mở Thư viện ảnh trên điện thoại để tìm ảnh Readora.';
+  static const storySavedFile = 'Mở thư mục đã chọn để tìm ảnh Readora.';
+  static const storyBack = 'Quay lại xem trước';
+  static const storyInstagramUnavailable =
+      'Không mở được Instagram. Bạn có thể lưu ảnh rồi đăng từ Instagram.';
+  static const storySaveError = 'Chưa lưu được ảnh Story. Vui lòng thử lại.';
+  static const storyBrand = 'Readora';
+  static const ebookImport = 'Nhập ebook';
+  static const ebookImportHint = 'Mở PDF hoặc EPUB có sẵn trên điện thoại.';
+  static const ebookPick = 'Chọn tệp PDF hoặc EPUB';
+  static const ebookConfirm = 'Xác nhận thông tin';
+  static const ebookTitle = 'Tên sách';
+  static const ebookAuthor = 'Tác giả';
+  static const ebookRead = 'Đọc';
+  static const ebookListen = 'Nghe';
+  static const ebookListenTitle = 'Nghe ebook';
+  static const ebookListenHere = 'Nghe từ đây';
+  static const ebookReadHere = 'Quay lại trang đang nghe';
+  static const ebookMissing = 'Tệp ebook chưa có trên thiết bị này.';
+  static const ebookRelink = 'Gắn lại tệp';
+  static const ebookReplace =
+      'Tệp đã chọn có nội dung khác. Đặt lại vị trí đọc?';
+  static const ebookFileError =
+      'Không mở được tệp. Hãy chọn một PDF hoặc EPUB hợp lệ và không bị khóa.';
+  static const ebookUnavailable = 'Không mở được ebook. Vui lòng thử lại.';
+  static const ebookNoText = 'Tệp này chưa có văn bản để đọc thành tiếng';
+  static const ebookNoVoice = 'Thiết bị chưa có giọng đọc tiếng Việt.';
+  static const ebookInstallVoice = 'Cài giọng tiếng Việt';
+  static const ebookSystemVoice = 'Giọng hệ thống · Tiếng Việt';
+  static const ebookContents = 'Mục lục';
+  static const ebookFont = 'Cỡ chữ';
+  static const ebookPrevious = 'Đoạn trước';
+  static const ebookNext = 'Đoạn sau';
+  static const ebookPreviousPage = 'Trang trước';
+  static const ebookNextPage = 'Trang sau';
+  static const ebookPause = 'Tạm dừng';
+  static const ebookResume = 'Tiếp tục';
+  static const v2Cancel = 'Hủy';
+  static const v2Confirm = 'Xác nhận';
+  static const v2Save = 'Lưu';
+  static String ebookPage(int page, int total) => 'Trang $page / $total';
+  static String ebookChapter(int chapter) => 'Chương $chapter';
+  static String ebookParagraph(int index, int total) => 'Đoạn $index / $total';
+  static String ebookRate(double rate) => 'Tốc độ $rate×';
   static const bookMissing = 'Không tìm thấy sách.';
   static const bookLookupNotFound = 'Chưa tìm thấy sách theo ISBN này.';
   static const bookLookupRateLimited =
@@ -656,6 +810,10 @@ abstract final class AppStrings {
   static const profileSystem = 'Theo hệ thống';
   static const profileAbout = 'Về Readora';
   static const profileVersion = 'Phiên bản';
+  static const appVersion = String.fromEnvironment(
+    'FLUTTER_BUILD_NAME',
+    defaultValue: '2.0.0',
+  );
   static const profileNoDevice = 'Liên kết góc đọc để dùng';
   static const profileAwayTimeout = 'Tạm dừng sau';
   static const deviceAdminPrivacy =

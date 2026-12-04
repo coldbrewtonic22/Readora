@@ -19,6 +19,7 @@ import '../../books/domain/book.dart';
 import '../../books/domain/book_genres.dart';
 import '../../books/presentation/book_visuals.dart';
 import '../../sessions/data/sessions_repository.dart';
+import '../../social/domain/community.dart';
 import '../../offline/application/library_outbox.dart';
 import '../../offline/presentation/pending_library_actions.dart';
 import '../data/entries_repository.dart';

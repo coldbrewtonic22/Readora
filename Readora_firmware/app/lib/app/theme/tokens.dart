@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTokens {
+  static const storyPreviewWidth = 252.0;
   static const readingNight = Color(0xFF101513);
   static const readingInk = Color(0xFFE9EEEB);
   static const readingMuted = Color(0xFF9AA5A0);

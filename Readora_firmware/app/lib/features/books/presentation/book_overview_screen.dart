@@ -18,6 +18,7 @@ import '../data/books_repository.dart';
 import '../domain/book.dart';
 import '../domain/book_genres.dart';
 import 'book_visuals.dart';
+import '../../social/domain/community.dart';
 
 class BookOverviewScreen extends ConsumerStatefulWidget {
   const BookOverviewScreen({super.key, required this.bookId});
@@ -476,27 +477,62 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
                 ),
               ],
               const SizedBox(height: 16),
-              FilledButton.icon(
+              OutlinedButton.icon(
                 onPressed: () => context.push(
-                  isAudio ? '/audio/play/${book.id}' : '/read',
-                  extra: isAudio ? null : book,
+                  '/community/share',
+                  extra: CommunityContent.book(book),
                 ),
-                icon: Icon(
-                  isAudio ? Symbols.headphones_rounded : Symbols.timer_rounded,
-                  size: 20,
-                ),
-                label: Text(
-                  isAudio
-                      ? AppStrings.audioContinue
-                      : running
-                      ? AppStrings.bookOpenSession(
-                          _time(
-                            active!.elapsedAt(ref.read(readingClockProvider)()),
-                          ),
-                        )
-                      : AppStrings.nfcStartReading,
-                ),
+                icon: const Icon(Symbols.share),
+                label: const Text(AppStrings.communityShare),
               ),
+              if (book.format == BookFormat.ebook)
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => context.push(
+                          '/ebook/${Uri.encodeComponent(book.id)}',
+                        ),
+                        child: const Text(AppStrings.ebookRead),
+                      ),
+                    ),
+                    const SizedBox(width: AppTokens.space8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => context.push(
+                          '/ebook/${Uri.encodeComponent(book.id)}?listen=1',
+                        ),
+                        child: const Text(AppStrings.ebookListen),
+                      ),
+                    ),
+                  ],
+                )
+              else
+                FilledButton.icon(
+                  onPressed: () => context.push(
+                    isAudio ? '/audio/play/${book.id}' : '/read',
+                    extra: isAudio ? null : book,
+                  ),
+                  icon: Icon(
+                    isAudio
+                        ? Symbols.headphones_rounded
+                        : Symbols.timer_rounded,
+                    size: 20,
+                  ),
+                  label: Text(
+                    isAudio
+                        ? AppStrings.audioContinue
+                        : running
+                        ? AppStrings.bookOpenSession(
+                            _time(
+                              active!.elapsedAt(
+                                ref.read(readingClockProvider)(),
+                              ),
+                            ),
+                          )
+                        : AppStrings.nfcStartReading,
+                  ),
+                ),
               if (!isAudio) ...[
                 const SizedBox(height: 16),
                 Row(

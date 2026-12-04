@@ -85,6 +85,23 @@ class EntryDetailsScreen extends ConsumerWidget {
                 _Reflection(reflection),
               ],
               if (entry.tags.isNotEmpty) _EntryLabels(entry.tags),
+              if (!quickMark)
+                OutlinedButton.icon(
+                  onPressed: () => context.push(
+                    '/community/share',
+                    extra: CommunityContent(
+                      kind: entry.type == EntryType.quote
+                          ? CommunityPostKind.quote
+                          : CommunityPostKind.reflection,
+                      title: entry.bookTitle,
+                      authors: entry.bookAuthors,
+                      text: entry.content,
+                      book: book,
+                    ),
+                  ),
+                  icon: const Icon(Symbols.group),
+                  label: const Text(AppStrings.communityShare),
+                ),
               const SizedBox(height: 12),
               Row(
                 children: [

@@ -29,7 +29,10 @@ import 'package:readora/features/books/data/books_repository.dart';
 import 'package:readora/core/errors/app_exception.dart';
 import 'package:readora/features/books/application/books_providers.dart';
 import 'package:readora/features/books/domain/book.dart';
+import 'package:readora/features/devices/data/device_delivery.dart';
 import 'package:readora/features/devices/data/devices_repository.dart';
+import 'package:readora/features/sessions/data/sessions_repository.dart';
+import 'package:readora/features/sessions/domain/reading_session.dart';
 
 const device = ReadingDevice(
   'rd-k7m2q9x4wp3h',
@@ -345,6 +348,23 @@ void main() {
     favorite: false,
     tags: const [],
   );
+  final listeningStarted = DateTime(2026, 11, 28, 10);
+  final pausedListening = ReadingSession(
+    id: 'paused-listening',
+    bookId: book.id,
+    bookTitle: book.draft.title,
+    startedAt: listeningStarted,
+    localDate: '2026-11-28',
+    trigger: SessionTrigger.player,
+    kind: SessionKind.listen,
+    pauses: [
+      SessionPause(
+        listeningStarted.add(const Duration(minutes: 5)),
+        null,
+        PauseReason.manual,
+      ),
+    ],
+  );
   const cases = {
     'C03': '/login',
     'U06': '/books/edit',
@@ -386,6 +406,7 @@ void main() {
       }
       addTearDown(controller.player.errors.close);
       final mqtt = _DemoMqtt();
+      final devices = _DemoDevices();
       final importer = _DemoImporter(shortList: entry.key == 'U30-missing');
       final books = PreviewBooksRepository();
       addTearDown(books.dispose);
@@ -493,8 +514,27 @@ void main() {
               ),
             ),
           ),
-          devicesRepositoryProvider.overrideWithValue(_DemoDevices()),
+          devicesRepositoryProvider.overrideWithValue(devices),
           mqttServiceProvider.overrideWithValue(mqtt),
+          if (entry.key == 'U26') ...[
+            activeSessionProvider.overrideWith(
+              (_) => Stream.value(pausedListening),
+            ),
+            readingClockProvider.overrideWithValue(
+              () => listeningStarted.add(const Duration(minutes: 6)),
+            ),
+            deviceDeliveryProvider.overrideWith((ref) {
+              final delivery = DeviceDelivery(
+                key: 'test-u26-paused-listening',
+                mqtt: mqtt,
+                load: () async => null,
+                save: (_) async {},
+              );
+              delivery.observe(pausedListening);
+              ref.onDispose(delivery.close);
+              return delivery;
+            }),
+          ],
           librivoxProvider.overrideWithValue(catalog(requests: requests)),
           localAudioImporterProvider.overrideWithValue(importer),
           audioControllerProvider.overrideWithValue(controller),
@@ -634,6 +674,19 @@ void main() {
         case 'U26':
           expect(find.textContaining(AppStrings.deviceOnline), findsOneWidget);
           await capture(tester, key, entry.key);
+          final brightnessSlider = tester.widget<Slider>(find.byType(Slider));
+          brightnessSlider.onChanged!(50);
+          brightnessSlider.onChangeEnd!(50);
+          await tester.pumpAndSettle();
+          final delivery = scope.read(deviceDeliveryProvider)!;
+          await delivery.flush();
+          delivery.close();
+          expect(devices.savedSetting, (device.id, 'readingBrightness', 128));
+          expect(mqtt.config, (device.id, 128));
+          expect(scope.read(activeSessionProvider).value, pausedListening);
+          expect(mqtt.sessionCommands, isEmpty);
+          expect(mqtt.command, isNull);
+          expect(find.text(AppStrings.deviceError), findsNothing);
           await tapVisible(tester, find.text(AppStrings.deviceTest));
           expect(mqtt.command, (device.id, LightMode.test, 180));
         case 'U27':
@@ -826,6 +879,18 @@ void main() {
 }
 
 class _DemoDevices implements DevicesRepository {
+  (String, String, Object)? savedSetting;
+
+  @override
+  Future<Map<String, dynamic>> updateSetting(
+    String id,
+    String key,
+    Object value,
+  ) async {
+    savedSetting = (id, key, value);
+    return {...DevicesRepository.defaults, key: value};
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -861,6 +926,24 @@ class _DemoMqtt implements MqttService {
   Stream<Map<String, bool>> watchAllOnline() => Stream.value({device.id: true});
 
   (String, LightMode, int?)? command;
+  (String, int)? config;
+  final sessionCommands = <String>[];
+
+  @override
+  Future<void> pushConfig(String id, Map<String, dynamic> settings) async {
+    config = (id, settings['readingBrightness'] as int);
+  }
+
+  @override
+  Future<void> publishSession(
+    String id, {
+    required String state,
+    String? sessionId,
+    String? bookTitle,
+  }) async {
+    sessionCommands.add(state);
+  }
+
   @override
   Future<void> setLight(String id, LightMode mode, {int? brightness}) async {
     command = (id, mode, brightness);

@@ -331,9 +331,7 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                     const DeviceState();
           final settings = device.settings;
           final brightness =
-              _brightness ??
-              state.brightness ??
-              settings['readingBrightness'] as int;
+              _brightness ?? (settings['readingBrightness'] as int);
           final code = 'readora://device/${device.id}';
           final repo = ref.read(devicesRepositoryProvider);
 
@@ -411,7 +409,7 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                     ),
                   ),
                 ),
-              if (widget.admin && widget.registered) ...[
+              if (widget.admin) ...[
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(AppTokens.space16),
@@ -518,13 +516,6 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                             final level = percentToBrightness(value.round());
                             try {
                               await updateConfig('readingBrightness', level);
-                              if (state.online) {
-                                await mqtt.setLight(
-                                  device.id,
-                                  state.lightMode ?? LightMode.auto,
-                                  brightness: level,
-                                );
-                              }
                             } finally {
                               if (mounted) setState(() => _brightness = null);
                             }

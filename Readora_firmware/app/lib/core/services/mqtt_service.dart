@@ -152,6 +152,20 @@ class ReadoraMqttService implements MqttService {
     return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
+  Future<void> assignFamilyCorner() async {
+    await _request('family-assign', const {});
+  }
+
+  Future<Map<String, dynamic>> familyReport(
+    String child,
+    String date,
+    String period,
+  ) => _request('family-report', {
+    'childUid': child,
+    'date': date,
+    'period': period,
+  });
+
   Future<void> _poll() async {
     if (_closed || _polling || (_watchers.isEmpty && _watchAll == 0)) return;
     _polling = true;

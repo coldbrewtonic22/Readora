@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:readora/features/lookup/data/book_lookup.dart';
 
+import '../../../app/theme/tokens.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/strings/app_strings.dart';
 import '../domain/book.dart';
@@ -112,6 +113,13 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          _option(
+            Symbols.upload_file,
+            AppStrings.ebookImport,
+            AppStrings.ebookImportHint,
+            () => context.push('/ebook/import'),
+          ),
+          const SizedBox(height: AppTokens.space8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

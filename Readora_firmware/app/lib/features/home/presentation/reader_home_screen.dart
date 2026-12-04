@@ -141,6 +141,16 @@ class ReaderHomeScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: AppTokens.space24),
+                  FilledButton.tonalIcon(
+                    onPressed: () => context.push('/community'),
+                    icon: const Icon(Symbols.forum),
+                    label: const Text(AppStrings.community),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () => context.push('/family'),
+                    icon: const Icon(Symbols.family_restroom),
+                    label: const Text(AppStrings.family),
+                  ),
                   if (newReader)
                     const _NewReaderGuide()
                   else ...[

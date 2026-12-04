@@ -8,3 +8,7 @@
 -dontwarn com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions$Builder
 -dontwarn com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 -dontwarn com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions$Builder
+
+# PDFBox's optional JPX image decoder is not used for text extraction.
+# Android PdfRenderer handles page images.
+-dontwarn com.gemalto.jp2.JP2Decoder

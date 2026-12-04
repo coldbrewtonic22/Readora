@@ -266,13 +266,13 @@ class _ReaderSettingsScreenState extends ConsumerState<ReaderSettingsScreen> {
                   onTap: () => showAboutDialog(
                     context: context,
                     applicationName: AppStrings.appName,
-                    applicationVersion: '1.0.0',
+                    applicationVersion: AppStrings.appVersion,
                   ),
                 ),
                 const _SettingsDivider(),
                 ListTile(
                   title: const Text(AppStrings.profileVersion),
-                  trailing: const Text('1.0.0'),
+                  trailing: const Text(AppStrings.appVersion),
                   onTap: kDebugMode ? _tapVersion : null,
                 ),
               ],

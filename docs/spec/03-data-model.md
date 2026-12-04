@@ -456,3 +456,23 @@ Android lưu cục bộ UID đang bật nhắc và ngày đủ điều kiện đ
 ## Tệp gửi lại lệnh thiết bị · 20/11/2026
 
 Tệp app support `readora-iot-<uid>.json` lưu cấu hình đang chờ theo deviceId và ID phiên đã chuẩn bị publish. App ghi tệp tạm và đổi tên trước khi publish trạng thái chạy. Firestore `devices.settings` tiếp tục là dữ liệu chuẩn, giao thức ghi và schema Firestore giữ các trường đã định nghĩa ở trên.
+
+## Dữ liệu Readora v2
+
+Các document con dưới đây chỉ dùng Firebase Auth và Cloud Firestore. Truy vấn giới hạn theo người đọc và dùng Security Rules kiểm tra quyền ngay tại máy chủ.
+
+| Đường dẫn | Trường và quyền |
+|---|---|
+| `communityProfiles/{uid}` | `handle`, `name`, `nameNorm`, `bio`, `bioNorm`. Người dùng đăng nhập, đang hoạt động đọc được. Chủ hồ sơ tạo và sửa. |
+| `communityProfiles/{uid}/followers/{followerUid}` | `createdAt`. Người theo dõi tạo/xóa quan hệ của mình. Hai tài khoản liên quan đọc trực tiếp. |
+| `communityPosts/{postId}` | `authorId`, `authorName`, `visibility` (`public` hoặc `followers`), `kind` (`book`, `quote`, `reflection`), `title`, `titleNorm`, `authors`, `text`, `textNorm`, `book`, `createdAt`. `book` là null hoặc chứa `key`, `isbn`, `format`, `cover` HTTPS. Sửa quyền hoặc xóa bài áp dụng ngay với truy cập mới của bài và những tương tác con. |
+| `communityPosts/{postId}/comments/{commentId}` | `authorId`, `authorName`, `text`, `textNorm`, `createdAt`. Quyền đọc và tạo đi qua bài cha. |
+| `communityPosts/{postId}/reactions/{uid}` | `createdAt`. Chủ UID tạo, đọc trực tiếp hoặc xóa cảm xúc của mình trong phạm vi quyền bài cha. |
+| `familyInvites/{code}` | `parentId`, `parentName`, `childId`, `expiresAt`, `claimedAt`. Mời một tài khoản cụ thể. Máy con đánh dấu đã dùng trong cùng giao dịch tạo liên kết. |
+| `familyLinks/{childUid}` | `parentId`, `parentName`, `childName`, `inviteId`, `createdAt`. Mỗi con một liên kết. Hai bên có thể xóa. Danh sách phía phụ huynh lọc theo `parentId`. |
+| `familyCorners/{childUid}` | `deviceId`, `assignmentId`, `timeZone`, `claimedAt`. `claimedAt` phải khớp lần nhận thiết bị hiện tại. Tài khoản con gán thiết bị của mình. Gateway đọc bằng token của bên yêu cầu và chỉ trả báo cáo nếu Rules xác nhận quyền. |
+| `familyReminders/{childUid}/items/{reminderId}` | `authorId`, `linkId` (null cho lịch riêng), `hour`, `minute`, `days` (bit 0 là thứ Hai), `text`, `textNorm`, `version`, `ackVersion`, `exact`, `updatedAt`. Tác giả quản lý lịch. Máy con chỉ xác nhận phiên bản đã cài của lịch được giao. Lịch của liên kết cũ không còn truy cập được sau khi ngắt. |
+
+Bảng tin lọc `visibility` và sắp xếp `createdAt` giảm dần. Trang tác giả lọc thêm `authorId`. Lịch lọc theo `authorId` và `linkId`. Khi thêm sách từ cộng đồng, dùng mã ISBN hiện có hoặc khóa ổn định từ nguồn bài để cùng một cuốn không được tạo hai lần. Sách mới đi qua transaction hiện có và bắt đầu ở trang 0.
+
+Ebook giữ tệp trong thư mục ứng dụng theo tài khoản. SharedPreferences lưu định danh tệp và vị trí trang/chương/đoạn. Phiên dùng các trường v1, cho phép `kind=listen` với `bookFormat=ebook`, không gửi lệnh thiết bị khi nghe. `startTrack/endTrack` ghi chỉ số trang hoặc chương của ebook và vị trí đoạn vẫn nằm trên máy. Gateway dùng SQLite để lưu lần gán, lượt hiện diện và khoảng thiếu dữ liệu. Bộ đếm lượt và tổng thời gian theo phần giao với ngày địa phương được tính ở gateway.

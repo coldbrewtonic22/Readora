@@ -5,10 +5,14 @@ import os
 import re
 import ssl
 import threading
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfoNotFoundError
+
+from family_presence import FamilyPresence
 
 DEVICE_ID = re.compile(r"rd-[a-z0-9]{12}")
 PREFIX = "readora/v1/"
@@ -160,8 +164,9 @@ def command(data, admin):
 
 
 class Gateway:
-    def __init__(self, accounts, broker):
+    def __init__(self, accounts, broker, family=None):
         self.accounts, self.broker = accounts, broker
+        self.family = family
         self._locks = tuple(threading.Lock() for _ in range(32))
         self._sent_config = {}
 
@@ -195,6 +200,8 @@ class Gateway:
 
     def dispatch(self, path, data, token):
         uid, role = self.accounts.account(token)
+        if path in ("/v1/family-assign", "/v1/family-report"):
+            return self.family_request(path, data, token, uid)
         if path == "/v1/status":
             if role != "admin":
                 raise ApiError(403)
@@ -246,13 +253,50 @@ class Gateway:
                 self.broker.send(f"{PREFIX}{device}/{suffix}", payload, retained)
             return {"accepted": True}
 
+    def family_request(self, path, data, token, uid):
+        if self.family is None:
+            raise ApiError(503)
+        assign = path == "/v1/family-assign"
+        child = uid if assign else data.get("childUid")
+        if not isinstance(child, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", child):
+            raise ApiError(400)
+        try:
+            fields = self.accounts.document(f"familyCorners/{child}", token)
+        except ApiError as error:
+            if error.status in (403, 404):
+                raise ApiError(403) from error
+            raise
+        assignment = fields.get("assignmentId", {}).get("stringValue")
+        device = fields.get("deviceId", {}).get("stringValue")
+        zone = fields.get("timeZone", {}).get("stringValue")
+        claim = fields.get("claimedAt", {}).get("timestampValue")
+        if not assignment or not device or not zone or not claim:
+            raise ApiError(403)
+        if assign:
+            if not self.family.assign(assignment, child, device, claim):
+                raise ApiError(409)
+            return {"accepted": True}
+        try:
+            day = date.fromisoformat(data.get("date", ""))
+            if not 2020 <= day.year <= 2100:
+                raise ValueError("Invalid year")
+            report = self.family.report(assignment, child, device, claim, day, data.get("period"), zone)
+        except (ValueError, TypeError, ZoneInfoNotFoundError) as error:
+            raise ApiError(400) from error
+        if report is None:
+            raise ApiError(409)
+        return report
+
 
 class Broker:
-    def __init__(self):
+    _family = None
+
+    def __init__(self, family=None):
         import paho.mqtt.client as mqtt
 
         self._data = {}
         self._lock = threading.Lock()
+        self._family = family
         self.generation = 0
         self._mqtt = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
         self._mqtt.username_pw_set(os.environ["READORA_MQTT_GATEWAY_USER"],
@@ -279,6 +323,8 @@ class Broker:
     def _disconnected(self, client, _, flags, reason_code, properties):
         with self._lock:
             self._data.clear()
+        if self._family is not None:
+            self._family.offline()
 
     def _message(self, client, _, message):
         if not message.topic.startswith(PREFIX):
@@ -301,6 +347,13 @@ class Broker:
             if suffix == "status" and data.get("online") is False:
                 received.pop("presence", None)
             received[suffix] = data
+        if self._family is not None and not message.retain:
+            if suffix == "status" and data.get("online") is False:
+                self._family.offline(identifier)
+            elif suffix == "presence":
+                present = data.get("present")
+                self._family.sample(identifier, present if type(present) is bool else None,
+                                    data.get("sampleAt"), data.get("since"))
 
     def read(self, identifiers, admin=False):
         def copy(identifier):
@@ -377,7 +430,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    family = FamilyPresence(os.environ.get("READORA_FAMILY_DB", "family-presence.sqlite3"))
     Handler.gateway = Gateway(Firebase(os.environ["READORA_FIREBASE_PROJECT_ID"],
-                                      os.environ["READORA_FIREBASE_API_KEY"]), Broker())
+                                      os.environ["READORA_FIREBASE_API_KEY"]), Broker(family), family)
     ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("READORA_GATEWAY_PORT", "8753"))),
                         Handler).serve_forever()

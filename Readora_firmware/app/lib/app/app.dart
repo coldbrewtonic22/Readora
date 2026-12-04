@@ -7,6 +7,7 @@ import '../features/audio/application/audio_controller.dart';
 import '../features/auth/application/auth_providers.dart';
 import '../features/checkin/application/checkin_reminder.dart';
 import '../features/devices/data/reading_device_sync.dart';
+import '../features/family/application/family_alarm_sync.dart';
 import '../features/sessions/application/reading_notification.dart';
 import '../features/offline/application/library_outbox.dart';
 import '../features/sessions/data/sessions_repository.dart';
@@ -39,6 +40,7 @@ class App extends ConsumerWidget {
     ref.watch(readingDeviceSyncProvider);
     ref.watch(readingNotificationProvider);
     ref.watch(checkinReminderProvider);
+    ref.watch(familyAlarmSyncProvider);
     ref.watch(libraryOutboxProvider);
     return MaterialApp.router(
       title: AppStrings.appName,

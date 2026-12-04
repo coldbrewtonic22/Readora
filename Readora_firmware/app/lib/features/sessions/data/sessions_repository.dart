@@ -121,7 +121,8 @@ class SessionsRepository {
       final maxPage = stored?['pageCount'] as int?;
       if (stored == null ||
           stored['deleting'] == true ||
-          (kind == SessionKind.listen) != (stored['format'] == 'audio') ||
+          (kind == SessionKind.listen && stored['format'] == 'paper') ||
+          (kind == SessionKind.read && stored['format'] == 'audio') ||
           page < 0 ||
           (maxPage != null && page > maxPage)) {
         throw const AppException(AppStrings.sessionUnavailable);

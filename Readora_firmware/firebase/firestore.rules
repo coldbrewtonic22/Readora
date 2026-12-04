@@ -5,9 +5,232 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    function communityReader() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function communityProfilePath(uid) {
+      return /databases/$(database)/documents/communityProfiles/$(uid);
+    }
+
+    function boundedText(value, limit) {
+      return value is string && value.size() <= limit;
+    }
+
+    function communityAccess(data) {
+      return data.visibility == 'public' || owner(data.authorId)
+        || (data.visibility == 'followers'
+          && exists(/databases/$(database)/documents/communityProfiles/$(data.authorId)/followers/$(request.auth.uid)));
+    }
+
+    function parentPost(postId) {
+      return /databases/$(database)/documents/communityPosts/$(postId);
+    }
+
+    match /communityProfiles/{uid} {
+      allow get: if communityReader();
+      allow list: if communityReader() && request.query.limit <= 20;
+      allow create, update: if communityReader() && owner(uid)
+        && request.resource.data.keys().hasOnly(['handle', 'name', 'nameNorm', 'bio', 'bioNorm'])
+        && request.resource.data.handle.matches('^[a-z0-9_]{3,24}$')
+        && boundedText(request.resource.data.name, 50) && request.resource.data.name.size() > 0
+        && boundedText(request.resource.data.nameNorm, 50)
+        && boundedText(request.resource.data.bio, 160)
+        && boundedText(request.resource.data.bioNorm, 160);
+
+      match /followers/{follower} {
+        allow get: if communityReader() && (owner(follower) || owner(uid));
+        allow create: if communityReader() && owner(follower) && follower != uid
+          && exists(communityProfilePath(uid))
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if communityReader() && owner(follower);
+      }
+    }
+
+    match /communityPosts/{postId} {
+      function validBody(data) {
+        return boundedText(data.text, 2000) && boundedText(data.textNorm, 2000)
+          && (data.kind == 'book' || data.text.size() > 0);
+      }
+
+      function validBookSnapshot(data) {
+        return data.book == null || (data.kind == 'book' && data.book is map
+          && data.book.keys().hasOnly(['key', 'isbn', 'format', 'cover'])
+          && data.book.key.matches('^[A-Za-z0-9_-]{1,400}$')
+          && (data.book.isbn == null || data.book.isbn.matches('^[0-9]{13}$'))
+          && data.book.format in ['paper', 'ebook']
+          && (data.book.cover == null || (boundedText(data.book.cover, 2048)
+            && data.book.cover.matches('^https://.+$'))));
+      }
+
+      allow get: if communityReader() && (resource == null || communityAccess(resource.data));
+      allow list: if communityReader() && request.query.limit <= 50
+        && communityAccess(resource.data);
+      allow create: if communityReader()
+        && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'visibility',
+          'kind', 'text', 'textNorm', 'title', 'titleNorm', 'authors', 'book', 'createdAt'])
+        && owner(request.resource.data.authorId)
+        && request.resource.data.authorName == get(communityProfilePath(request.auth.uid)).data.name
+        && request.resource.data.visibility in ['public', 'followers']
+        && request.resource.data.kind in ['book', 'quote', 'reflection']
+        && boundedText(request.resource.data.title, 256)
+        && boundedText(request.resource.data.titleNorm, 256)
+        && request.resource.data.authors is list && request.resource.data.authors.size() <= 20
+        && validBody(request.resource.data) && validBookSnapshot(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if communityReader() && owner(resource.data.authorId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visibility', 'text', 'textNorm'])
+        && request.resource.data.visibility in ['public', 'followers']
+        && validBody(request.resource.data);
+      allow delete: if communityReader() && owner(resource.data.authorId);
+
+      function postReader() {
+        return communityReader() && exists(parentPost(postId))
+          && communityAccess(get(parentPost(postId)).data);
+      }
+
+      match /comments/{commentId} {
+        allow get: if postReader();
+        allow list: if postReader() && request.query.limit <= 100;
+        allow create: if postReader()
+          && request.resource.data.keys().hasOnly(['authorId', 'authorName', 'text', 'textNorm', 'createdAt'])
+          && owner(request.resource.data.authorId)
+          && request.resource.data.authorName == get(communityProfilePath(request.auth.uid)).data.name
+          && boundedText(request.resource.data.text, 1000) && request.resource.data.text.size() > 0
+          && boundedText(request.resource.data.textNorm, 1000)
+          && request.resource.data.createdAt == request.time;
+      }
+
+      match /reactions/{uid} {
+        allow get: if postReader() && owner(uid);
+        allow create: if postReader() && owner(uid)
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time;
+        allow delete: if postReader() && owner(uid);
+      }
+    }
+
     function activeAdmin() {
       let data = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
       return data.role == 'admin' && data.status == 'active';
+    }
+
+    function familyLinkPath(child) {
+      return /databases/$(database)/documents/familyLinks/$(child);
+    }
+
+    function familyInvitePath(code) {
+      return /databases/$(database)/documents/familyInvites/$(code);
+    }
+
+    function parentOf(child, parent) {
+      return exists(familyLinkPath(child))
+        && get(familyLinkPath(child)).data.parentId == parent;
+    }
+
+    function currentFamilyLink(child, parent, linkId) {
+      return parentOf(child, parent)
+        && get(familyLinkPath(child)).data.inviteId == linkId;
+    }
+
+    match /familyInvites/{code} {
+      allow get: if communityReader()
+        && (owner(resource.data.parentId) || owner(resource.data.childId));
+      allow create: if communityReader() && code.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['parentId', 'parentName', 'childId', 'expiresAt', 'claimedAt'])
+        && owner(request.resource.data.parentId)
+        && request.resource.data.parentName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
+        && request.resource.data.childId != request.auth.uid
+        && request.resource.data.childId.matches('^[A-Za-z0-9_-]{1,128}$')
+        && get(/databases/$(database)/documents/users/$(request.resource.data.childId)).data.status == 'active'
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(65, 'm')
+        && request.resource.data.claimedAt == null;
+      allow update: if communityReader() && owner(resource.data.childId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedAt'])
+        && resource.data.claimedAt == null && resource.data.expiresAt > request.time
+        && request.resource.data.claimedAt == request.time
+        && getAfter(familyLinkPath(request.auth.uid)).data.inviteId == code;
+    }
+
+    match /familyLinks/{child} {
+      allow get: if communityReader()
+        && (owner(child) || (resource != null && owner(resource.data.parentId)));
+      allow list: if communityReader() && request.query.limit <= 25
+        && owner(resource.data.parentId);
+      allow create: if communityReader() && owner(child)
+        && request.resource.data.keys().hasOnly(['parentId', 'parentName', 'childName', 'inviteId', 'createdAt'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.inviteId.matches('^[A-Za-z0-9]{20}$')
+        && get(familyInvitePath(request.resource.data.inviteId)).data.claimedAt == null
+        && get(familyInvitePath(request.resource.data.inviteId)).data.expiresAt > request.time
+        && getAfter(familyInvitePath(request.resource.data.inviteId)).data.claimedAt == request.time
+        && get(familyInvitePath(request.resource.data.inviteId)).data.childId == child
+        && get(familyInvitePath(request.resource.data.inviteId)).data.parentId == request.resource.data.parentId
+        && get(familyInvitePath(request.resource.data.inviteId)).data.parentName == request.resource.data.parentName
+        && request.resource.data.childName == get(/databases/$(database)/documents/users/$(child)).data.displayName;
+      allow delete: if communityReader() && (owner(child) || owner(resource.data.parentId));
+    }
+
+    match /familyCorners/{child} {
+      function deviceFor(data) {
+        return get(/databases/$(database)/documents/devices/$(data.deviceId)).data;
+      }
+      function assigned(data) {
+        return deviceFor(data).ownerUid == child && deviceFor(data).claimedAt == data.claimedAt;
+      }
+      allow get: if communityReader()
+        && ((resource == null && owner(child))
+          || (resource != null && assigned(resource.data)
+            && (owner(child) || parentOf(child, request.auth.uid))));
+      allow create, update: if communityReader() && owner(child)
+        && request.resource.data.keys().hasOnly(['deviceId', 'assignmentId', 'timeZone', 'claimedAt'])
+        && request.resource.data.deviceId.matches('^rd-[a-z0-9]{12}$')
+        && request.resource.data.assignmentId.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.timeZone in ['Asia/Ho_Chi_Minh', 'Asia/Bangkok', 'UTC']
+        && request.resource.data.claimedAt is timestamp && assigned(request.resource.data);
+      allow delete: if communityReader() && owner(child);
+    }
+
+    match /familyReminders/{child}/items/{id} {
+      function itemOwner(data) {
+        return owner(data.authorId)
+          && (data.authorId == child ? data.linkId == null
+            : currentFamilyLink(child, request.auth.uid, data.linkId));
+      }
+      function childAssigned(data) {
+        return owner(child) && data.authorId != child
+          && currentFamilyLink(child, data.authorId, data.linkId);
+      }
+      function validReminder(data) {
+        return data.keys().hasOnly(['authorId', 'linkId', 'hour', 'minute', 'days', 'text', 'textNorm',
+          'version', 'ackVersion', 'exact', 'updatedAt'])
+          && data.hour is int && data.hour >= 0 && data.hour <= 23
+          && data.minute is int && data.minute >= 0 && data.minute <= 59
+          && data.days is int && data.days >= 1 && data.days <= 127
+          && boundedText(data.text, 160) && data.text.size() > 0 && boundedText(data.textNorm, 160)
+          && data.updatedAt == request.time;
+      }
+      allow get: if communityReader() && (itemOwner(resource.data) || childAssigned(resource.data));
+      allow list: if communityReader() && request.query.limit <= 25
+        && (itemOwner(resource.data) || childAssigned(resource.data));
+      allow create: if communityReader() && itemOwner(request.resource.data)
+        && validReminder(request.resource.data) && request.resource.data.version == 1
+        && request.resource.data.ackVersion == 0 && request.resource.data.exact == null;
+      allow update: if communityReader() && (
+        (itemOwner(resource.data) && validReminder(request.resource.data)
+          && request.resource.data.authorId == resource.data.authorId
+          && request.resource.data.linkId == resource.data.linkId
+          && request.resource.data.version == resource.data.version + 1
+          && request.resource.data.ackVersion == 0 && request.resource.data.exact == null)
+        || ((childAssigned(resource.data) || (owner(child) && itemOwner(resource.data)))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ackVersion', 'exact'])
+          && ((request.resource.data.ackVersion == resource.data.version && request.resource.data.exact is bool)
+            || (request.resource.data.ackVersion == 0 && request.resource.data.exact == null)))
+      );
+      allow delete: if communityReader() && itemOwner(resource.data);
     }
 
     function validName(data) {
@@ -640,7 +863,7 @@ service cloud.firestore {
               && data.trigger in ['manual', 'nfc'] && data.startPage is int
               && data.startPage >= 0 && (book.pageCount == null || data.startPage <= book.pageCount)
               && data.endPage == null && data.pagesRead == 0)
-              || (data.kind == 'listen' && book.format == 'audio' && data.trigger == 'player'
+              || (data.kind == 'listen' && book.format in ['audio', 'ebook'] && data.trigger == 'player'
                 && data.startTrack is int && data.startTrack >= 0
                 && data.startPositionSec is int && data.startPositionSec >= 0));
         }

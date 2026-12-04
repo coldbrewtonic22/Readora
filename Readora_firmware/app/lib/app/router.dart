@@ -14,6 +14,13 @@ import '../features/auth/presentation/auth_screens.dart';
 import '../features/auth/presentation/admin_users_screen.dart';
 import '../features/books/domain/book.dart';
 import '../features/books/presentation/add_book_screen.dart';
+import '../features/ebook/presentation/ebook_import_screen.dart';
+import '../features/ebook/presentation/ebook_reader_screen.dart';
+import '../features/family/presentation/family_screens.dart';
+import '../features/social/domain/community.dart';
+import '../features/social/data/community_repository.dart';
+import '../features/social/presentation/community_screens.dart';
+import '../features/social/presentation/story_screen.dart';
 
 import 'package:readora/features/lookup/presentation/admin_catalog_screen.dart';
 
@@ -58,6 +65,7 @@ import 'reader_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   String? pendingTagId;
+  String? pendingPostId;
   final rootNavigator = GlobalKey<NavigatorState>();
   final router = GoRouter(
     navigatorKey: rootNavigator,
@@ -81,6 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (access == AppAccess.locked) {
         pendingTagId = null;
+        pendingPostId = null;
         return current == '/locked' ? null : '/locked';
       }
       if (access == AppAccess.signedOut) {
@@ -175,6 +184,53 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => BookFormScreen(previous: state.extra as Book),
       ),
       GoRoute(path: '/books/add', builder: (_, _) => const AddBookScreen()),
+      GoRoute(
+        path: '/ebook/import',
+        builder: (_, _) => const EbookImportScreen(),
+      ),
+      GoRoute(
+        path: '/ebook/:bookId',
+        builder: (_, state) => EbookReaderScreen(
+          bookId: state.pathParameters['bookId']!,
+          listen: state.uri.queryParameters['listen'] == '1',
+        ),
+      ),
+      GoRoute(path: '/community', builder: (_, _) => const CommunityScreen()),
+      GoRoute(path: '/family', builder: (_, _) => const FamilyScreen()),
+      GoRoute(
+        path: '/family/report/:child',
+        builder: (_, state) =>
+            FamilyReportScreen(child: state.pathParameters['child']!),
+      ),
+      GoRoute(
+        path: '/family/reminders/:child',
+        builder: (_, state) =>
+            FamilyRemindersScreen(child: state.pathParameters['child']!),
+      ),
+      GoRoute(
+        path: '/community/u/:uid',
+        builder: (_, state) =>
+            CommunityProfileScreen(uid: state.pathParameters['uid']!),
+      ),
+      GoRoute(
+        path: '/community/p/:id',
+        builder: (_, state) =>
+            CommunityPostScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/community/share',
+        redirect: (_, state) =>
+            state.extra is CommunityContent ? null : '/community',
+        builder: (_, state) =>
+            CommunityShareScreen(content: state.extra! as CommunityContent),
+      ),
+      GoRoute(
+        path: '/community/story',
+        redirect: (_, state) =>
+            state.extra is CommunityContent ? null : '/community',
+        builder: (_, state) =>
+            StoryScreen(content: state.extra! as CommunityContent),
+      ),
       GoRoute(path: '/books/scan', builder: (_, _) => const IsbnScanScreen()),
       GoRoute(
         path: '/books/form',
@@ -435,10 +491,43 @@ final routerProvider = Provider<GoRouter>((ref) {
     SchedulerBinding.instance.ensureVisualUpdate();
   });
   router.routerDelegate.addListener(openPendingTag);
+  void openPendingPost() {
+    final id = pendingPostId;
+    final access = ref.read(appAccessProvider);
+    if (id == null ||
+        (access != AppAccess.reader && access != AppAccess.admin)) {
+      return;
+    }
+    if (rootNavigator.currentState == null ||
+        router.state.matchedLocation == '/splash') {
+      return;
+    }
+    pendingPostId = null;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (ref.mounted &&
+          (ref.read(appAccessProvider) == AppAccess.reader ||
+              ref.read(appAccessProvider) == AppAccess.admin)) {
+        unawaited(router.push<void>('/community/p/$id'));
+      }
+    });
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  router.routerDelegate.addListener(openPendingPost);
   ref.listen(appAccessProvider, (_, _) {
     router.refresh();
     openPendingTag();
+    openPendingPost();
   });
+  final communityLinks = launchCommunityLinks().listen(
+    (id) {
+      if (ref.read(appAccessProvider) == AppAccess.locked) return;
+      pendingPostId = id;
+      openPendingPost();
+    },
+    onError: (Object error) =>
+        debugPrint('Community link unavailable: ${error.runtimeType}'),
+  );
   final nfcSubscription = ref.read(nfcServiceProvider).launchTagIds().listen(
     (tagId) {
       if (!NfcService.isValidTagId(tagId)) return;
@@ -451,7 +540,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
   ref.onDispose(() {
     unawaited(nfcSubscription.cancel());
+    unawaited(communityLinks.cancel());
     router.routerDelegate.removeListener(openPendingTag);
+    router.routerDelegate.removeListener(openPendingPost);
     router.dispose();
   });
   if (FirebaseSetup.requested) {

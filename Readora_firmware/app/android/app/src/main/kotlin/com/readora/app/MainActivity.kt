@@ -18,6 +18,10 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.IOException
 
 class MainActivity : AudioServiceActivity() {
+    private var ebookChannel: EbookChannel? = null
+    private var storyChannel: StoryChannel? = null
+    private var communityChannel: MethodChannel? = null
+    private var pendingPostId: String? = null
     private var nfcChannel: MethodChannel? = null
     private var readingTimerChannel: MethodChannel? = null
     private var checkinChannel: MethodChannel? = null
@@ -38,6 +42,7 @@ class MainActivity : AudioServiceActivity() {
     private val nfcAdapter by lazy { NfcAdapter.getDefaultAdapter(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        receiveCommunityIntent(intent)
         receiveNfcIntent(intent)
         receiveReadingIntent(intent)
         receiveCheckinIntent(intent)
@@ -46,6 +51,46 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        ebookChannel?.close()
+        ebookChannel = EbookChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        storyChannel?.close()
+        storyChannel = StoryChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        communityChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/community")
+            .apply {
+                setMethodCallHandler { call, result ->
+                    if (call.method == "takePost") {
+                        result.success(pendingPostId)
+                        pendingPostId = null
+                    } else result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/family-alarms")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "owner" -> {
+                        FamilyAlarmReceiver.setOwner(this, call.arguments as? String)
+                        result.success(null)
+                    }
+                    "apply" -> {
+                        val owner = call.argument<String>("owner")
+                        val items = call.argument<List<Map<String, Any?>>>("items")
+                        if (owner == null || items == null) result.error("family_alarm", null, null)
+                        else result.success(FamilyAlarmReceiver.apply(this, owner, items))
+                    }
+                    "settings" -> {
+                        val intent = if (!FamilyAlarmReceiver.notificationsAllowed(this)) {
+                            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                        } else if (Build.VERSION.SDK_INT >= 31 && !FamilyAlarmReceiver.exactAllowed(this)) {
+                            Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:$packageName"))
+                        } else Intent(android.provider.Settings.ACTION_SETTINGS)
+                        startActivity(intent)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/notifications")
             .setMethodCallHandler { call, result ->
                 if (call.method == "requestPermission") {
@@ -213,9 +258,19 @@ class MainActivity : AudioServiceActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        receiveCommunityIntent(intent)
         if (!writerMode) receiveNfcIntent(intent)
         receiveReadingIntent(intent)
         receiveCheckinIntent(intent)
+    }
+
+    private fun receiveCommunityIntent(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (intent.action != Intent.ACTION_VIEW || uri.scheme != "readora" || uri.host != "post") return
+        val id = uri.pathSegments.singleOrNull() ?: return
+        if (!id.matches(Regex("[A-Za-z0-9]{20}"))) return
+        pendingPostId = id
+        communityChannel?.invokeMethod("postAvailable", null)
     }
 
     override fun onResume() {
@@ -277,7 +332,20 @@ class MainActivity : AudioServiceActivity() {
         super.onPause()
     }
 
+    @Deprecated("Required for the document picker on Android 8 and 9")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (storyChannel?.onActivityResult(requestCode, resultCode, data) == true) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onDestroy() {
+        communityChannel?.setMethodCallHandler(null)
+        communityChannel = null
+        ebookChannel?.close()
+        ebookChannel = null
+        storyChannel?.close()
+        storyChannel = null
         writer.close()
         super.onDestroy()
     }

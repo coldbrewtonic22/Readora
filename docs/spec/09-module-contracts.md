@@ -474,3 +474,10 @@ T14 thêm LibraryOutbox dùng ID tài liệu ổn định. Các phương thức 
 ## Gửi lệnh thiết bị qua lần khởi động lại · 20/11/2026
 
 Các phương thức `MqttService.pushConfig` và `publishSession` giữ chữ ký trong module contract. `DeviceDelivery` lưu lệnh và gọi lại khi mạng trở lại. Gateway dùng bản cấu hình Firestore và đối chiếu trạng thái phiên trước khi publish. Mẫu chạy live ở [12-release.md](12-release.md).
+
+## Hợp đồng mới trong Readora v2
+
+- `EbookRepository.pick()` trả `EbookDocument?`. Hủy chọn trả null. `open(bookId)` mở tệp của tài khoản hiện tại hoặc trả null. `attach(bookId, document, resetPosition: ...)` lưu tệp cục bộ. `readPosition(bookId)` và `savePosition(bookId, position)` dùng cặp chỉ số section/paragraph.
+- Ebook gọi `SessionsRepository.startRead`, `startListen`, `pause`, `resume`, `heartbeat` và `end` bằng chữ ký v1. Phiên nghe ebook tham gia cùng khóa phiên hoạt động. Không có ghi MQTT từ trình phát ebook.
+- `FamilyRepository` quản lý `invite`, `accept`, `unlink`, `assignCorner`, `report`, `watchReminders`, `saveReminder`, `deleteReminder` và `acknowledge`. Gateway thêm POST `/v1/family-assign` và POST `/v1/family-report`. Báo cáo nhận `childUid`, `date` (YYYY-MM-DD), và `period` (`day`, `month`, `quarter`).
+- `CommunityRepository` quản lý hồ sơ, theo dõi, bài đăng, bình luận và cảm xúc. `saveBook(postId)` đọc bản chụp đã chia sẻ từ máy chủ rồi dùng luồng tạo sách của tài khoản hiện tại. `StoryExport` nhận PNG tại máy và lưu hoặc bàn giao cho trình soạn Story.

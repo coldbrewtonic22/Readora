@@ -385,3 +385,9 @@ Seed U28 dùng helper loopback chỉ dành cho project demo-readora trên Fireba
 ## Điều kiện mở luồng đọc khi khởi tạo hồ sơ · 20/11/2026
 
 Repository, luồng phiên và check-in chỉ được mở sau khi hồ sơ của UID hiện tại đủ quyền hoạt động. Lúc đăng ký mới, Firebase Auth có thể báo UID trước khi Firestore tạo hồ sơ. Việc chờ hồ sơ đồng thời đóng lại luồng khi tài khoản khóa hoặc đổi người dùng.
+
+## Tích hợp Android Readora v2
+
+- Ebook dùng `file_picker`, `path_provider` và Android `PdfRenderer`. PDFBox Android `com.tom-roush:pdfbox-android:2.0.27.0` đã được duyệt để trích chữ trên Android API 26 trở lên. EPUB văn bản dùng ZIP spine và trình đọc Flutter. `TextToSpeech` dùng giọng hệ thống tiếng Việt.
+- Lịch gia đình có receiver Android riêng. Ảnh Story trên Android 10 trở lên được lưu bằng MediaStore. Android 8/9 mở bộ chọn nơi lưu. `READORA_META_APP_ID` cấu hình chuyển ảnh sang Instagram sau khi tích hợp đã được kiểm thử trên máy thật.
+- Đường dẫn cục bộ `readora://post/{postId}` mở bài qua router Android. Quyền luôn do Firestore quyết định. Có thể dán mã bài hoặc liên kết vào màn Cộng đồng. Triển khai liên kết HTTPS bên ngoài cần một domain được nhóm xác nhận.

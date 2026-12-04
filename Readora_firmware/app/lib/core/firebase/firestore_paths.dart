@@ -10,4 +10,16 @@ abstract final class FirestorePaths {
   static const tags = 'tags';
   static const tagOrders = 'tagOrders';
   static const devices = 'devices';
+  static const communityProfiles = 'communityProfiles';
+  static const familyLinks = 'familyLinks';
+  static const familyInvites = 'familyInvites';
+  static String familyCorner(String uid) => 'familyCorners/$uid';
+  static String familyReminderItems(String uid) => 'familyReminders/$uid/items';
+  static const communityPosts = 'communityPosts';
+  static String communityFollow(String target, String follower) =>
+      '$communityProfiles/$target/followers/$follower';
+  static String communityComments(String post) =>
+      '$communityPosts/$post/comments';
+  static String communityReaction(String post, String uid) =>
+      '$communityPosts/$post/reactions/$uid';
 }

@@ -15,3 +15,7 @@ Android gọi HTTPS và gửi Firebase ID token. Gateway dùng token của chín
 - `py -3 -B -m unittest discover -s mqtt_gateway -v` chạy từ `Readora_firmware`.
 - Đặt `READORA_TEST_MOSQUITTO_BIN` tới broker Mosquitto Windows và có `openssl` trên PATH để chạy thêm ca HTTPS, TLS, ACL và bản tin retained trên loopback. Ca này dùng hai client mô phỏng bo, chứng chỉ và mật khẩu sinh riêng trong thư mục tạm.
 - `firebase/test_readora_emulators.py` dùng Auth/Firestore Emulator để xác nhận quyền chủ thiết bị, Admin, tài khoản bị khóa và phiên đang đọc. Cấu hình Firestore đích và bo thật được nghiệm thu theo spec.
+
+## Nhật ký góc học v2
+
+Đặt `READORA_FAMILY_DB` tới tệp SQLite trên ổ lưu bền chỉ tài khoản dịch vụ đọc được. Gateway tự tạo bảng và lưu lượt theo mã lần gán. Sao lưu tệp SQLite bằng cơ chế hỗ trợ WAL. Firmware gửi hiện diện có `sampleAt` mỗi 30 giây và khi đổi trạng thái. Gateway bỏ bản retained và mẫu trùng khi ghi lịch sử. Các yêu cầu báo cáo xác nhận quyền hiện hành tại Firestore trước khi đọc SQLite. Cập nhật cấu hình reverse proxy để chuyển tiếp cả hai đường dẫn gia đình.

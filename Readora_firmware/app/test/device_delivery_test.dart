@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ const device = 'rd-aaaaabbbbbcc';
 
 class _Mqtt extends Fake implements MqttService {
   bool available = false;
+  Future<void> Function()? beforeConfig;
   final configs = <Map<String, dynamic>>[];
   final ended = <(String, String?)>[];
 
@@ -16,6 +18,7 @@ class _Mqtt extends Fake implements MqttService {
   Future<void> pushConfig(String deviceId, Map<String, dynamic> config) async {
     expect(deviceId, device);
     if (!available) throw Exception('Gateway unavailable');
+    await beforeConfig?.call();
     configs.add(config);
   }
 
@@ -80,6 +83,33 @@ void main() {
     ]);
     expect((jsonDecode(disk!) as Map)['settings'], isEmpty);
   });
+
+  test(
+    'a newer brightness sends immediately after an in-flight update',
+    () async {
+      final firstStarted = Completer<void>();
+      final releaseFirst = Completer<void>();
+      mqtt.available = true;
+      mqtt.beforeConfig = () async {
+        if (firstStarted.isCompleted) return;
+        firstStarted.complete();
+        await releaseFirst.future;
+      };
+      final delivery = open();
+      await delivery.queueSettings(device, {'readingBrightness': 120});
+      final sending = delivery.flush();
+      await firstStarted.future;
+      await delivery.queueSettings(device, {'readingBrightness': 185});
+      releaseFirst.complete();
+      await sending;
+
+      expect(mqtt.configs, [
+        {'readingBrightness': 120},
+        {'readingBrightness': 185},
+      ]);
+      expect((jsonDecode(disk!) as Map)['settings'], isEmpty);
+    },
+  );
 
   test(
     'interrupted end waits for the first session snapshot after restart',

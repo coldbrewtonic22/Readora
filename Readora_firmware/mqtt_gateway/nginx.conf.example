@@ -10,7 +10,7 @@ server {
     client_max_body_size 4k;
     client_body_timeout 10s;
 
-    location ~ ^/v1/(device|status|command)$ {
+    location ~ ^/v1/(device|status|command|family-assign|family-report)$ {
         limit_req zone=readora_iot burst=20 nodelay;
         limit_req_status 429;
         proxy_set_header Authorization $http_authorization;

@@ -88,6 +88,7 @@ class DeviceDelivery {
   _ReadingOnDevice? _active;
   bool _sessionKnown = false;
   bool _closed = false;
+  bool _settingsQueuedDuringSend = false;
   Future<void>? _sending;
 
   void observe(ReadingSession? session) {
@@ -137,7 +138,11 @@ class DeviceDelivery {
       queued[deviceId] = Map.unmodifiable(settings);
       return true;
     });
-    unawaited(flush());
+    if (_sending == null) {
+      unawaited(flush());
+    } else {
+      _settingsQueuedDuringSend = true;
+    }
   }
 
   /// Store the id before a retained running or paused message can reach MQTT.
@@ -154,7 +159,12 @@ class DeviceDelivery {
 
   Future<void> flush() {
     if (_closed) return Future.value();
-    return _sending ??= _drain().whenComplete(() => _sending = null);
+    return _sending ??= _drain().whenComplete(() async {
+      _sending = null;
+      if (!_settingsQueuedDuringSend) return;
+      _settingsQueuedDuringSend = false;
+      await flush();
+    });
   }
 
   Future<void> _drain() async {

@@ -65,6 +65,8 @@ uint32_t light_test_started = 0;
 uint8_t light_test_brightness = readora::kReadingBrightness;
 LightMode light_mode = LightMode::automatic;
 uint32_t presence_epoch = 0;
+uint32_t last_presence_ms = 0;
+constexpr uint32_t kPresenceHeartbeatMs = 30000;
 
 String topic(const char* suffix) {
   return String("readora/v1/") + DEVICE_ID + "/" + suffix;
@@ -81,8 +83,12 @@ void publishJson(const char* suffix, const JsonDocument& body, bool retained) {
 }
 
 void publishPresence() {
+  if (!mqtt_connected.load()) return;
+  last_presence_ms = millis();
   JsonDocument document;
   JsonObject payload = document.to<JsonObject>();
+  const time_t sampled_at = time(nullptr);
+  if (sampled_at >= 1700000000) payload["sampleAt"] = static_cast<uint32_t>(sampled_at);
   if (presence_available) {
     payload["present"] = presence.present();
     payload["since"] = presence_epoch;
@@ -269,6 +275,8 @@ void serviceMqtt(uint32_t now) {
     if (presence_epoch == 0) presence_epoch = static_cast<uint32_t>(time(nullptr));
     publishPresence();
     publishLight();
+  } else if (millis() - last_presence_ms >= kPresenceHeartbeatMs) {
+    publishPresence();
   }
   MqttMessage message{};
   while (xQueueReceive(mqtt_inbox, &message, 0) == pdTRUE) {
