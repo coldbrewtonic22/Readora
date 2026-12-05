@@ -132,7 +132,7 @@ class ReadoraMqttService implements MqttService {
     Map<String, dynamic> data,
   ) async {
     if (_closed || !_configured) throw const _GatewayError(503);
-    final idToken = await token();
+    final idToken = await token().timeout(const Duration(seconds: 5));
     if (idToken == null || _closed) throw const _GatewayError(401);
     final root = _root!;
     final prefix = root.path.endsWith('/')

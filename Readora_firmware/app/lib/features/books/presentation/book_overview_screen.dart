@@ -6,9 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/tokens.dart';
 import '../../../core/strings/app_strings.dart';
+import '../../../core/widgets/readora_panel.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../audio/application/audio_controller.dart';
 import '../../entries/data/entries_repository.dart';
+import '../../ebook/data/ebook_repository.dart';
+import '../../ebook/domain/ebook.dart';
 import '../../sessions/data/sessions_repository.dart';
 import '../../sessions/domain/reading_session.dart';
 import '../../offline/application/library_outbox.dart';
@@ -19,6 +22,13 @@ import '../domain/book.dart';
 import '../domain/book_genres.dart';
 import 'book_visuals.dart';
 import '../../social/domain/community.dart';
+
+final _ebookDetailsProvider = FutureProvider.autoDispose
+    .family<(EbookDocument?, EbookPosition), String>((ref, id) async {
+      final repository = ref.watch(ebookRepositoryProvider);
+      final document = await repository.open(id);
+      return (document, await repository.readPosition(id));
+    });
 
 class BookOverviewScreen extends ConsumerStatefulWidget {
   const BookOverviewScreen({super.key, required this.bookId});
@@ -129,6 +139,13 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
     super.dispose();
   }
 
+  Future<void> _openEbook(Book book, {bool listen = false}) async {
+    await context.push(
+      '/ebook/${Uri.encodeComponent(book.id)}${listen ? '?listen=1' : ''}',
+    );
+    if (mounted) ref.invalidate(_ebookDetailsProvider(book.id));
+  }
+
   IconButton _backToLibrary(BuildContext context) => IconButton(
     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
     icon: const Icon(Symbols.arrow_back_rounded),
@@ -180,15 +197,22 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
         ),
       );
     }
+    final ebook = book?.format == BookFormat.ebook && book?.deleting == false;
     return Scaffold(
       appBar: AppBar(
+        title: ebook ? const Text(AppStrings.ebookDetails) : null,
         toolbarHeight: bookToolbarHeight(context),
         leading: _backToLibrary(context),
         actions: [
           if (book != null)
             PopupMenuButton<String>(
               onSelected: (value) async {
-                if (value == 'status') {
+                if (value == 'share') {
+                  await context.push(
+                    '/community/share',
+                    extra: CommunityContent.book(book),
+                  );
+                } else if (value == 'status') {
                   await _editReadingStatus(book);
                 } else if (value == 'delete') {
                   await _deleteBook(book);
@@ -203,6 +227,10 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
               },
               itemBuilder: (_) => [
                 if (!book.deleting) ...[
+                  const PopupMenuItem(
+                    value: 'share',
+                    child: Text(AppStrings.communityShare),
+                  ),
                   const PopupMenuItem(
                     value: 'edit',
                     child: Text(AppStrings.bookEdit),
@@ -229,6 +257,27 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
             ),
         ],
       ),
+      bottomNavigationBar: ebook && book != null
+          ? ReadoraFooter(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => _openEbook(book),
+                      child: const Text(AppStrings.ebookRead),
+                    ),
+                  ),
+                  const SizedBox(width: AppTokens.space8),
+                  Expanded(
+                    child: FilledButton.tonal(
+                      onPressed: () => _openEbook(book, listen: true),
+                      child: const Text(AppStrings.ebookListen),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : null,
       body: books.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(
@@ -292,222 +341,92 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
               .firstOrNull;
           final running = active?.bookId == book.id;
           return ListView(
+            key: PageStorageKey(('book-overview', book.id)),
+            primary: false,
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Stack(
-                    children: [
-                      BookCover(
-                        draft,
-                        width: 120,
-                        height: 180,
-                        placeholderColor: isAudio
-                            ? AppTokens.readingCoverAudio
-                            : draft.genreIds.contains('history')
-                            ? AppTokens.readingCoverHistory
-                            : AppTokens.readingCoverLiterature,
-                      ),
-                      if (book.tagId != null)
-                        Positioned(
-                          top: 0,
-                          right: 8,
-                          child: SvgPicture.asset(
-                            'assets/figma/book-detail-ribbon.svg',
-                            excludeFromSemantics: true,
-                          ),
-                        ),
-                      if (isAudio)
-                        Positioned(
-                          right: 4,
-                          bottom: 4,
-                          child: CircleAvatar(
-                            radius: 12,
-                            backgroundColor: AppTokens.readingNight,
-                            child: Icon(
-                              Symbols.headphones_rounded,
-                              size: 16,
-                              color: AppTokens.lamp,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          book.title,
-                          style: bookTitleStyle(size: 28)
-                              .copyWith(height: 36 / 28),
-                        ),
-                        if (draft.originalTitle case final title?
-                            when title.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            title,
-                            style: TextStyle(
-                              fontFamily: 'Literata',
-                              fontSize: 14,
-                              height: 20 / 14,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 4),
-                        Text(
-                          book.authors.join(', '),
-                          style: const TextStyle(fontSize: 16, height: 24 / 16),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          [?genre, formatLabel(book.format)].join(' · '),
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 16 / 12,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.primaryContainer,
-                            borderRadius: BorderRadius.circular(
-                              AppTokens.radiusPill,
-                            ),
-                          ),
-                          child: Text(
-                            '✓ ${statusLabel(book.status)}',
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        if (book.rating case final rating?)
-                          Text(
-                            '★' * rating,
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontSize: 20,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      isAudio
-                          ? AppStrings.bookAudioRemaining(
-                              percent,
-                              remaining ~/ 3600,
-                              (remaining % 3600) ~/ 60,
-                            )
-                          : AppStrings.bookPages(
-                              book.currentPage,
-                              pages,
-                              (progress * 100).round(),
-                            ),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (!isAudio)
-                    TextButton(
-                      onPressed: () => _page(book),
-                      child: const Text(AppStrings.bookUpdatePage),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              LinearProgressIndicator(
-                value: isAudio
-                    ? (totalAudio == 0
-                          ? 0
-                          : (listened / totalAudio).clamp(0.0, 1.0))
-                    : progress,
-                minHeight: 4,
-                borderRadius: BorderRadius.circular(2),
-                backgroundColor: colors.surfaceContainerHighest,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                isAudio && audio != null
-                    ? AppStrings.bookAudioPosition(
-                        audio.currentTrack + 1,
-                        _time(audio.positionSec),
-                        audio.playbackSpeed,
-                      )
-                    : AppStrings.bookStarted(
-                        book.createdAt == null ? '—' : _date(book.createdAt!),
-                        book.lastSessionAt == null
-                            ? '—'
-                            : _date(book.lastSessionAt!),
-                      ),
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 16 / 12,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              if (isAudio) ...[
-                const SizedBox(height: 16),
-                Text(
-                  audio?.source == 'local'
-                      ? AppStrings.audioLocalHint
-                      : AppStrings.audioCredit,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () => context.push(
-                  '/community/share',
-                  extra: CommunityContent.book(book),
-                ),
-                icon: const Icon(Symbols.share),
-                label: const Text(AppStrings.communityShare),
-              ),
-              if (book.format == BookFormat.ebook)
+              if (ebook)
+                _EbookOverview(book: book)
+              else ...[
+                _BookHeading(book: book, genre: genre),
+                const SizedBox(height: 20),
                 Row(
                   children: [
                     Expanded(
-                      child: FilledButton(
-                        onPressed: () => context.push(
-                          '/ebook/${Uri.encodeComponent(book.id)}',
+                      child: Text(
+                        isAudio
+                            ? AppStrings.bookAudioRemaining(
+                                percent,
+                                remaining ~/ 3600,
+                                (remaining % 3600) ~/ 60,
+                              )
+                            : AppStrings.bookPages(
+                                book.currentPage,
+                                pages,
+                                (progress * 100).round(),
+                              ),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                         ),
-                        child: const Text(AppStrings.ebookRead),
                       ),
                     ),
-                    const SizedBox(width: AppTokens.space8),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => context.push(
-                          '/ebook/${Uri.encodeComponent(book.id)}?listen=1',
+                    if (!isAudio)
+                      Flexible(
+                        child: TextButton(
+                          onPressed: () => _page(book),
+                          child: const Text(
+                            AppStrings.bookUpdatePage,
+                            textAlign: TextAlign.end,
+                          ),
                         ),
-                        child: const Text(AppStrings.ebookListen),
                       ),
-                    ),
                   ],
-                )
-              else
+                ),
+                const SizedBox(height: 4),
+                LinearProgressIndicator(
+                  value: isAudio
+                      ? (totalAudio == 0
+                            ? 0
+                            : (listened / totalAudio).clamp(0.0, 1.0))
+                      : progress,
+                  minHeight: 4,
+                  borderRadius: BorderRadius.circular(2),
+                  backgroundColor: colors.surfaceContainerHighest,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isAudio && audio != null
+                      ? AppStrings.bookAudioPosition(
+                          audio.currentTrack + 1,
+                          _time(audio.positionSec),
+                          audio.playbackSpeed,
+                        )
+                      : AppStrings.bookStarted(
+                          book.createdAt == null ? '—' : _date(book.createdAt!),
+                          book.lastSessionAt == null
+                              ? '—'
+                              : _date(book.lastSessionAt!),
+                        ),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 16 / 12,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                if (isAudio) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    audio?.source == 'local'
+                        ? AppStrings.audioLocalHint
+                        : AppStrings.audioCredit,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppTokens.space16),
                 FilledButton.icon(
                   onPressed: () => context.push(
                     isAudio ? '/audio/play/${book.id}' : '/read',
@@ -533,7 +452,8 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
                         : AppStrings.nfcStartReading,
                   ),
                 ),
-              if (!isAudio) ...[
+              ],
+              if (!isAudio && !ebook) ...[
                 const SizedBox(height: 16),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,7 +593,9 @@ class _BookOverviewScreenState extends ConsumerState<BookOverviewScreen> {
                       ),
                     ),
                   ),
-                Row(
+                Wrap(
+                  spacing: AppTokens.space8,
+                  runSpacing: AppTokens.space4,
                   children: [
                     TextButton.icon(
                       onPressed: () =>
@@ -938,6 +860,262 @@ class _ReadingStatusDialogState extends State<_ReadingStatusDialog> {
           onPressed: () => Navigator.pop(context, (_status, _start, _end)),
           child: const Text(AppStrings.catalogSave),
         ),
+      ],
+    );
+  }
+}
+
+class _BookHeading extends StatelessWidget {
+  const _BookHeading({required this.book, required this.genre});
+
+  final Book book;
+  final String? genre;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final draft = book.draft;
+    final isAudio = book.format == BookFormat.audio;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final standardTitle = bookTitleStyle(size: 30);
+        final compactTitle = bookTitleStyle(size: 24);
+        final painter =
+            TextPainter(
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              text: TextSpan(text: book.title, style: standardTitle),
+              maxLines: 4,
+            )..layout(
+              maxWidth: (constraints.maxWidth - 120 - AppTokens.space16).clamp(
+                0.0,
+                double.infinity,
+              ),
+            );
+        final compact = painter.didExceedMaxLines;
+        final titleStyle = compact ? compactTitle : standardTitle;
+        final coverWidth = compact ? AppTokens.nfcCoverWidth : 120.0;
+        final coverHeight = compact ? AppTokens.nfcCoverHeight : 180.0;
+        painter.text = TextSpan(text: book.title, style: titleStyle);
+        painter.layout(
+          maxWidth: (constraints.maxWidth - coverWidth - AppTokens.space16)
+              .clamp(0.0, double.infinity),
+        );
+        final stack = painter.didExceedMaxLines;
+        painter.dispose();
+        final cover = Stack(
+          children: [
+            BookCover(
+              draft,
+              width: coverWidth,
+              height: coverHeight,
+              placeholderColor: isAudio
+                  ? AppTokens.readingCoverAudio
+                  : draft.genreIds.contains('history')
+                  ? AppTokens.readingCoverHistory
+                  : AppTokens.readingCoverLiterature,
+            ),
+            if (book.tagId != null)
+              Positioned(
+                top: 0,
+                right: 8,
+                child: SvgPicture.asset(
+                  'assets/figma/book-detail-ribbon.svg',
+                  excludeFromSemantics: true,
+                ),
+              ),
+            if (isAudio)
+              Positioned(
+                right: 4,
+                bottom: 4,
+                child: CircleAvatar(
+                  radius: 12,
+                  backgroundColor: AppTokens.readingNight,
+                  child: Icon(
+                    Symbols.headphones_rounded,
+                    size: 16,
+                    color: AppTokens.lamp,
+                  ),
+                ),
+              ),
+          ],
+        );
+        final metadata = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(book.title, style: titleStyle),
+            if (draft.originalTitle case final title?
+                when title.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 14,
+                  height: 20 / 14,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (book.authors.isNotEmpty) ...[
+              const SizedBox(height: AppTokens.space4),
+              Text(
+                book.authors.join(', '),
+                style: const TextStyle(fontSize: 16, height: 24 / 16),
+              ),
+            ],
+            const SizedBox(height: 4),
+            Text(
+              [?genre, formatLabel(book.format)].join(' · '),
+              style: TextStyle(
+                fontSize: 12,
+                height: 16 / 12,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+              ),
+              child: Text(
+                '✓ ${statusLabel(book.status)}',
+                style: TextStyle(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            if (book.rating case final rating?)
+              Text(
+                '★' * rating,
+                style: TextStyle(color: colors.primary, fontSize: 20),
+              ),
+          ],
+        );
+        return stack
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  cover,
+                  const SizedBox(height: AppTokens.space12),
+                  metadata,
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  cover,
+                  const SizedBox(width: AppTokens.space16),
+                  Expanded(child: metadata),
+                ],
+              );
+      },
+    );
+  }
+}
+
+class _EbookOverview extends ConsumerWidget {
+  const _EbookOverview({required this.book});
+
+  final Book book;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    final file = ref.watch(_ebookDetailsProvider(book.id));
+    final details = file.value;
+    final document = details?.$1;
+    final position = details?.$2;
+    final type = document?.type.name.toUpperCase();
+    final title = document == null || document.length == 0 || position == null
+        ? null
+        : document.isPdf
+        ? AppStrings.ebookPage(
+            position.section.clamp(0, document.length - 1) + 1,
+            document.length,
+          )
+        : document
+              .sections[position.section.clamp(0, document.length - 1)]
+              .title;
+    final fraction =
+        document == null || document.length == 0 || position == null
+        ? 0.0
+        : ((document.isPdf ? position.section + 1 : position.section) /
+                  document.length)
+              .clamp(0.0, 1.0);
+    final path = document == null
+        ? null
+        : Uri.file(document.path).pathSegments.last;
+    final subtitle = [...book.authors, ?type].join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: BookCover(
+            book.draft,
+            width: 120,
+            height: 180,
+            readingLayout: true,
+          ),
+        ),
+        const SizedBox(height: AppTokens.space8),
+        Text(
+          book.title,
+          style: bookTitleStyle(size: 30),
+          textAlign: TextAlign.center,
+        ),
+        if (subtitle.isNotEmpty) ...[
+          const SizedBox(height: AppTokens.space4),
+          Text(
+            subtitle,
+            style: AppTokens.bodySmall.copyWith(color: colors.onSurfaceVariant),
+            textAlign: TextAlign.center,
+          ),
+        ],
+        const SizedBox(height: AppTokens.space16),
+        if (file.isLoading) const LinearProgressIndicator(),
+        if (title != null) ...[
+          ReadoraPanel(
+            children: [
+              if (title.isNotEmpty) ...[
+                Text(title, style: AppTokens.panelTitle),
+                const SizedBox(height: AppTokens.space4),
+              ],
+              Text(
+                AppStrings.ebookLastPosition,
+                style: AppTokens.bodySmall.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space12),
+              LinearProgressIndicator(
+                value: fraction,
+                backgroundColor: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+              ),
+              const SizedBox(height: AppTokens.space4),
+              Text(
+                AppStrings.ebookProgress((fraction * 100).floor()),
+                style: AppTokens.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space16),
+        ],
+        Text(AppStrings.ebookFile, style: AppTokens.panelTitle),
+        const SizedBox(height: AppTokens.space4),
+        if (!file.isLoading || path != null)
+          Text(
+            path != null
+                ? '$path · ${AppStrings.ebookOnDevice}'
+                : file.hasError
+                ? AppStrings.ebookFileError
+                : AppStrings.ebookMissing,
+            style: AppTokens.bodySmall.copyWith(color: colors.onSurfaceVariant),
+          ),
       ],
     );
   }

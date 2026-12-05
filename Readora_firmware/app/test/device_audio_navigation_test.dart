@@ -665,6 +665,26 @@ void main() {
           expect(find.textContaining(profile.email), findsOneWidget);
           expect(find.text(AppStrings.deviceAdminPrivacy), findsOneWidget);
           expect(find.textContaining(AppStrings.deviceOnline), findsOneWidget);
+          final testLight = find.widgetWithText(
+            FilledButton,
+            AppStrings.deviceAdminTest,
+          );
+          final revoke = find.widgetWithText(
+            OutlinedButton,
+            AppStrings.deviceRevoke,
+          );
+          final delete = find.widgetWithText(
+            FilledButton,
+            AppStrings.deviceDelete,
+          );
+          expect(
+            tester.getTopLeft(revoke).dy - tester.getBottomLeft(testLight).dy,
+            greaterThanOrEqualTo(12),
+          );
+          expect(
+            tester.getTopLeft(delete).dy - tester.getBottomLeft(revoke).dy,
+            greaterThanOrEqualTo(12),
+          );
           await capture(tester, key, entry.key);
         case 'U25':
           expect(find.text(AppStrings.deviceLink), findsOneWidget);

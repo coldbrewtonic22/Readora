@@ -10,6 +10,7 @@ import 'package:readora/features/lookup/data/book_lookup.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/strings/app_strings.dart';
+import '../../../core/widgets/readora_panel.dart';
 import '../domain/book.dart';
 import 'book_visuals.dart';
 
@@ -26,6 +27,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   List<BookDraft>? _results;
   int _request = 0;
   bool _loading = false;
+  bool _searching = false;
   String? _error;
 
   @override
@@ -101,270 +103,213 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final results = _results;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: bookToolbarHeight(context),
-        titleSpacing: 0,
-        title: const Text(
-          addBook,
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+    return PopScope(
+      canPop: !_searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _searching) _closeSearch();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: bookToolbarHeight(context),
+          titleSpacing: 0,
+          leading: _searching ? BackButton(onPressed: _closeSearch) : null,
+          title: Text(_searching ? AppStrings.bookSearchSource : addBook),
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          _option(
-            Symbols.upload_file,
-            AppStrings.ebookImport,
-            AppStrings.ebookImportHint,
-            () => context.push('/ebook/import'),
-          ),
-          const SizedBox(height: AppTokens.space8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _option(
-                  Symbols.qr_code_scanner,
-                  scanIsbn,
-                  'Nhanh nhất',
-                  () => _next('/books/scan'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _option(
-                  Symbols.search,
-                  'Tìm theo tên',
-                  'Google Books',
-                  () => FocusScope.of(context).requestFocus(_searchFocus),
-                  selected: true,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _option(
-                  Symbols.edit,
-                  'Nhập tay',
-                  'Tự điền thông tin',
-                  () => _next('/books/form'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _option(
-                  Symbols.headphones,
-                  'Sách nói',
-                  'LibriVox hoặc file',
-                  _audioOptions,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _input,
-            focusNode: _searchFocus,
-            textInputAction: TextInputAction.search,
-            onChanged: _onQuery,
-            onSubmitted: (value) => _onQuery(value, immediate: true),
-            decoration: InputDecoration(
-              hintText: AppStrings.bookLookupSearchHint,
-              prefixIcon: const Icon(Symbols.search, size: 21),
-              suffixIcon: _input.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Xoá tìm kiếm',
-                      icon: const Icon(Symbols.close, size: 20),
-                      onPressed: () {
-                        _input.clear();
-                        _onQuery('');
-                      },
-                    ),
-              filled: true,
-              fillColor: colors.surfaceContainerHighest,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-              border: OutlineInputBorder(
-                borderSide: BorderSide.none,
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          if (_loading) const LinearProgressIndicator(),
-          if (_error case final message?) ...[
-            Text(message),
-            TextButton(
-              onPressed: () => _onQuery(_input.text, immediate: true),
-              child: const Text(AppStrings.retry),
-            ),
-          ],
-          if (results?.isEmpty == true)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text('Không tìm thấy sách'),
-            ),
-          if (results?.isNotEmpty == true)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                '${results!.length} kết quả từ Google Books',
-                style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
-              ),
-            ),
-          if (results != null)
-            for (final draft in results)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    BookCover(
-                      draft,
-                      width: 40,
-                      height: 60,
-                      readingLayout: true,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            draft.title,
-                            style: bookTitleStyle(),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (draft.authors.isNotEmpty)
-                            Text(
-                              draft.authors.join(', '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+        body: _searching
+            ? ListView(
+                padding: const EdgeInsets.all(AppTokens.space16),
+                children: [
+                  TextField(
+                    autofocus: true,
+                    controller: _input,
+                    focusNode: _searchFocus,
+                    textInputAction: TextInputAction.search,
+                    onChanged: _onQuery,
+                    onSubmitted: (value) => _onQuery(value, immediate: true),
+                    decoration: InputDecoration(
+                      hintText: AppStrings.bookLookupSearchHint,
+                      prefixIcon: const Icon(Symbols.search, size: 21),
+                      suffixIcon: _input.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Xoá tìm kiếm',
+                              icon: const Icon(Symbols.close, size: 20),
+                              onPressed: () {
+                                _input.clear();
+                                _onQuery('');
+                              },
                             ),
-                          Text(
-                            [
-                              if (draft.publishedYear != null)
-                                '${draft.publishedYear}',
-                              if (draft.publisher?.isNotEmpty == true)
-                                draft.publisher!,
-                            ].join(' · '),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: colors.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                      filled: true,
+                      fillColor: colors.surfaceContainerHighest,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderSide: BorderSide.none,
+                        borderRadius: BorderRadius.circular(99),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      tooltip: 'Thêm ${draft.title}',
-                      onPressed: () => _next('/books/form', draft: draft),
-                      icon: const Icon(Symbols.add),
-                      constraints: const BoxConstraints.tightFor(
-                        width: 48,
-                        height: 48,
-                      ),
+                  ),
+                  const SizedBox(height: 20),
+                  if (_loading) const LinearProgressIndicator(),
+                  if (_error case final message?) ...[
+                    Text(message),
+                    TextButton(
+                      onPressed: () => _onQuery(_input.text, immediate: true),
+                      child: const Text(AppStrings.retry),
                     ),
                   ],
+                  if (results?.isEmpty == true)
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text('Không tìm thấy sách'),
+                    ),
+                  if (results?.isNotEmpty == true)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        '${results!.length} kết quả từ Google Books',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  if (results != null)
+                    for (final draft in results)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            BookCover(
+                              draft,
+                              width: 40,
+                              height: 60,
+                              readingLayout: true,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    draft.title,
+                                    style: bookTitleStyle(),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (draft.authors.isNotEmpty)
+                                    Text(
+                                      draft.authors.join(', '),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  Text(
+                                    [
+                                      if (draft.publishedYear != null)
+                                        '${draft.publishedYear}',
+                                      if (draft.publisher?.isNotEmpty == true)
+                                        draft.publisher!,
+                                    ].join(' · '),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton.filledTonal(
+                              tooltip: 'Thêm ${draft.title}',
+                              onPressed: () =>
+                                  _next('/books/form', draft: draft),
+                              icon: const Icon(Symbols.add),
+                              constraints: const BoxConstraints.tightFor(
+                                width: 48,
+                                height: 48,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Không thấy sách? Quét mã ISBN hoặc nhập tay — dữ liệu sẽ được lưu vào danh mục chung.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              )
+            : ListView(
+                padding: const EdgeInsets.all(AppTokens.space16),
+                children: [
+                  const Text(
+                    AppStrings.bookSourceHeading,
+                    style: AppTokens.screenTitle,
+                  ),
+                  const SizedBox(height: AppTokens.space16),
+                  ReadoraPanel(
+                    children: [
+                      ReadoraPanelItem(
+                        title: AppStrings.ebookImport,
+                        description: AppStrings.ebookImportHint,
+                        onTap: () => context.push('/ebook/import'),
+                      ),
+                      const Divider(height: AppTokens.space24),
+                      ReadoraPanelItem(
+                        title: AppStrings.bookAddAudio,
+                        description: AppStrings.bookAddAudioHint,
+                        onTap: _audioOptions,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppTokens.space16),
+                  ReadoraPanel(
+                    children: [
+                      ReadoraPanelItem(
+                        title: scanIsbn,
+                        description: AppStrings.bookScanSourceHint,
+                        onTap: () => _next('/books/scan'),
+                      ),
+                      const Divider(height: AppTokens.space24),
+                      ReadoraPanelItem(
+                        title: AppStrings.bookSearchSource,
+                        description: AppStrings.bookSearchSourceHint,
+                        onTap: () => setState(() => _searching = true),
+                      ),
+                      const Divider(height: AppTokens.space24),
+                      ReadoraPanelItem(
+                        title: AppStrings.bookManualSource,
+                        description: AppStrings.bookManualSourceHint,
+                        onTap: () => _next('/books/form'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+        bottomNavigationBar: _searching
+            ? null
+            : ReadoraFooter(
+                child: FilledButton(
+                  onPressed: () => context.push('/ebook/import'),
+                  child: const Text(AppStrings.ebookImport),
                 ),
               ),
-          const SizedBox(height: 12),
-          Text(
-            'Không thấy sách? Quét mã ISBN hoặc nhập tay — dữ liệu sẽ được lưu vào danh mục chung.',
-            style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
-          ),
-        ],
       ),
     );
   }
 
   final _searchFocus = FocusNode();
 
-  Widget _option(
-    IconData icon,
-    String title,
-    String hint,
-    VoidCallback action, {
-    bool selected = false,
-  }) {
-    final colors = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(14);
-    return Material(
-      color: selected ? colors.primaryContainer : colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: selected
-            ? BorderSide.none
-            : BorderSide(color: colors.outlineVariant),
-      ),
-      child: InkWell(
-        borderRadius: radius,
-        onTap: action,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          child: Row(
-            children: [
-              Icon(icon, color: colors.primary, size: 24),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (selected)
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 16,
-                            height: 22 / 16,
-                            fontWeight: FontWeight.w600,
-                            color: colors.primary,
-                          ),
-                        ),
-                      )
-                    else
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 16,
-                          height: 22 / 16,
-                          fontWeight: FontWeight.w600,
-                          color: colors.onSurface,
-                        ),
-                      ),
-                    Text(
-                      hint,
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 16 / 12,
-                        fontWeight: FontWeight.w500,
-                        color: selected
-                            ? colors.primary
-                            : colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  void _closeSearch() {
+    _searchFocus.unfocus();
+    setState(() => _searching = false);
   }
 
   void _audioOptions() {

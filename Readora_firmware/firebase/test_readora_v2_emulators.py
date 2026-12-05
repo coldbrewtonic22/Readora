@@ -71,6 +71,21 @@ def query(parent, collection, token, predicates):
     return api(url, token, {"structuredQuery": body})
 
 
+def profile_matches(token, column, prefix):
+    body = {"structuredQuery": {
+        "from": [{"collectionId": "communityProfiles"}],
+        "orderBy": [{"field": {"fieldPath": column}, "direction": "ASCENDING"}],
+        "startAt": {"values": [field(prefix)], "before": True},
+        "endAt": {"values": [field(prefix + "\U0010ffff")], "before": False},
+        "limit": 20,
+    }}
+    request = Request(f"{FIRESTORE}:runQuery", data=json.dumps(body).encode(),
+                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    with urlopen(request, timeout=12) as reply:
+        return [row["document"]["name"].rsplit("/", 1)[-1] for row in json.load(reply)
+                if "document" in row]
+
+
 def fixture(name, role="user"):
     uid, token = account(f"{name}-{uuid.uuid4().hex[:8]}@example.test", role)
     seed(f"users/{uid}", fields({"role": role, "status": "active", "displayName": name}))
@@ -86,9 +101,24 @@ def social():
             "handle": name, "name": name, "nameNorm": name, "bio": "", "bioNorm": "",
         })
         assert commit(token, profile) == 200
+    assert commit(author, update(f"communityProfiles/{a}", {
+        "handle": "loctt", "name": "Tiến Lộc", "nameNorm": "tien loc",
+        "bio": "", "bioNorm": "",
+    })) == 200
+    assert profile_matches(follower, "handle", "loctt") == [a]
+    assert profile_matches(follower, "nameNorm", "tien loc") == [a]
+    assert profile_matches(follower, "nameNorm", "khong co") == []
+    book = "communityPosts/" + uuid.uuid4().hex[:20]
+    assert commit(author, update(book, {
+        "authorId": a, "authorName": "Tiến Lộc", "visibility": "public", "kind": "book",
+        "text": "", "textNorm": "", "title": "Thiết bị nhúng", "titleNorm": "thiet bi nhung",
+        "authors": ["Tác giả"], "book": {"key": "shared_ebook", "isbn": None,
+                                           "format": "ebook", "cover": None},
+    }, ("createdAt",))) == 200
+    assert get(book, follower) == 200
     post = "communityPosts/" + uuid.uuid4().hex[:20]
     assert commit(author, update(post, {
-        "authorId": a, "authorName": "author", "visibility": "followers", "kind": "quote",
+        "authorId": a, "authorName": "Tiến Lộc", "visibility": "followers", "kind": "quote",
         "text": "Đêm trắng", "title": "Đêm trắng", "titleNorm": "dem trang",
         "textNorm": "dem trang", "authors": [], "book": None,
     }, ("createdAt",))) == 200
@@ -117,7 +147,7 @@ def social():
     assert get(post, outsider) == 404
     assert get(comment, outsider) == 403
     assert get(f"users/{a}/books/private", follower) == 403
-    print("SOCIAL-01/02: isolated profiles, follow, queries, direct reads, comments, revocation")
+    print("SOCIAL-01/02: profile search, ebook with empty caption, follow, queries, comments, revocation")
 
 
 def family():
@@ -219,6 +249,10 @@ def ebook():
 
 
 if __name__ == "__main__":
+    warmup = Request(f"{FIRESTORE}/communityProfiles?pageSize=1",
+                     headers={"Authorization": "Bearer owner"})
+    with urlopen(warmup, timeout=30) as response:
+        response.read()
     social()
     family()
     ebook()

@@ -92,7 +92,9 @@ class CommunityRepository {
   final FirebaseFirestore _db;
   final String uid;
 
+  static const profileRequiredCode = 'community-profile-required';
   static const _share = MethodChannel('readora/share');
+  static const _searchLimit = 20;
 
   CollectionReference<Map<String, dynamic>> get _posts =>
       _db.collection(FirestorePaths.communityPosts);
@@ -131,17 +133,33 @@ class CommunityRepository {
       .snapshots()
       .map((doc) => doc.data() == null ? null : _profile(doc.id, doc.data()!));
 
-  Future<List<CommunityProfile>> findProfiles(String handle) async {
-    final query = handle.trim().toLowerCase().replaceFirst(RegExp('^@'), '');
-    if (!RegExp(r'^[a-z0-9_]{1,24}$').hasMatch(query)) return [];
-    final matches = await _profiles
-        .orderBy('handle')
-        .startAt([query])
-        .endAt(['$query\uf8ff'])
-        .limit(20)
-        .get(const GetOptions(source: Source.server));
-    return matches.docs.map((doc) => _profile(doc.id, doc.data())).toList();
+  Future<List<CommunityProfile>> findProfiles(String input) async {
+    final query = toNfc(input.trim());
+    if (query.isEmpty) return [];
+    final handleOnly = query.startsWith('@');
+    final handle = (handleOnly ? query.substring(1) : query).toLowerCase();
+    final matches = await Future.wait([
+      if (RegExp(r'^[a-z0-9_]{1,24}$').hasMatch(handle))
+        _profilePrefix('handle', handle),
+      if (!handleOnly && query.length <= 50)
+        _profilePrefix('nameNorm', normalizeVi(query)),
+    ]);
+    final profiles = {
+      for (final result in matches)
+        for (final doc in result.docs) doc.id: _profile(doc.id, doc.data()),
+    };
+    return profiles.values.take(_searchLimit).toList();
   }
+
+  Future<QuerySnapshot<Map<String, dynamic>>> _profilePrefix(
+    String field,
+    String prefix,
+  ) => _profiles
+      .orderBy(field)
+      .startAt([prefix])
+      .endAt(['$prefix\u{10FFFF}'])
+      .limit(_searchLimit)
+      .get(const GetOptions(source: Source.server));
 
   Future<void> saveProfile(String name, String handle, String bio) async {
     final clean = handle.trim().toLowerCase().replaceFirst(RegExp('^@'), '');
@@ -184,7 +202,12 @@ class CommunityRepository {
         .doc(uid)
         .get(const GetOptions(source: Source.server));
     final data = profile.data();
-    if (data == null) throw const AppException(AppStrings.communityNeedProfile);
+    if (data == null) {
+      throw const AppException(
+        AppStrings.communityNeedProfile,
+        code: profileRequiredCode,
+      );
+    }
     final book = content.book;
     final body = toNfc(text.trim());
     final title = toNfc(content.title.trim());

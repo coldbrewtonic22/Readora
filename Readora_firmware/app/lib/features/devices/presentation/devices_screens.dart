@@ -72,6 +72,7 @@ class DevicesScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: !admin,
+        titleSpacing: admin ? null : 0,
         title: admin
             ? const AdminTitle(AppStrings.deviceAdmin, main: true)
             : const Text(AppStrings.deviceMine),
@@ -298,6 +299,7 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 0,
         title: widget.admin
             ? AdminTitle(
                 widget.registered
@@ -311,6 +313,38 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                         ?.name ??
                     AppStrings.deviceMine,
               ),
+        actions: [
+          if (widget.admin &&
+              !widget.registered &&
+              list.value?.any((device) => device.id == widget.id) == true)
+            IconButton(
+              tooltip: AppStrings.deviceShowQr,
+              icon: const Icon(Symbols.qr_code_rounded),
+              onPressed: () {
+                final code = 'readora://device/${widget.id}';
+                showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text(AppStrings.deviceShowQr),
+                    content: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          QrImageView(
+                            data: code,
+                            size: AppTokens.space48 * 4,
+                            backgroundColor: AppTokens.surface,
+                          ),
+                          const SizedBox(height: AppTokens.space12),
+                          SelectableText(code),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
       ),
 
       bottomNavigationBar: widget.admin
@@ -409,7 +443,7 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                     ),
                   ),
                 ),
-              if (widget.admin) ...[
+              if (widget.admin && widget.registered) ...[
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(AppTokens.space16),
@@ -468,10 +502,11 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                       children: [
                         Text(
                           AppStrings.deviceLight,
-                          style: theme.textTheme.titleMedium,
+                          style: AppTokens.panelTitle,
                         ),
                         Wrap(
                           spacing: AppTokens.space8,
+                          runSpacing: AppTokens.space8,
                           children: [
                             for (final mode in [
                               LightMode.auto,
@@ -481,6 +516,8 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                             ])
                               ChoiceChip(
                                 selected: state.lightMode == mode,
+                                backgroundColor:
+                                    theme.colorScheme.surfaceContainerHighest,
                                 shape: const StadiumBorder(),
                                 side: BorderSide.none,
                                 label: Text(_modeLabel(mode)),
@@ -496,8 +533,26 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                               ),
                           ],
                         ),
-                        Text(
-                          '${AppStrings.deviceBrightness} · ${brightnessToPercent(brightness)}%',
+                        if (state.lightMode case final mode?) ...[
+                          const SizedBox(height: AppTokens.space8),
+                          Text(
+                            AppStrings.deviceLightState(_modeLabel(mode)),
+                            style: AppTokens.bodySmall,
+                          ),
+                        ],
+                        const SizedBox(height: AppTokens.space16),
+                        Row(
+                          children: [
+                            const Icon(Symbols.brightness_6_rounded, size: 20),
+                            const SizedBox(width: AppTokens.space8),
+                            const Expanded(
+                              child: Text(AppStrings.deviceBrightness),
+                            ),
+                            Text(
+                              '${brightnessToPercent(brightness)}%',
+                              style: AppTokens.buttonLabel,
+                            ),
+                          ],
                         ),
                         Slider(
                           min: 1,
@@ -631,7 +686,8 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                         : () => _run(() => _updateDefault(current, device.id)),
                   ),
               ],
-              if (device.ownerUid != null)
+              if (device.ownerUid != null) ...[
+                const SizedBox(height: AppTokens.space12),
                 OutlinedButton(
                   onPressed: _busy
                       ? null
@@ -657,7 +713,9 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                         : AppStrings.deviceUnlink,
                   ),
                 ),
-              if (widget.admin)
+              ],
+              if (widget.admin) ...[
+                const SizedBox(height: AppTokens.space12),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: theme.colorScheme.error,
@@ -678,6 +736,7 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                         }),
                   label: const Text(AppStrings.deviceDelete),
                 ),
+              ],
             ],
           );
         },

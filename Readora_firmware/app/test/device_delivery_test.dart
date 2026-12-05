@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:readora/core/services/mqtt_service.dart';
 import 'package:readora/features/devices/data/device_delivery.dart';
 import 'package:readora/features/sessions/domain/reading_session.dart';
@@ -48,6 +50,31 @@ ReadingSession _read(String id) => ReadingSession(
 );
 
 void main() {
+  testWidgets(
+    'a stalled Firebase token cannot block or send a late gateway request',
+    (tester) async {
+      final token = Completer<String?>();
+      var requests = 0;
+      final mqtt = ReadoraMqttService(
+        gateway: 'https://example.test',
+        token: () => token.future,
+        client: MockClient((_) async {
+          requests++;
+          return http.Response('{}', 200);
+        }),
+      );
+      addTearDown(mqtt.disconnect);
+      final outcome = expectLater(
+        mqtt.familyReport('child', '2026-12-05', 'day'),
+        throwsA(isA<TimeoutException>()),
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await outcome;
+      token.complete('late-token');
+      await tester.pump();
+      expect(requests, 0);
+    },
+  );
   late _Mqtt mqtt;
   String? disk;
   DeviceDelivery open() {

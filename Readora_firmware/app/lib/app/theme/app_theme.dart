@@ -22,6 +22,10 @@ abstract final class AppTheme {
               : AppTokens.primarySoft,
           onPrimaryContainer: primary,
           secondary: dark ? AppTokens.darkLamp : AppTokens.lamp,
+          secondaryContainer: dark
+              ? AppTokens.darkPrimarySoft
+              : AppTokens.primarySoft,
+          onSecondaryContainer: primary,
           surface: dark ? AppTokens.darkSurface : AppTokens.surface,
           surfaceContainerHighest: dark
               ? AppTokens.darkSurface2
@@ -33,11 +37,14 @@ abstract final class AppTheme {
         );
     return ThemeData(
       colorScheme: scheme,
-      fontFamily: 'Be Vietnam Pro',
+      fontFamily: AppTokens.uiFont,
       scaffoldBackgroundColor: paper,
       appBarTheme: AppBarThemeData(
         backgroundColor: paper,
+        foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
+        toolbarHeight: AppTokens.appBarHeight,
+        titleTextStyle: AppTokens.barTitle.copyWith(color: scheme.onSurface),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,
@@ -46,14 +53,20 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, AppTokens.tapTarget),
+          textStyle: AppTokens.buttonLabel,
           shape: const StadiumBorder(),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, AppTokens.tapTarget),
+          textStyle: AppTokens.buttonLabel,
+          side: BorderSide(color: scheme.outlineVariant),
           shape: const StadiumBorder(),
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(textStyle: AppTokens.buttonLabel),
       ),
     );
   }

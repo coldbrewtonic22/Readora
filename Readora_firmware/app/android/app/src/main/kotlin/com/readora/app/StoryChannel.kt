@@ -93,10 +93,6 @@ internal class StoryChannel(private val activity: Activity, messenger: BinaryMes
     }
 
     private fun openInstagram(png: ByteArray, appId: String?, result: MethodChannel.Result) {
-        if (appId.isNullOrBlank() || !appId.matches(Regex("[0-9]+"))) {
-            result.success(false)
-            return
-        }
         executor.execute {
             try {
                 val directory = File(activity.cacheDir, "stories").apply { mkdirs() }
@@ -104,29 +100,49 @@ internal class StoryChannel(private val activity: Activity, messenger: BinaryMes
                     ?.forEach { it.delete() }
                 val image = File(directory, name()).apply { writeBytes(png) }
                 val uri = FileProvider.getUriForFile(activity, activity.packageName + ".stories", image)
-                val intent = Intent("com.instagram.share.ADD_TO_STORY").apply {
-                    setPackage("com.instagram.android")
-                    setDataAndType(uri, "image/png")
-                    clipData = ClipData.newRawUri("Readora", uri)
-                    putExtra("source_application", appId)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
                 activity.runOnUiThread {
-                    try {
-                        activity.startActivity(intent)
-                        result.success(true)
-                    } catch (_: ActivityNotFoundException) {
-                        image.delete()
-                        result.success(false)
-                    } catch (_: SecurityException) {
-                        image.delete()
-                        result.success(false)
+                    val sharedImage = ClipData.newRawUri("Readora", uri)
+                    if (appId != null && appId.matches(Regex("[0-9]+"))) {
+                        val story = Intent("com.instagram.share.ADD_TO_STORY").apply {
+                            setPackage(INSTAGRAM_PACKAGE)
+                            setDataAndType(uri, "image/png")
+                            clipData = sharedImage
+                            putExtra("source_application", appId)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        if (tryStart(story)) {
+                            result.success(true)
+                            return@runOnUiThread
+                        }
                     }
+                    val share = Intent(Intent.ACTION_SEND).apply {
+                        setPackage(INSTAGRAM_PACKAGE)
+                        type = "image/png"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        clipData = sharedImage
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    if (tryStart(share)) {
+                        result.success(true)
+                        return@runOnUiThread
+                    }
+                    image.delete()
+                    val launcher = activity.packageManager.getLaunchIntentForPackage(INSTAGRAM_PACKAGE)
+                    result.success(launcher != null && tryStart(launcher))
                 }
             } catch (_: Exception) {
                 activity.runOnUiThread { result.success(false) }
             }
         }
+    }
+
+    private fun tryStart(intent: Intent): Boolean = try {
+        activity.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
     }
 
     private fun write(result: MethodChannel.Result, operation: () -> String) {
@@ -150,6 +166,7 @@ internal class StoryChannel(private val activity: Activity, messenger: BinaryMes
     }
 
     companion object {
+        private const val INSTAGRAM_PACKAGE = "com.instagram.android"
         private const val REQUEST_STORY_FILE = 4921
     }
 }

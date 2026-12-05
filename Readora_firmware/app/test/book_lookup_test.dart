@@ -190,6 +190,8 @@ void main() {
         child: const MaterialApp(home: AddBookScreen()),
       ),
     );
+    await tester.tap(find.text(AppStrings.bookSearchSource));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Dế Mèn');
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pumpAndSettle();
@@ -228,6 +230,8 @@ void main() {
         child: const MaterialApp(home: AddBookScreen()),
       ),
     );
+    await tester.tap(find.text(AppStrings.bookSearchSource));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Tô Hoài');
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pumpAndSettle();

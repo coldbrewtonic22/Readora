@@ -151,6 +151,7 @@ class BookCover extends StatelessWidget {
                       author,
                       style: const TextStyle(
                         inherit: false,
+                        fontFamily: AppTokens.uiFont,
                         color: AppTokens.onPrimary,
                         fontSize: 12,
                         height: 1.25,

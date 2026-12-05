@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/strings/app_strings.dart';
+import '../../../core/widgets/readora_panel.dart';
 import '../../books/presentation/book_visuals.dart';
 import '../data/community_repository.dart';
 import '../domain/community.dart';
@@ -53,12 +56,36 @@ class CommunityScreen extends ConsumerStatefulWidget {
 
 class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   final _search = TextEditingController();
+  Timer? _searchDelay;
   Future<List<CommunityProfile>>? _results;
 
   @override
   void dispose() {
+    _searchDelay?.cancel();
     _search.dispose();
     super.dispose();
+  }
+
+  void _findProfiles(String input, {bool immediate = false}) {
+    _searchDelay?.cancel();
+    final query = input.trim();
+    setState(() => _results = null);
+    if (query.isEmpty) return;
+
+    void find() {
+      final repository = ref.read(communityRepositoryProvider);
+      if (repository == null) return;
+      final results = repository.findProfiles(query);
+      setState(() {
+        _results = results;
+      });
+    }
+
+    if (immediate) {
+      find();
+    } else {
+      _searchDelay = Timer(const Duration(milliseconds: 350), find);
+    }
   }
 
   Future<void> _openLink() async {
@@ -115,24 +142,31 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 TextField(
                   controller: _search,
                   textInputAction: TextInputAction.search,
-                  onSubmitted: (query) =>
-                      setState(() => _results = repository.findProfiles(query)),
+                  onChanged: _findProfiles,
+                  onSubmitted: (query) => _findProfiles(query, immediate: true),
                   decoration: InputDecoration(
                     hintText: AppStrings.communitySearch,
+                    filled: true,
+                    fillColor: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusPill),
+                      borderSide: BorderSide.none,
+                    ),
                     prefixIcon: IconButton(
                       tooltip: AppStrings.communitySearch,
                       icon: const Icon(Symbols.search),
-                      onPressed: () => setState(
-                        () => _results = repository.findProfiles(_search.text),
-                      ),
+                      onPressed: () =>
+                          _findProfiles(_search.text, immediate: true),
                     ),
                     suffixIcon: IconButton(
                       tooltip: AppStrings.v2Cancel,
                       icon: const Icon(Symbols.close),
-                      onPressed: () => setState(() {
+                      onPressed: () {
                         _search.clear();
-                        _results = null;
-                      }),
+                        _findProfiles('');
+                      },
                     ),
                   ),
                 ),
@@ -141,6 +175,9 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   FutureBuilder(
                     future: results,
                     builder: (context, snapshot) {
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const LinearProgressIndicator();
+                      }
                       if (snapshot.hasError) {
                         return Text(_message(snapshot.error));
                       }
@@ -164,6 +201,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       );
                     },
                   )
+                else if (_search.text.trim().isNotEmpty)
+                  const LinearProgressIndicator()
                 else
                   _Posts(value: ref.watch(publicCommunityPostsProvider)),
               ],
@@ -214,12 +253,46 @@ class CommunityProfileScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(AppTokens.space16),
                     children: [
                       if (profile != null) ...[
-                        Text(
-                          profile.name,
-                          style: Theme.of(context).textTheme.headlineMedium,
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: CircleAvatar(
+                            radius: AppTokens.space32 + AppTokens.space4,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primaryContainer,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            child: Text(
+                              profile.name
+                                  .trim()
+                                  .split(RegExp(r'\s+'))
+                                  .where((part) => part.isNotEmpty)
+                                  .take(2)
+                                  .map(
+                                    (part) =>
+                                        part.characters.first.toUpperCase(),
+                                  )
+                                  .join(),
+                              style: AppTokens.barTitle,
+                            ),
+                          ),
                         ),
-                        Text('@${profile.handle}'),
-                        if (profile.bio.isNotEmpty) Text(profile.bio),
+                        const SizedBox(height: AppTokens.space16),
+                        Text(profile.name, style: AppTokens.screenTitle),
+                        const SizedBox(height: AppTokens.space16),
+                        Text(
+                          '@${profile.handle}',
+                          style: AppTokens.bodySmall.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ),
+                        if (profile.bio.isNotEmpty) ...[
+                          const SizedBox(height: AppTokens.space16),
+                          Text(profile.bio),
+                        ],
                       ] else
                         Text(
                           own
@@ -233,7 +306,7 @@ class CommunityProfileScreen extends ConsumerWidget {
                           child: const Text(AppStrings.communityProfile),
                         )
                       else if (profile != null)
-                        FilledButton.tonal(
+                        FilledButton(
                           onPressed: () => _communityAction(
                             context,
                             () => repository.setFollow(uid, !follows),
@@ -278,9 +351,12 @@ class CommunityShareScreen extends ConsumerStatefulWidget {
       _CommunityShareScreenState();
 }
 
+enum _ShareStep { share, compose, audience }
+
 class _CommunityShareScreenState extends ConsumerState<CommunityShareScreen> {
   late final _text = TextEditingController(text: widget.content.text);
   CommunityVisibility _access = CommunityVisibility.public;
+  _ShareStep _step = _ShareStep.share;
   bool _busy = false;
 
   @override
@@ -291,80 +367,262 @@ class _CommunityShareScreenState extends ConsumerState<CommunityShareScreen> {
 
   Future<void> _publish(CommunityRepository repository) async {
     setState(() => _busy = true);
-    await _communityAction(context, () async {
-      final profile = await ref.read(
-        communityProfileProvider(repository.uid).future,
-      );
-      if (!mounted) return;
-      if (profile == null) {
-        await context.push('/community/u/${repository.uid}');
-        return;
-      }
-      final id = await repository.publish(widget.content, _access, _text.text);
-      if (mounted) context.pushReplacement('/community/p/$id');
-    });
-    if (mounted) setState(() => _busy = false);
+    try {
+      await _communityAction(context, () async {
+        String id;
+        try {
+          id = await repository.publish(widget.content, _access, _text.text);
+        } on AppException catch (error) {
+          if (error.code != CommunityRepository.profileRequiredCode) rethrow;
+          if (mounted) await context.push('/community/u/${repository.uid}');
+          return;
+        } on FirebaseException catch (error) {
+          if (error.code != 'permission-denied') rethrow;
+          throw const AppException(AppStrings.communityPublishDenied);
+        }
+        if (mounted) context.pushReplacement('/community/p/$id');
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final repository = ref.watch(communityRepositoryProvider);
     final content = widget.content;
-    return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.communityShare)),
-      body: ListView(
-        padding: const EdgeInsets.all(AppTokens.space16),
-        children: [
-          _ContentCard(content: content),
-          const SizedBox(height: AppTokens.space12),
-          TextField(
-            controller: _text,
-            enabled: !_busy,
-            maxLength: 2000,
-            minLines: 2,
-            maxLines: 8,
-            decoration: const InputDecoration(
-              labelText: AppStrings.communityText,
+    final colors = Theme.of(context).colorScheme;
+    final (heading, kind) = switch (content.kind) {
+      CommunityPostKind.book => (
+        AppStrings.communityShareBook,
+        AppStrings.communityBook,
+      ),
+      CommunityPostKind.quote => (
+        AppStrings.communityShareQuote,
+        AppStrings.communityQuotes,
+      ),
+      CommunityPostKind.reflection => (
+        AppStrings.communityShareReflection,
+        AppStrings.communityReflection,
+      ),
+    };
+    final source = content.kind == CommunityPostKind.book
+        ? [content.title, ...content.authors].join(' · ')
+        : content.text;
+    final canPublish = !_busy && repository != null;
+    void open(_ShareStep step) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() => _step = step);
+    }
+
+    void back() => open(
+      _step == _ShareStep.audience ? _ShareStep.compose : _ShareStep.share,
+    );
+
+    return PopScope(
+      canPop: _step == _ShareStep.share,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) back();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: _step == _ShareStep.share
+              ? null
+              : BackButton(onPressed: _busy ? () {} : back),
+          title: Text(switch (_step) {
+            _ShareStep.share => AppStrings.communityShare,
+            _ShareStep.compose => AppStrings.communityPost,
+            _ShareStep.audience => AppStrings.communityAudience,
+          }),
+        ),
+        body: ListView(
+          key: ValueKey(_step),
+          padding: const EdgeInsets.all(AppTokens.space16),
+          children: [
+            if (_step == _ShareStep.share) ...[
+              Text(heading, style: AppTokens.screenTitle),
+              const SizedBox(height: AppTokens.space16),
+            ],
+            if (_step == _ShareStep.compose && repository != null)
+              ref
+                  .watch(communityProfileProvider(repository.uid))
+                  .maybeWhen(
+                    data: (profile) => profile == null
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppTokens.space16,
+                            ),
+                            child: ReadoraPanelItem(
+                              title: profile.name,
+                              description: '@${profile.handle}',
+                            ),
+                          ),
+                    orElse: () => const SizedBox.shrink(),
+                  ),
+            if (_step == _ShareStep.audience) ...[
+              const Text(
+                AppStrings.communityAudienceQuestion,
+                style: AppTokens.screenTitle,
+              ),
+              const SizedBox(height: AppTokens.space16),
+              ReadoraPanel(
+                children: [
+                  for (final value in CommunityVisibility.values) ...[
+                    if (value != CommunityVisibility.values.first)
+                      const Divider(height: AppTokens.space24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ReadoraPanelItem(
+                            title: _visibility(value),
+                            description: value == CommunityVisibility.public
+                                ? AppStrings.communityPublicDescription
+                                : AppStrings.communityFollowersDescription,
+                            onTap: _busy
+                                ? null
+                                : () => setState(() => _access = value),
+                          ),
+                        ),
+                        const SizedBox(width: AppTokens.space8),
+                        TextButton(
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() => _access = value),
+                          style: TextButton.styleFrom(
+                            backgroundColor: _access == value
+                                ? colors.primaryContainer
+                                : colors.surfaceContainerHighest,
+                          ),
+                          child: Text(
+                            _access == value
+                                ? AppStrings.communitySelectedAudience
+                                : AppStrings.communitySelectAudience,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: AppTokens.space16),
+            ],
+            ReadoraPanel(
+              children: [
+                Text(
+                  _step == _ShareStep.audience
+                      ? AppStrings.communityPreview
+                      : kind,
+                  style: AppTokens.panelTitle,
+                ),
+                const SizedBox(height: AppTokens.space8),
+                Text(
+                  _step == _ShareStep.audience &&
+                          content.kind != CommunityPostKind.book
+                      ? _text.text
+                      : source,
+                  style: AppTokens.bodySmall,
+                ),
+                if (_step == _ShareStep.audience &&
+                    content.kind == CommunityPostKind.book &&
+                    _text.text.trim().isNotEmpty) ...[
+                  const SizedBox(height: AppTokens.space8),
+                  Text(_text.text, style: AppTokens.bodySmall),
+                ],
+              ],
             ),
-          ),
-          const SizedBox(height: AppTokens.space12),
-          DropdownButtonFormField<CommunityVisibility>(
-            initialValue: _access,
-            onChanged: _busy
-                ? null
-                : (value) => setState(() => _access = value!),
-            items: [
-              for (final value in CommunityVisibility.values)
-                DropdownMenuItem(value: value, child: Text(_visibility(value))),
+            const SizedBox(height: AppTokens.space16),
+            if (_step == _ShareStep.share)
+              ReadoraPanel(
+                children: [
+                  ReadoraPanelItem(
+                    title: AppStrings.communityPost,
+                    description: AppStrings.communityPostDescription,
+                    onTap: canPublish ? () => open(_ShareStep.compose) : null,
+                  ),
+                  const Divider(height: AppTokens.space24),
+                  ReadoraPanelItem(
+                    title: AppStrings.storyCreate,
+                    description: AppStrings.storyCreateDescription,
+                    onTap: () =>
+                        context.push('/community/story', extra: content),
+                  ),
+                ],
+              ),
+            if (_step == _ShareStep.compose) ...[
+              const Text(
+                AppStrings.communityMessage,
+                style: AppTokens.buttonLabel,
+              ),
+              const SizedBox(height: AppTokens.space8),
+              TextField(
+                controller: _text,
+                enabled: !_busy,
+                maxLength: 2000,
+                minLines: 1,
+                maxLines: 8,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: colors.surfaceContainerHighest,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppTokens.space16),
+              ReadoraPanel(
+                children: [
+                  ReadoraPanelItem(
+                    title: AppStrings.communityAudience,
+                    description: _visibility(_access),
+                  ),
+                ],
+              ),
+            ],
+            if (repository == null) ...[
+              const SizedBox(height: AppTokens.space16),
+              const Text(AppStrings.communitySignIn),
+            ],
+          ],
+        ),
+        bottomNavigationBar: ReadoraFooter(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton(
+                onPressed: !canPublish
+                    ? null
+                    : switch (_step) {
+                        _ShareStep.share => () => open(_ShareStep.compose),
+                        _ShareStep.compose => () => open(_ShareStep.audience),
+                        _ShareStep.audience => () => _publish(repository),
+                      },
+                child: Text(switch (_step) {
+                  _ShareStep.share => AppStrings.communityPost,
+                  _ShareStep.compose => AppStrings.communityChooseAudience,
+                  _ShareStep.audience =>
+                    _access == CommunityVisibility.public
+                        ? AppStrings.communityPostPublic
+                        : AppStrings.communityPostFollowers,
+                }),
+              ),
+              if (_step == _ShareStep.compose) ...[
+                const SizedBox(height: AppTokens.space12),
+                OutlinedButton(
+                  onPressed: canPublish
+                      ? () {
+                          setState(() => _access = CommunityVisibility.public);
+                          open(_ShareStep.audience);
+                        }
+                      : null,
+                  child: const Text(AppStrings.communityPreviewPublic),
+                ),
+              ],
             ],
           ),
-          if (repository == null)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppTokens.space12),
-              child: Text(AppStrings.communitySignIn),
-            ),
-          FilledButton(
-            onPressed: _busy || repository == null
-                ? null
-                : () => _publish(repository),
-            child: const Text(AppStrings.communityPost),
-          ),
-          FilledButton.tonal(
-            onPressed: _busy
-                ? null
-                : () => context.push(
-                    '/community/story',
-                    extra: CommunityContent(
-                      kind: content.kind,
-                      title: content.title,
-                      authors: content.authors,
-                      text: _text.text,
-                      book: content.book,
-                    ),
-                  ),
-            child: const Text(AppStrings.storyCreate),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -379,7 +637,7 @@ class CommunityPostScreen extends ConsumerWidget {
     final repository = ref.watch(communityRepositoryProvider);
     final state = ref.watch(communityPostProvider(id));
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.community)),
+      appBar: AppBar(title: const Text(AppStrings.communityPostTitle)),
       body: repository == null
           ? const Center(child: Text(AppStrings.communitySignIn))
           : state.when(
@@ -426,6 +684,7 @@ class _PostDetail extends ConsumerWidget {
       padding: const EdgeInsets.all(AppTokens.space16),
       children: [
         _PostCard(post: post),
+        const SizedBox(height: AppTokens.space12),
         Wrap(
           spacing: AppTokens.space8,
           children: [
@@ -470,7 +729,9 @@ class _PostDetail extends ConsumerWidget {
             child: const Text(AppStrings.communityAddBook),
           ),
         if (repository.uid == post.authorId) ...[
+          const SizedBox(height: AppTokens.space12),
           DropdownButton<CommunityVisibility>(
+            isExpanded: true,
             value: post.visibility,
             onChanged: (value) {
               if (value != null) {
@@ -485,6 +746,7 @@ class _PostDetail extends ConsumerWidget {
                 DropdownMenuItem(value: value, child: Text(_visibility(value))),
             ],
           ),
+          const SizedBox(height: AppTokens.space12),
           OutlinedButton(
             onPressed: () => _communityAction(context, () async {
               final text = await _textDialog(
@@ -498,6 +760,7 @@ class _PostDetail extends ConsumerWidget {
             }),
             child: const Text(AppStrings.communityEdit),
           ),
+          const SizedBox(height: AppTokens.space8),
           TextButton(
             onPressed: () => _communityAction(context, () async {
               final confirmed = await showDialog<bool>(
@@ -521,17 +784,30 @@ class _PostDetail extends ConsumerWidget {
             child: const Text(AppStrings.communityRemove),
           ),
         ],
-        const Divider(),
-        const Text(AppStrings.communityComment),
+        const SizedBox(height: AppTokens.space16),
+        Text(
+          comments.value == null
+              ? AppStrings.communityComment
+              : AppStrings.communityComments(comments.value!.length),
+          style: AppTokens.barTitle,
+        ),
+        const SizedBox(height: AppTokens.space12),
         comments.when(
           loading: () => const LinearProgressIndicator(),
           error: (error, _) => Text(_message(error)),
           data: (items) => Column(
             children: [
               for (final comment in items)
-                ListTile(
-                  title: Text(comment.author),
-                  subtitle: Text(comment.text),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppTokens.space12),
+                  child: ReadoraPanel(
+                    children: [
+                      ReadoraPanelItem(
+                        title: comment.author,
+                        description: comment.text,
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -571,35 +847,56 @@ class _PostCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        onTap: open ? () => context.push('/community/p/${post.id}') : null,
-        child: Padding(
-          padding: const EdgeInsets.all(AppTokens.space16),
+    final initials = post.authorName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part.characters.first.toUpperCase())
+        .join();
+    return ReadoraPanel(
+      children: [
+        InkWell(
+          onTap: () => context.push('/community/u/${post.authorId}'),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: AppTokens.space16,
+                backgroundColor: colors.primaryContainer,
+                foregroundColor: colors.primary,
+                child: Text(initials, style: AppTokens.bodySmall),
+              ),
+              const SizedBox(width: AppTokens.space8),
+              Expanded(
+                child: Text(post.authorName, style: AppTokens.panelTitle),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppTokens.space8),
+        InkWell(
+          onTap: open ? () => context.push('/community/p/${post.id}') : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                onTap: () => context.push('/community/u/${post.authorId}'),
-                child: Text(
-                  post.authorName,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              const SizedBox(height: AppTokens.space8),
               Chip(
-                label: Text(_visibility(post.visibility)),
+                label: Text(
+                  _visibility(post.visibility),
+                  style: AppTokens.bodySmall,
+                ),
                 backgroundColor: colors.primaryContainer,
                 side: BorderSide.none,
               ),
-              if (post.content.text.isNotEmpty) Text(post.content.text),
-              const Divider(),
+              if (post.content.text.isNotEmpty) ...[
+                const SizedBox(height: AppTokens.space4),
+                Text(post.content.text, style: AppTokens.bodySmall),
+              ],
+              const Divider(height: AppTokens.space24),
               _ContentCard(content: post.content, post: post),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -612,13 +909,19 @@ class _ContentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final draft = content.book?.draft ?? post?.bookDraft;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: draft != null
-          ? BookCover(draft, width: 40, height: 60, readingLayout: true)
-          : null,
-      title: Text(content.title),
-      subtitle: Text(content.authors.join(', ')),
+    return Row(
+      children: [
+        if (draft != null) ...[
+          BookCover(draft, width: 40, height: 60, readingLayout: true),
+          const SizedBox(width: AppTokens.space8),
+        ],
+        Expanded(
+          child: ReadoraPanelItem(
+            title: content.title,
+            description: content.authors.join(', '),
+          ),
+        ),
+      ],
     );
   }
 }

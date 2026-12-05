@@ -88,6 +88,41 @@ abstract final class AppTokens {
   static const authSplashRingSize = 100.0;
   static const radiusSm = 8.0;
   static const tapTarget = 48.0;
+  static const appBarHeight = 64.0;
+  static const uiFont = 'Be Vietnam Pro';
+  static const screenTitle = TextStyle(
+    fontFamily: uiFont,
+    fontSize: 24,
+    height: 32 / 24,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+  );
+  static const barTitle = TextStyle(
+    fontFamily: uiFont,
+    fontSize: 19,
+    height: 26 / 19,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+  );
+  static const panelTitle = TextStyle(
+    fontFamily: uiFont,
+    fontSize: 16,
+    height: 22 / 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+  );
+  static const bodySmall = TextStyle(
+    fontFamily: uiFont,
+    fontSize: 14,
+    height: 20 / 14,
+  );
+  static const buttonLabel = TextStyle(
+    fontFamily: uiFont,
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0,
+  );
   static const radiusMd = 14.0;
   static const radiusPill = 999.0;
 

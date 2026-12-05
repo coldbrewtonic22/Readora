@@ -7,8 +7,10 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../app/theme/tokens.dart';
 import '../../../core/strings/app_strings.dart';
+import '../../../core/widgets/readora_panel.dart';
 import '../../books/application/books_providers.dart';
 import '../../books/domain/book.dart';
+import '../../books/presentation/book_visuals.dart';
 import '../data/ebook_repository.dart';
 import '../domain/ebook.dart';
 
@@ -115,10 +117,19 @@ class _EbookImportScreenState extends ConsumerState<EbookImportScreen> {
   @override
   Widget build(BuildContext context) {
     final file = _file;
+    final colors = Theme.of(context).colorScheme;
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      borderSide: BorderSide.none,
+    );
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text(AppStrings.ebookImport)),
+        appBar: AppBar(
+          title: Text(
+            file == null ? AppStrings.ebookImport : AppStrings.ebookConfirm,
+          ),
+        ),
         body: Form(
           key: _form,
           child: ListView(
@@ -135,43 +146,92 @@ class _EbookImportScreenState extends ConsumerState<EbookImportScreen> {
                     ),
                   ),
                 ),
-              ListTile(
-                leading: const Icon(Symbols.upload_file),
-                title: const Text(AppStrings.ebookPick),
-                subtitle: const Text(AppStrings.ebookImportHint),
-                onTap: _busy ? null : _pick,
-              ),
-              if (file != null) ...[
-                const SizedBox(height: AppTokens.space16),
-                Text(
-                  AppStrings.ebookConfirm,
-                  style: Theme.of(context).textTheme.titleLarge,
+              if (file == null) ...[
+                const Text(
+                  AppStrings.ebookDeviceFile,
+                  style: AppTokens.screenTitle,
                 ),
                 const SizedBox(height: AppTokens.space16),
+                ReadoraPanel(
+                  children: [
+                    ReadoraPanelItem(
+                      title: AppStrings.ebookPick,
+                      description: AppStrings.ebookImportHint,
+                      onTap: _busy ? null : _pick,
+                    ),
+                  ],
+                ),
+              ] else ...[
+                Row(
+                  children: [
+                    BookCover(
+                      BookDraft(title: file.title, authors: file.authors),
+                      width: AppTokens.nfcSmallCoverWidth,
+                      height: AppTokens.nfcSmallCoverHeight,
+                      readingLayout: true,
+                    ),
+                    const SizedBox(width: AppTokens.space8),
+                    Expanded(
+                      child: ReadoraPanelItem(
+                        title: file.title,
+                        description: file.type.name.toUpperCase(),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: AppStrings.ebookPick,
+                      onPressed: _busy ? null : _pick,
+                      icon: const Icon(Symbols.upload_file_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppTokens.space16),
+                const Text(AppStrings.ebookTitle, style: AppTokens.buttonLabel),
+                const SizedBox(height: AppTokens.space8),
                 TextFormField(
                   controller: _title,
                   enabled: !_busy,
                   maxLength: 256,
-                  decoration: const InputDecoration(
-                    labelText: AppStrings.ebookTitle,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: colors.surfaceContainerHighest,
+                    border: inputBorder,
+                    counterText: '',
+                    hintText: AppStrings.ebookTitle,
                   ),
                   validator: (value) => value == null || value.trim().isEmpty
                       ? AppStrings.ebookTitle
                       : null,
                 ),
+                const SizedBox(height: AppTokens.space16),
+                const Text(
+                  AppStrings.ebookAuthor,
+                  style: AppTokens.buttonLabel,
+                ),
+                const SizedBox(height: AppTokens.space8),
                 TextFormField(
                   controller: _authors,
                   enabled: !_busy,
-                  decoration: const InputDecoration(
-                    labelText: AppStrings.ebookAuthor,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: colors.surfaceContainerHighest,
+                    border: inputBorder,
+                    hintText: AppStrings.ebookAuthor,
                   ),
+                ),
+                const SizedBox(height: AppTokens.space16),
+                ReadoraPanel(
+                  children: const [
+                    ReadoraPanelItem(
+                      title: AppStrings.ebookDeviceFile,
+                      description: AppStrings.ebookDeviceFileHint,
+                    ),
+                  ],
                 ),
               ],
             ],
           ),
         ),
-        bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.all(AppTokens.space16),
+        bottomNavigationBar: ReadoraFooter(
           child: FilledButton(
             onPressed: _busy
                 ? null
@@ -179,7 +239,7 @@ class _EbookImportScreenState extends ConsumerState<EbookImportScreen> {
                 ? _pick
                 : _save,
             child: Text(
-              file == null ? AppStrings.ebookPick : AppStrings.v2Save,
+              file == null ? AppStrings.ebookPick : AppStrings.communityAddBook,
             ),
           ),
         ),

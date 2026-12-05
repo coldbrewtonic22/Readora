@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,29 +25,67 @@ final familyRepositoryProvider = Provider<FamilyRepository?>((ref) {
 });
 
 final parentLinkProvider = StreamProvider<FamilyLink?>(
-  (ref) =>
-      ref.watch(familyRepositoryProvider)?.watchParent() ?? Stream.value(null),
+  (ref) => _waitForServer(
+    ref.watch(familyRepositoryProvider)?.watchParent() ?? Stream.value(null),
+  ),
+  retry: (_, _) => null,
 );
 
 final childLinksProvider = StreamProvider.autoDispose<List<FamilyLink>>(
-  (ref) =>
-      ref.watch(familyRepositoryProvider)?.watchChildren() ?? Stream.value([]),
+  (ref) => _waitForServer(
+    ref.watch(familyRepositoryProvider)?.watchChildren() ?? Stream.value([]),
+  ),
+  retry: (_, _) => null,
 );
 
 final familyCornerProvider = StreamProvider.autoDispose.family<String?, String>(
-  (ref, uid) =>
-      ref.watch(familyRepositoryProvider)?.watchCorner(uid) ??
-      Stream.value(null),
+  (ref, uid) => _waitForServer(
+    ref.watch(familyRepositoryProvider)?.watchCorner(uid) ?? Stream.value(null),
+  ),
+  retry: (_, _) => null,
 );
 
 typedef ReminderListKey = ({String child, String author, String? link});
 
 final familyRemindersProvider = StreamProvider.autoDispose
     .family<List<FamilyReminder>, ReminderListKey>(
-      (ref, key) =>
-          ref.watch(familyRepositoryProvider)?.watchReminders(key) ??
-          Stream.value([]),
+      (ref, key) => _waitForServer(
+        ref.watch(familyRepositoryProvider)?.watchReminders(key) ??
+            Stream.value([]),
+      ),
+      retry: (_, _) => null,
     );
+
+const familyInitialSyncTimeout = Duration(seconds: 6);
+
+Stream<T> _waitForServer<T>(Stream<T> source) => Stream.multi((controller) {
+  // Keep listening after the deadline so a confirmed snapshot can recover
+  // the UI when Firestore reconnects. An idle healthy stream does not expire.
+  final timer = Timer(familyInitialSyncTimeout, () {
+    controller.addError(TimeoutException('Waiting for a server snapshot'));
+  });
+  final subscription = source.listen(
+    (data) {
+      timer.cancel();
+      controller.add(data);
+    },
+    onError: (Object error, StackTrace stack) {
+      timer.cancel();
+      controller.addError(error, stack);
+    },
+    onDone: () {
+      if (timer.isActive) {
+        controller.addError(StateError('No server snapshot received'));
+      }
+      timer.cancel();
+      controller.close();
+    },
+  );
+  controller.onCancel = () {
+    timer.cancel();
+    return subscription.cancel();
+  };
+});
 
 class FamilyRepository {
   FamilyRepository(this._db, this._gateway, this.uid);

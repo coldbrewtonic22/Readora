@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:readora/core/services/mqtt_service.dart';
 import 'package:readora/core/strings/app_strings.dart';
+import 'package:readora/core/widgets/readora_panel.dart';
 import 'package:readora/features/auth/application/auth_providers.dart';
 import 'package:readora/features/books/application/books_providers.dart';
 import 'package:readora/features/books/domain/book.dart';
@@ -109,6 +110,8 @@ class ReaderHomeScreen extends ConsumerWidget {
                                   ? greeting
                                   : '$greeting,\n${user.displayName}',
                               style: _homeHeadline,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -141,16 +144,6 @@ class ReaderHomeScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: AppTokens.space24),
-                  FilledButton.tonalIcon(
-                    onPressed: () => context.push('/community'),
-                    icon: const Icon(Symbols.forum),
-                    label: const Text(AppStrings.community),
-                  ),
-                  FilledButton.tonalIcon(
-                    onPressed: () => context.push('/family'),
-                    icon: const Icon(Symbols.family_restroom),
-                    label: const Text(AppStrings.family),
-                  ),
                   if (newReader)
                     const _NewReaderGuide()
                   else ...[
@@ -302,6 +295,22 @@ class ReaderHomeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: AppTokens.space8),
+                  ReadoraPanel(
+                    children: [
+                      ReadoraPanelItem(
+                        title: AppStrings.communityHomeTitle,
+                        description: AppStrings.communityHomeDescription,
+                        onTap: () => context.push('/community'),
+                      ),
+                      const Divider(height: AppTokens.space24),
+                      ReadoraPanelItem(
+                        title: AppStrings.family,
+                        description: AppStrings.familyHomeDescription,
+                        onTap: () => context.push('/family'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppTokens.space16),
                   Wrap(
                     spacing: AppTokens.space8,
                     runSpacing: AppTokens.space8,

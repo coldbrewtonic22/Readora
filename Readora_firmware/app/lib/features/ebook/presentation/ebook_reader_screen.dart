@@ -5,9 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/tokens.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/strings/app_strings.dart';
+import '../../../core/widgets/readora_panel.dart';
 import '../../books/application/books_providers.dart';
 import '../../books/domain/book.dart';
 import '../../books/presentation/book_visuals.dart';
@@ -339,6 +341,20 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_listening) return _screen(context);
+    final theme = AppTheme.dark;
+    return Theme(
+      data: theme.copyWith(
+        scaffoldBackgroundColor: AppTokens.readingNight,
+        appBarTheme: theme.appBarTheme.copyWith(
+          backgroundColor: AppTokens.readingNight,
+        ),
+      ),
+      child: Builder(builder: _screen),
+    );
+  }
+
+  Widget _screen(BuildContext context) {
     final document = _document;
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
@@ -387,11 +403,14 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
                   ),
               ],
             ),
+            const SizedBox(height: AppTokens.space16),
             Text(
               _sectionName(document, _position.section),
-              style: Theme.of(context).textTheme.headlineMedium,
+              style: document.isPdf
+                  ? AppTokens.panelTitle
+                  : bookTitleStyle(size: 30),
             ),
-            const Divider(),
+            const Divider(height: AppTokens.space24),
             if (document.isPdf)
               FutureBuilder<Uint8List>(
                 key: ValueKey(_position.section),
@@ -401,8 +420,12 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
                     return const Text(AppStrings.ebookFileError);
                   }
                   if (snapshot.data case final image?) {
-                    return InteractiveViewer(
-                      child: Image.memory(image, fit: BoxFit.contain),
+                    return ReadoraPanel(
+                      children: [
+                        InteractiveViewer(
+                          child: Image.memory(image, fit: BoxFit.contain),
+                        ),
+                      ],
                     );
                   }
                   return const Center(child: CircularProgressIndicator());
@@ -412,10 +435,11 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
               Text(
                 document.sections[_position.section].paragraphs[_position
                     .paragraph],
-                style: bookTitleStyle().copyWith(
-                  fontSize:
-                      Theme.of(context).textTheme.titleLarge!.fontSize! * _size,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: AppTokens.quoteItalic.fontSize! * _size,
                   height: 1.5,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
               const SizedBox(height: AppTokens.space16),
@@ -432,13 +456,18 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
       ),
       bottomNavigationBar: document == null
           ? null
-          : SafeArea(
-              minimum: const EdgeInsets.all(AppTokens.space16),
+          : ReadoraFooter(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   FilledButton(
+                    style: _listening
+                        ? FilledButton.styleFrom(
+                            backgroundColor: AppTokens.lamp,
+                            foregroundColor: AppTokens.readingNight,
+                          )
+                        : null,
                     onPressed: _busy
                         ? null
                         : _listening
@@ -459,11 +488,13 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
                           : AppStrings.ebookListenHere,
                     ),
                   ),
-                  if (_listening)
+                  if (_listening) ...[
+                    const SizedBox(height: AppTokens.space12),
                     OutlinedButton(
                       onPressed: _busy ? null : _returnToReading,
                       child: const Text(AppStrings.ebookReadHere),
                     ),
+                  ],
                 ],
               ),
             ),
@@ -485,12 +516,13 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
         const SizedBox(height: AppTokens.space16),
         Text(
           book.title,
-          style: Theme.of(context).textTheme.headlineMedium,
+          style: bookTitleStyle(size: 30),
           textAlign: TextAlign.center,
         ),
         Text(book.authors.join(', '), textAlign: TextAlign.center),
         const SizedBox(height: AppTokens.space16),
         Card(
+          color: AppTokens.readingNightSurface,
           child: ListTile(
             title: Text(
               '${_sectionName(document, _position.section)} · ${AppStrings.ebookParagraph(_position.paragraph + 1, _speech.length)}',
@@ -498,6 +530,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
             subtitle: const Text(AppStrings.ebookSystemVoice),
           ),
         ),
+        const SizedBox(height: AppTokens.space16),
         Row(
           children: [
             Expanded(
@@ -515,6 +548,7 @@ class _EbookReaderScreenState extends ConsumerState<EbookReaderScreen> {
             ),
           ],
         ),
+        const SizedBox(height: AppTokens.space16),
         OutlinedButton(
           onPressed: _busy
               ? null

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/tokens.dart';
 import '../../../core/strings/app_strings.dart';
+import '../../../core/widgets/readora_panel.dart';
 import '../../books/domain/book.dart';
 import '../../books/presentation/book_visuals.dart';
 import '../data/story_export.dart';
@@ -86,7 +87,12 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text(AppStrings.storyCreate)),
       body: ListView(
-        padding: const EdgeInsets.all(AppTokens.space16),
+        padding: const EdgeInsets.fromLTRB(
+          AppTokens.space16,
+          AppTokens.space8,
+          AppTokens.space16,
+          AppTokens.space16,
+        ),
         children: [
           if (_saved != null)
             _notice(
@@ -96,25 +102,18 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
                   : AppStrings.storySavedFile,
             )
           else ...[
-            SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: [
-                const ButtonSegment(
-                  value: true,
-                  label: Text(AppStrings.storyCover),
-                ),
-                ButtonSegment(
-                  value: false,
-                  enabled: content.text.isNotEmpty,
-                  label: const Text(AppStrings.storyText),
-                ),
-              ],
-              selected: {_cover},
-              onSelectionChanged: _busy
+            ReadoraSegments<bool>(
+              options: const {
+                true: AppStrings.storyCover,
+                false: AppStrings.storyText,
+              },
+              disabled: {if (content.text.isEmpty) false},
+              selected: _cover,
+              onSelected: _busy
                   ? null
-                  : (selected) => setState(() => _cover = selected.single),
+                  : (cover) => setState(() => _cover = cover),
             ),
-            const SizedBox(height: AppTokens.space16),
+            const SizedBox(height: AppTokens.space8),
             LayoutBuilder(
               builder: (context, constraints) => Center(
                 child: SizedBox(
@@ -126,21 +125,25 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
                     aspectRatio: 9 / 16,
                     child: RepaintBoundary(
                       key: _art,
-                      child: _StoryArt(
-                        content: content,
-                        cover: _cover,
-                        excerpt: _excerpt,
+                      child: MediaQuery.withNoTextScaling(
+                        child: _StoryArt(
+                          content: content,
+                          cover: _cover,
+                          excerpt: _excerpt,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            if (!_cover)
+            if (!_cover) ...[
+              const SizedBox(height: AppTokens.space16),
               TextButton(
                 onPressed: _busy ? null : _choose,
                 child: const Text(AppStrings.storyChooseExcerpt),
               ),
+            ],
             if (_busy) const LinearProgressIndicator(),
             if (_error case final error?)
               Padding(
@@ -150,8 +153,7 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
           ],
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(AppTokens.space16),
+      bottomNavigationBar: ReadoraFooter(
         child: _saved != null
             ? FilledButton.tonal(
                 onPressed: () => setState(() => _saved = null),
@@ -257,7 +259,7 @@ class _StoryArt extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(color: ink),
+                style: bookTitleStyle(size: 30).copyWith(color: ink),
               ),
               Text(
                 content.authors.join(', '),
@@ -267,8 +269,13 @@ class _StoryArt extends StatelessWidget {
                 style: TextStyle(color: muted),
               ),
             ] else ...[
+              Text(
+                AppStrings.storyQuoteMark,
+                style: bookTitleStyle(size: 24).copyWith(color: AppTokens.lamp),
+              ),
               Flexible(
-                child: Center(
+                child: Align(
+                  alignment: Alignment.centerLeft,
                   child: Text(
                     excerpt,
                     maxLines: 9,
@@ -289,9 +296,7 @@ class _StoryArt extends StatelessWidget {
                           content.title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: ink,
-                          ),
+                          style: bookTitleStyle().copyWith(color: ink),
                         ),
                         Text(
                           content.authors.join(', '),
