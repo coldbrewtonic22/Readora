@@ -139,6 +139,11 @@ abstract final class AppStrings {
   static const communityPreview = 'Xem trước';
   static const communityPreviewPublic = 'Xem trước công khai';
   static const storyQuoteMark = '“';
+  static const storyNoExcerpt = 'Sách này chưa có đoạn chữ cho Story.';
+  static const storyNoExcerptHint =
+      'Bạn có thể nhập một trích đoạn hoặc cảm nghĩ để xem trước và xuất ảnh.';
+  static const storyAddExcerpt = 'Thêm đoạn chữ';
+  static const storyExcerptInput = 'Trích đoạn hoặc cảm nghĩ';
   static const communityPostPublic = 'Đăng công khai';
   static const communityPostFollowers = 'Đăng cho người theo dõi';
   static const communitySearch = 'Tìm tên hiển thị hoặc @tên người dùng';
@@ -161,6 +166,9 @@ abstract final class AppStrings {
   static const communityOpenLink = 'Mở liên kết bài viết';
   static const communityLink = 'Liên kết bài viết';
   static const communityAddBook = 'Thêm vào thư viện';
+  static const communityBookSaving = 'Đang thêm vào thư viện…';
+  static const communityBookInLibrary = 'Đã thêm vào thư viện';
+  static const communityBookSaved = 'Đã thêm sách vào thư viện';
   static const communityBookAdded = 'Sách đã có trong thư viện';
   static const communityRemoved = 'Bài viết đã được gỡ hoặc không còn tồn tại.';
   static const communityDenied = 'Bạn chưa có quyền xem bài viết này.';

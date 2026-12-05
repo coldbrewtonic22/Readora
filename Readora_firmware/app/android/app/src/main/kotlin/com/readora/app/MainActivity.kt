@@ -63,6 +63,7 @@ class MainActivity : AudioServiceActivity() {
                         pendingPostId = null
                     } else result.notImplemented()
                 }
+                if (pendingPostId != null) invokeMethod("postAvailable", null)
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "readora/family-alarms")
             .setMethodCallHandler { call, result ->
@@ -245,6 +246,8 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        communityChannel?.setMethodCallHandler(null)
+        communityChannel = null
         ReadingTimerService.onToggle = null
         stopService(Intent(this, ReadingTimerService::class.java))
         readingTimerChannel?.setMethodCallHandler(null)
@@ -258,6 +261,7 @@ class MainActivity : AudioServiceActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         receiveCommunityIntent(intent)
         if (!writerMode) receiveNfcIntent(intent)
         receiveReadingIntent(intent)
@@ -340,8 +344,6 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
-        communityChannel?.setMethodCallHandler(null)
-        communityChannel = null
         ebookChannel?.close()
         ebookChannel = null
         storyChannel?.close()

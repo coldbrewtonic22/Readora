@@ -54,5 +54,7 @@ class CommunityPost {
   final CommunityContent content;
   final CommunityVisibility visibility;
   final String? bookKey;
+
+  String? get sharedLibraryId => bookKey == null ? null : 'shared_$bookKey';
   final BookDraft? bookDraft;
 }

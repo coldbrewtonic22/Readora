@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:readora/app/app.dart';
+import 'package:readora/app/router.dart';
 import 'package:readora/core/services/nfc_service.dart';
 import 'package:readora/core/strings/app_strings.dart';
 import 'package:readora/features/books/domain/book.dart';
@@ -118,6 +120,53 @@ void main() {
     expect(find.text('Muốn đọc 1'), findsOneWidget);
     expect(find.text('Một cuốn sách'), findsWidgets);
   });
+
+  testWidgets(
+    'External posts wait for sign-in and replace the current linked post',
+    (tester) async {
+      const channel = MethodChannel('readora/community');
+      const codec = StandardMethodCodec();
+      const cold = '01234567890123456789';
+      const warm = 'abcdefghijklmnopqrstuvwxyz';
+      const next = 'ABCDEFGHIJ0123456789';
+      String? pending = cold;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'takePost');
+        final result = pending;
+        pending = null;
+        return result;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      await openApp(tester);
+      final router = ProviderScope.containerOf(tester.element(find.byType(App)))
+          .read(routerProvider);
+      expect(router.state.matchedLocation, '/preview');
+      await tester.tap(find.text(AppStrings.continueAsReader));
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/community/p/$cold');
+
+      Future<void> send(String id) async {
+        pending = id;
+        await messenger.handlePlatformMessage(
+          channel.name,
+          codec.encodeMethodCall(const MethodCall('postAvailable')),
+          (_) {},
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await send(warm);
+      expect(router.state.matchedLocation, '/community/p/$cold');
+      await send(next);
+      expect(router.state.matchedLocation, '/community/p/$next');
+      await send(next);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, '/home');
+    },
+  );
 
   testWidgets(
     'NFC intent survives sign-in and foreground tags update the route',

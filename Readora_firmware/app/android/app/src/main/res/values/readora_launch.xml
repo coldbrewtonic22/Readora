@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="readora_launcher_background">#F3F4EF</color>
     <color name="readora_launch_surface">#F3F4EF</color>
     <style name="ReadoraLaunchBase" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>

@@ -10,6 +10,7 @@ import '../../../app/theme/tokens.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/strings/app_strings.dart';
 import '../../../core/widgets/readora_panel.dart';
+import '../../books/application/books_providers.dart';
 import '../../books/presentation/book_visuals.dart';
 import '../data/community_repository.dart';
 import '../domain/community.dart';
@@ -664,20 +665,69 @@ class CommunityPostScreen extends ConsumerWidget {
                     );
                   }
                 }
-                return _PostDetail(post: post, repository: repository);
+                return _PostDetail(
+                  key: ValueKey((repository.uid, post.id)),
+                  post: post,
+                  repository: repository,
+                );
               },
             ),
     );
   }
 }
 
-class _PostDetail extends ConsumerWidget {
-  const _PostDetail({required this.post, required this.repository});
+class _PostDetail extends ConsumerStatefulWidget {
+  const _PostDetail({super.key, required this.post, required this.repository});
   final CommunityPost post;
   final CommunityRepository repository;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PostDetail> createState() => _PostDetailState();
+}
+
+class _PostDetailState extends ConsumerState<_PostDetail> {
+  bool _saving = false;
+  bool _saved = false;
+
+  Future<void> _saveBook() async {
+    if (_saving || _saved) return;
+    setState(() => _saving = true);
+    try {
+      await _communityAction(context, () async {
+        await widget.repository.saveBook(widget.post.id);
+        if (!mounted) return;
+        setState(() => _saved = true);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text(AppStrings.communityBookSaved)),
+          );
+      });
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final post = widget.post;
+    final repository = widget.repository;
+    final isbn = post.bookDraft?.isbn13;
+    final saved =
+        _saved ||
+        (post.bookDraft != null &&
+            (ref
+                    .watch(booksStreamProvider)
+                    .value
+                    ?.any(
+                      (book) =>
+                          !book.deleting &&
+                          !book.pendingSync &&
+                          (isbn == null
+                              ? book.id == post.sharedLibraryId
+                              : book.draft.isbn13 == isbn),
+                    ) ??
+                false));
     final liked = ref.watch(communityLikeProvider(post.id)).value ?? false;
     final comments = ref.watch(communityCommentsProvider(post.id));
     return ListView(
@@ -720,13 +770,14 @@ class _PostDetail extends ConsumerWidget {
         ),
         if (post.bookDraft != null)
           FilledButton.tonal(
-            onPressed: () => _communityAction(context, () async {
-              final id = await repository.saveBook(post.id);
-              if (context.mounted) {
-                context.push('/books/${Uri.encodeComponent(id)}');
-              }
-            }),
-            child: const Text(AppStrings.communityAddBook),
+            onPressed: saved || _saving ? null : _saveBook,
+            child: Text(
+              saved
+                  ? AppStrings.communityBookInLibrary
+                  : _saving
+                  ? AppStrings.communityBookSaving
+                  : AppStrings.communityAddBook,
+            ),
           ),
         if (repository.uid == post.authorId) ...[
           const SizedBox(height: AppTokens.space12),
@@ -839,15 +890,20 @@ class _Posts extends StatelessWidget {
   );
 }
 
-class _PostCard extends StatelessWidget {
+class _PostCard extends ConsumerWidget {
   const _PostCard({required this.post, this.open = false});
   final CommunityPost post;
   final bool open;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
-    final initials = post.authorName
+    // The post keeps its original snapshot for compatibility. The profile is
+    // the current identity and is shared by all cards by author UID.
+    final authorName =
+        ref.watch(communityProfileProvider(post.authorId)).value?.name ??
+        post.authorName;
+    final initials = authorName
         .trim()
         .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
@@ -867,9 +923,7 @@ class _PostCard extends StatelessWidget {
                 child: Text(initials, style: AppTokens.bodySmall),
               ),
               const SizedBox(width: AppTokens.space8),
-              Expanded(
-                child: Text(post.authorName, style: AppTokens.panelTitle),
-              ),
+              Expanded(child: Text(authorName, style: AppTokens.panelTitle)),
             ],
           ),
         ),

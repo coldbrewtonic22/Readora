@@ -11,6 +11,7 @@ import '../../../core/strings/app_strings.dart';
 import '../../../core/widgets/readora_panel.dart';
 import '../../books/domain/book.dart';
 import '../../books/presentation/book_visuals.dart';
+import '../../entries/data/entries_repository.dart';
 import '../data/story_export.dart';
 import '../domain/community.dart';
 
@@ -26,9 +27,7 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
   static const _maximumExcerpt = 220;
   final _art = GlobalKey();
   late bool _cover = widget.content.kind == CommunityPostKind.book;
-  late String _excerpt = String.fromCharCodes(
-    widget.content.text.runes.take(_maximumExcerpt),
-  );
+  String? _chosenExcerpt;
   bool _busy = false;
   String? _saved;
   String? _error;
@@ -70,20 +69,47 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
     }
   }
 
-  Future<void> _choose() async {
-    final source = widget.content.text;
+  Future<void> _choose(String source) async {
+    final editable = source.isEmpty;
     final selection = await showDialog<String>(
       context: context,
-      builder: (context) =>
-          _ExcerptDialog(source: source, limit: _maximumExcerpt),
+      builder: (context) => _ExcerptDialog(
+        source: editable ? _chosenExcerpt ?? '' : source,
+        limit: _maximumExcerpt,
+        editable: editable,
+      ),
     );
-    if (mounted && selection != null) setState(() => _excerpt = selection);
+    if (mounted && selection != null) {
+      setState(() {
+        _chosenExcerpt = selection;
+        _error = null;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final content = widget.content;
+    var source = content.text.trim();
+    final book = content.book;
+    if (!_cover && source.isEmpty && book != null) {
+      final entries = ref.watch(entriesStreamProvider).value ?? const [];
+      source =
+          entries
+              .where((entry) => entry.bookId == book.id)
+              .map(
+                (entry) => entry.type == EntryType.quote
+                    ? entry.content.trim()
+                    : (entry.reflection ?? entry.content).trim(),
+              )
+              .where((text) => text.isNotEmpty)
+              .firstOrNull ??
+          '';
+    }
+    final excerpt =
+        _chosenExcerpt ?? source.characters.take(_maximumExcerpt).toString();
+    final canExport = !_busy && (_cover || excerpt.isNotEmpty);
     return Scaffold(
       appBar: AppBar(title: const Text(AppStrings.storyCreate)),
       body: ListView(
@@ -107,41 +133,50 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
                 true: AppStrings.storyCover,
                 false: AppStrings.storyText,
               },
-              disabled: {if (content.text.isEmpty) false},
               selected: _cover,
               onSelected: _busy
                   ? null
-                  : (cover) => setState(() => _cover = cover),
+                  : (cover) => setState(() {
+                      _cover = cover;
+                      _error = null;
+                    }),
             ),
             const SizedBox(height: AppTokens.space8),
-            LayoutBuilder(
-              builder: (context, constraints) => Center(
-                child: SizedBox(
-                  width: math.min(
-                    constraints.maxWidth,
-                    AppTokens.storyPreviewWidth,
-                  ),
-                  child: AspectRatio(
-                    aspectRatio: 9 / 16,
-                    child: RepaintBoundary(
-                      key: _art,
-                      child: MediaQuery.withNoTextScaling(
-                        child: _StoryArt(
-                          content: content,
-                          cover: _cover,
-                          excerpt: _excerpt,
+            if (_cover || excerpt.isNotEmpty)
+              LayoutBuilder(
+                builder: (context, constraints) => Center(
+                  child: SizedBox(
+                    width: math.min(
+                      constraints.maxWidth,
+                      AppTokens.storyPreviewWidth,
+                    ),
+                    child: AspectRatio(
+                      aspectRatio: 9 / 16,
+                      child: RepaintBoundary(
+                        key: _art,
+                        child: MediaQuery.withNoTextScaling(
+                          child: _StoryArt(
+                            content: content,
+                            cover: _cover,
+                            excerpt: excerpt,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
+              )
+            else
+              _notice(AppStrings.storyNoExcerpt, AppStrings.storyNoExcerptHint),
             if (!_cover) ...[
               const SizedBox(height: AppTokens.space16),
               TextButton(
-                onPressed: _busy ? null : _choose,
-                child: const Text(AppStrings.storyChooseExcerpt),
+                onPressed: _busy ? null : () => _choose(source),
+                child: Text(
+                  source.isEmpty
+                      ? AppStrings.storyAddExcerpt
+                      : AppStrings.storyChooseExcerpt,
+                ),
               ),
             ],
             if (_busy) const LinearProgressIndicator(),
@@ -163,14 +198,18 @@ class _StoryScreenState extends ConsumerState<StoryScreen> {
                 children: [
                   Expanded(
                     child: FilledButton(
-                      onPressed: _busy ? null : () => _export(instagram: true),
+                      onPressed: canExport
+                          ? () => _export(instagram: true)
+                          : null,
                       child: const Text(AppStrings.storyInstagram),
                     ),
                   ),
                   const SizedBox(width: AppTokens.space8),
                   Expanded(
                     child: FilledButton.tonal(
-                      onPressed: _busy ? null : () => _export(instagram: false),
+                      onPressed: canExport
+                          ? () => _export(instagram: false)
+                          : null,
                       child: const Text(AppStrings.storySave),
                     ),
                   ),
@@ -324,9 +363,14 @@ class _StoryArt extends StatelessWidget {
 }
 
 class _ExcerptDialog extends StatefulWidget {
-  const _ExcerptDialog({required this.source, required this.limit});
+  const _ExcerptDialog({
+    required this.source,
+    required this.limit,
+    required this.editable,
+  });
   final String source;
   final int limit;
+  final bool editable;
 
   @override
   State<_ExcerptDialog> createState() => _ExcerptDialogState();
@@ -346,24 +390,43 @@ class _ExcerptDialogState extends State<_ExcerptDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text(AppStrings.storyChooseExcerpt),
-      content: TextField(controller: _text, readOnly: true, maxLines: 8),
+      title: Text(
+        widget.editable
+            ? AppStrings.storyAddExcerpt
+            : AppStrings.storyChooseExcerpt,
+      ),
+      content: TextField(
+        controller: _text,
+        readOnly: !widget.editable,
+        maxLength: widget.editable ? widget.limit : null,
+        maxLines: 8,
+        onChanged: widget.editable ? (_) => setState(() {}) : null,
+        decoration: const InputDecoration(
+          hintText: AppStrings.storyExcerptInput,
+        ),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text(AppStrings.v2Cancel),
         ),
         FilledButton(
-          onPressed: () {
-            final selection = _text.selection;
-            final text = selection.isValid && !selection.isCollapsed
-                ? selection.textInside(widget.source)
-                : widget.source;
-            Navigator.pop(
-              context,
-              String.fromCharCodes(text.trim().runes.take(widget.limit)),
-            );
-          },
+          onPressed: _text.text.trim().isEmpty
+              ? null
+              : () {
+                  final selection = _text.selection;
+                  final text = widget.editable
+                      ? _text.text
+                      : selection.isValid && !selection.isCollapsed
+                      ? selection.textInside(widget.source)
+                      : widget.source;
+                  final excerpt = text
+                      .trim()
+                      .characters
+                      .take(widget.limit)
+                      .toString();
+                  if (excerpt.isNotEmpty) Navigator.pop(context, excerpt);
+                },
           child: const Text(AppStrings.v2Confirm),
         ),
       ],

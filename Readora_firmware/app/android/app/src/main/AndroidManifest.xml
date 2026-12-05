@@ -14,7 +14,8 @@
     <application
         android:label="Readora"
         android:name="${applicationName}" android:usesCleartextTraffic="false"
-        android:icon="@drawable/readora_launch_mark">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher">
         <service android:name=".ReadingTimerService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User started reading-session timer with pause and finish controls"/>
         </service>

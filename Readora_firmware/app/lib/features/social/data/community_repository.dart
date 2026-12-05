@@ -56,10 +56,18 @@ final publicCommunityPostsProvider =
     });
 
 final communityPostProvider = StreamProvider.autoDispose
-    .family<CommunityPost?, String>((ref, id) {
-      return ref.watch(communityRepositoryProvider)?.watchPost(id) ??
-          Stream.value(null);
-    });
+    .family<CommunityPost?, String>(
+      (ref, id) {
+        return ref.watch(communityRepositoryProvider)?.watchPost(id) ??
+            Stream.value(null);
+      },
+      retry: (retryCount, error) {
+        if (error is FirebaseException && error.code == 'permission-denied') {
+          return null;
+        }
+        return ProviderContainer.defaultRetry(retryCount, error);
+      },
+    );
 
 final communityProfileProvider = StreamProvider.autoDispose
     .family<CommunityProfile?, String>((ref, uid) {
@@ -307,14 +315,13 @@ class CommunityRepository {
     if (!source.exists) throw const AppException(AppStrings.communityRemoved);
     final post = _post(source.id, source.data()!);
     final draft = post.bookDraft;
-    if (draft == null) {
+    final sharedId = post.sharedLibraryId;
+    if (draft == null || (draft.isbn13 == null && sharedId == null)) {
       throw const AppException(AppStrings.communityInvalidPost);
     }
     final books = FirestoreBooksRepository(_db, uid);
     return books.syncCreation(
-      draft.isbn13 == null
-          ? 'shared_${post.bookKey}'
-          : books.reserveId(draft.isbn13),
+      draft.isbn13 == null ? sharedId! : books.reserveId(draft.isbn13),
       FirestoreBooksRepository.creationFields(draft, BookStatus.want),
     );
   }

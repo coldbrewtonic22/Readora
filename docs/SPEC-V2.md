@@ -54,8 +54,10 @@ V2 bổ sung đọc và nghe ebook trong app, quản lý giờ sử dụng góc 
 | --- | --- |
 | SOCIAL-01 | Tài khoản B theo dõi A và xem được bài giới hạn của A. Tài khoản C chưa theo dõi không lấy được bài hoặc bình luận bằng truy vấn, mã bài hay liên kết trực tiếp. Khi B bỏ theo dõi hoặc A đổi quyền xem, hệ thống áp quyền mới. |
 | SOCIAL-02 | Tạo được bài sách, trích đoạn và cảm nghĩ, mỗi bài có xem trước và chọn quyền. Người được xem có thể thả/bỏ cảm xúc, bình luận và mở bài qua liên kết. Trạng thái bài đã gỡ hoặc hết quyền có thông báo riêng. |
-| SOCIAL-03 | B thêm sách A chia sẻ hai lần chỉ có một mục. Thay đổi trang, trạng thái hoặc ghi chú của B độc lập với A. Quyền đọc dữ liệu riêng của A vẫn bị chặn. |
+| SOCIAL-03 | B thêm sách A chia sẻ và giữ nguyên màn hình Bài viết. Nút tạm khóa khi đang lưu, sau đó hiển thị **Đã thêm vào thư viện** và thông báo **Đã thêm sách vào thư viện**. Nếu lưu lỗi, hiển thị thông báo và cho thử lại. Sách có sẵn được nhận biết theo ISBN hoặc nguồn chia sẻ. B tự mở **Thư viện → Muốn đọc** để kiểm tra sách mới chỉ có một mục. Tiến độ, trạng thái và ghi chú của B độc lập với A. Quyền đọc dữ liệu riêng của A vẫn bị chặn. |
 | SOCIAL-04 | Xuất được hai kiểu Story 9:16 với chữ tiếng Việt và phần chữ dài đã được lựa chọn. Thử **Mở Instagram** khi có tích hợp và thử **Lưu ảnh** khi thiết bị chưa cài Instagram hoặc tích hợp chưa sẵn sàng. |
+
+**BUG-01 và BUG-02 · Thêm sách từ Bài viết.** Bản trước lưu sách rồi mở chi tiết sách trong tab Thư viện. Báo cáo QA ghi nhận vùng nội dung đen trong lúc chuyển và người đọc mất ngữ cảnh. Luồng SOCIAL-03 xác nhận ngay trên Bài viết. Khi tự mở Thư viện, người đọc tìm sách mới trong mục Muốn đọc.
 
 ## 5. Ranh giới dữ liệu và triển khai
 

@@ -491,23 +491,37 @@ final routerProvider = Provider<GoRouter>((ref) {
     SchedulerBinding.instance.ensureVisualUpdate();
   });
   router.routerDelegate.addListener(openPendingTag);
+  var checkingPost = false;
   void openPendingPost() {
-    final id = pendingPostId;
-    final access = ref.read(appAccessProvider);
-    if (id == null ||
-        (access != AppAccess.reader && access != AppAccess.admin)) {
-      return;
-    }
-    if (rootNavigator.currentState == null ||
-        router.state.matchedLocation == '/splash') {
-      return;
-    }
-    pendingPostId = null;
+    if (checkingPost || pendingPostId == null) return;
+    checkingPost = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (ref.mounted &&
-          (ref.read(appAccessProvider) == AppAccess.reader ||
-              ref.read(appAccessProvider) == AppAccess.admin)) {
-        unawaited(router.push<void>('/community/p/$id'));
+      checkingPost = false;
+      if (!ref.mounted || rootNavigator.currentState == null) return;
+      final access = ref.read(appAccessProvider);
+      if (access != AppAccess.reader && access != AppAccess.admin) return;
+      final current = router.state.matchedLocation;
+      if (const {
+        '/splash',
+        '/onboarding',
+        '/login',
+        '/login/admin',
+        '/register',
+        '/forgot',
+        '/locked',
+        '/preview',
+      }.contains(current)) {
+        return;
+      }
+      final id = pendingPostId;
+      if (id == null) return;
+      pendingPostId = null;
+      final destination = '/community/p/$id';
+      if (current == destination) return;
+      if (current.startsWith('/community/p/')) {
+        unawaited(router.pushReplacement<void>(destination));
+      } else {
+        unawaited(router.push<void>(destination));
       }
     });
     SchedulerBinding.instance.ensureVisualUpdate();
