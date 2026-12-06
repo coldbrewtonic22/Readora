@@ -67,11 +67,15 @@ class _FamilyLoadError extends StatelessWidget {
   );
 }
 
-Future<String?> _prompt(BuildContext context, String title, String hint) =>
-    showDialog<String>(
-      context: context,
-      builder: (context) => _PromptDialog(title: title, hint: hint),
-    );
+Future<String?> _prompt(
+  BuildContext context,
+  String title,
+  String hint,
+  String help,
+) => showDialog<String>(
+  context: context,
+  builder: (context) => _PromptDialog(title: title, hint: hint, help: help),
+);
 
 class FamilyScreen extends ConsumerWidget {
   const FamilyScreen({super.key});
@@ -81,6 +85,7 @@ class FamilyScreen extends ConsumerWidget {
       context,
       AppStrings.familyInvite,
       AppStrings.familyChildId,
+      AppStrings.familyAccountCodeHelp,
     );
     if (child == null || !context.mounted) return;
     await _act(context, () async {
@@ -136,7 +141,7 @@ class FamilyScreen extends ConsumerWidget {
           ),
         ),
       );
-    }, fallback: AppStrings.familyInvalidInvite);
+    }, fallback: AppStrings.familyInviteFailed);
   }
 
   Future<void> _accept(BuildContext context, FamilyRepository repo) async {
@@ -144,13 +149,13 @@ class FamilyScreen extends ConsumerWidget {
       context,
       AppStrings.familyAccept,
       AppStrings.familyInviteCode,
+      AppStrings.familyInviteCodeHelp,
     );
     if (code == null || !context.mounted) return;
-    await _act(
-      context,
-      () => repo.accept(code),
-      fallback: AppStrings.familyInvalidInvite,
-    );
+    await _act(context, () async {
+      await repo.accept(code);
+      if (context.mounted) _snack(context, AppStrings.familyLinked);
+    }, fallback: AppStrings.familyInviteFailed);
   }
 
   Future<void> _unlink(
@@ -307,7 +312,7 @@ class FamilyScreen extends ConsumerWidget {
             if (!parent.isLoading && !parent.hasError)
               TextButton(
                 onPressed: () => _accept(context, repo),
-                child: const Text(AppStrings.familyChild),
+                child: const Text(AppStrings.familyAccept),
               ),
             TextButton(
               onPressed: () async {
@@ -338,6 +343,15 @@ class FamilyScreen extends ConsumerWidget {
           ),
           if (parentLink != null) ...[
             const SizedBox(height: AppTokens.space16),
+            TextButton(
+              onPressed: () => _act(context, () async {
+                await repo.checkSelfDeletionAllowed();
+                if (context.mounted) {
+                  _snack(context, AppStrings.familyDeletionUnavailable);
+                }
+              }, fallback: AppStrings.familyDeletionUnavailable),
+              child: const Text(AppStrings.familyDeleteAccount),
+            ),
             TextButton(
               onPressed: () => _unlink(context, repo, parentLink),
               child: const Text(AppStrings.familyUnlink),
@@ -1348,9 +1362,14 @@ class _DeviceDialogState extends State<_DeviceDialog> {
 }
 
 class _PromptDialog extends StatefulWidget {
-  const _PromptDialog({required this.title, required this.hint});
+  const _PromptDialog({
+    required this.title,
+    required this.hint,
+    required this.help,
+  });
   final String title;
   final String hint;
+  final String help;
   @override
   State<_PromptDialog> createState() => _PromptDialogState();
 }
@@ -1369,7 +1388,11 @@ class _PromptDialogState extends State<_PromptDialog> {
     title: Text(widget.title),
     content: TextField(
       controller: _input,
-      decoration: InputDecoration(labelText: widget.hint),
+      decoration: InputDecoration(
+        labelText: widget.hint,
+        helperText: widget.help,
+        helperMaxLines: 3,
+      ),
     ),
     actions: [
       TextButton(

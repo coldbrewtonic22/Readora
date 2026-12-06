@@ -30,6 +30,28 @@ abstract final class AppStrings {
       'Mã mời dùng một lần và có hiệu lực trong một giờ.';
   static const familyInvalidInvite =
       'Mã mời sai, đã hết hạn hoặc đã được dùng.';
+  static const familyInviteUnknown = 'Không tìm thấy mã mời này.';
+  static const familyInviteFormat =
+      'Hãy nhập mã mời 20 ký tự do phụ huynh gửi.';
+  static const familyAccountCodeInvalid = 'Mã tài khoản con không hợp lệ.';
+  static const familyInviteExpired = 'Mã mời đã hết hạn. Hãy xin mã mới.';
+  static const familyInviteUsed = 'Mã mời này đã được dùng.';
+  static const familyInviteSelf = 'Bạn không thể liên kết với chính mình.';
+  static const familyAlreadyLinked = 'Tài khoản con đã có phụ huynh liên kết.';
+  static const familyInvitePermission =
+      'Tài khoản hiện tại không có quyền thực hiện lời mời này. Hãy kiểm tra đúng tài khoản.';
+  static const familyInviteNetwork =
+      'Chưa kết nối được với máy chủ gia đình. Hãy thử lại.';
+  static const familyInviteFailed = 'Chưa xử lý được lời mời. Hãy thử lại.';
+  static const familyAccountCodeHelp =
+      'Dán mã từ nút “Sao chép mã tài khoản của tôi” trên máy con.';
+  static const familyInviteCodeHelp =
+      'Dán mã từ nút “Sao chép mã mời” trên máy phụ huynh.';
+  static const familyDeleteAccount = 'Xóa tài khoản';
+  static const familyManagedDeletionDenied =
+      'Tài khoản đang được phụ huynh quản lý nên không thể tự xóa trong Readora.';
+  static const familyDeletionUnavailable =
+      'Readora chưa hỗ trợ xóa tài khoản trong ứng dụng.';
   static const familyUnlink = 'Ngắt liên kết';
   static const familyUnlinkConfirm = 'Bạn muốn ngắt liên kết gia đình này?';
   static const familyAssign = 'Gán góc học tập';
@@ -1017,6 +1039,10 @@ abstract final class AppStrings {
   static const deviceMine = 'Thiết bị của tôi';
   static const deviceAdmin = 'Thiết bị IoT';
   static const deviceReconnecting = 'Đang kết nối lại…';
+  static const deviceConnectionFailed =
+      'Chưa kết nối được với góc đọc. Hãy kiểm tra kết nối và thử lại.';
+  static const deviceSimulationName = 'Góc đọc thử';
+  static const deviceSimulationHint = 'Thiết bị mô phỏng trên máy này';
   static const deviceGeneric = 'Thiết bị';
   static const deviceId = 'Mã thiết bị';
   static const deviceFirmware = 'Firmware';

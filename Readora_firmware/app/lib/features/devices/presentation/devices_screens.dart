@@ -19,6 +19,14 @@ import '../../nfc/presentation/admin_orders_screen.dart';
 import '../data/device_delivery.dart';
 import '../data/devices_repository.dart';
 
+const _simulatedDevice = ReadingDevice(
+  simulatedDeviceId,
+  AppStrings.deviceSimulationName,
+  null,
+  DevicesRepository.defaults,
+  null,
+);
+
 final _deviceOwnerProvider = StreamProvider.autoDispose
     .family<AppUser?, String>((ref, uid) {
       if (!ref.watch(isAdminProvider)) return Stream.value(null);
@@ -68,6 +76,7 @@ class DevicesScreen extends ConsumerWidget {
         ?.settings
         .defaultDeviceId;
     final devices = ref.watch(devicesProvider(admin));
+    final simulation = !admin && ref.watch(deviceSimulationProvider);
     final online = admin ? ref.watch(adminDeviceOnlineProvider).value : null;
     return Scaffold(
       appBar: AppBar(
@@ -116,6 +125,13 @@ class DevicesScreen extends ConsumerWidget {
                 device: device,
                 admin: admin,
                 isDefault: device.id == selected,
+              ),
+            if (simulation)
+              ListTile(
+                leading: const Icon(Symbols.router_rounded),
+                title: const Text(AppStrings.deviceSimulationName),
+                subtitle: const Text(AppStrings.deviceSimulationHint),
+                onTap: () => context.push('/devices/$simulatedDeviceId'),
               ),
             if (admin)
               FilledButton.icon(
@@ -293,9 +309,15 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final list = ref.watch(devicesProvider(widget.admin));
+    final simulated =
+        !widget.admin &&
+        widget.id == simulatedDeviceId &&
+        ref.watch(deviceSimulationProvider);
+    final list = simulated
+        ? const AsyncData([_simulatedDevice])
+        : ref.watch(devicesProvider(widget.admin));
     final current = ref.watch(currentUserProvider).value;
-    final mqtt = ref.watch(mqttServiceProvider);
+    final mqtt = ref.watch(deviceMqttServiceProvider(widget.id));
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
@@ -362,16 +384,22 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
               ? (ref.watch(adminDeviceStatusProvider).value?[device.id] ??
                     const DeviceState())
               : ref.watch(deviceStateProvider(device.id)).value ??
-                    const DeviceState();
+                    const DeviceState(reconnecting: true);
           final settings = device.settings;
           final brightness =
-              _brightness ?? (settings['readingBrightness'] as int);
+              _brightness ??
+              (simulated ? state.brightness : null) ??
+              (settings['readingBrightness'] as int);
           final code = 'readora://device/${device.id}';
-          final repo = ref.read(devicesRepositoryProvider);
+          final repo = simulated ? null : ref.read(devicesRepositoryProvider);
 
           Future<void> updateConfig(String key, Object value) async {
+            if (simulated) {
+              await mqtt.pushConfig(device.id, {key: value});
+              return;
+            }
             final delivery = ref.read(deviceDeliveryProvider);
-            final next = await repo.updateSetting(device.id, key, value);
+            final next = await repo!.updateSetting(device.id, key, value);
             if (delivery != null) {
               await delivery.queueSettings(device.id, next);
             }
@@ -385,8 +413,8 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: const _RouterIcon(),
                   title: Text(device.name, style: theme.textTheme.titleSmall),
-                  subtitle: state.reconnecting
-                      ? const Text(AppStrings.deviceReconnecting)
+                  subtitle: state.reconnecting || state.connectionFailed
+                      ? Text(_status(state))
                       : _OnlineStatus(state.online),
                 ),
                 _DeviceCard(
@@ -419,7 +447,9 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                       height: 52,
                       excludeFromSemantics: true,
                     ),
-                    title: state.online
+                    title: simulated
+                        ? const Text(AppStrings.deviceSimulationHint)
+                        : state.online
                         ? Align(
                             alignment: Alignment.centerLeft,
                             child: _DevicePill(_status(state)),
@@ -430,7 +460,7 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                       children: [
                         if (state.lux case final lux?)
                           Text(AppStrings.deviceRoomLight(lux)),
-                        if (state.online)
+                        if (state.online && !simulated)
                           Text(
                             [
                               AppStrings.deviceOnline,
@@ -442,6 +472,17 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                       ],
                     ),
                   ),
+                ),
+              if (!simulated && !state.reconnecting && !state.online)
+                OutlinedButton(
+                  onPressed: () {
+                    ref.invalidate(deviceStateProvider(device.id));
+                    if (widget.admin) {
+                      ref.invalidate(adminDeviceStatusProvider);
+                    }
+                    unawaited(mqtt.connect().catchError((Object _) {}));
+                  },
+                  child: const Text(AppStrings.retry),
                 ),
               if (widget.admin && widget.registered) ...[
                 Card(
@@ -567,124 +608,136 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                                     value.round(),
                                   ),
                                 ),
-                          onChangeEnd: (value) => _run(() async {
-                            final level = percentToBrightness(value.round());
-                            try {
-                              await updateConfig('readingBrightness', level);
-                            } finally {
-                              if (mounted) setState(() => _brightness = null);
-                            }
-                          }),
+                          onChangeEnd: !state.online || _busy
+                              ? null
+                              : (value) => _run(() async {
+                                  final level = percentToBrightness(
+                                    value.round(),
+                                  );
+                                  try {
+                                    await updateConfig(
+                                      'readingBrightness',
+                                      level,
+                                    );
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _brightness = null);
+                                    }
+                                  }
+                                }),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: AppTokens.space12),
-                _DeviceCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        child: Text(
-                          AppStrings.profileSettings,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      ),
-                      ListTile(
-                        title: const Text(AppStrings.deviceAway),
-                        subtitle: const Text(AppStrings.deviceAwayHint),
-                        trailing: Text(
-                          AppStrings.sessionMinuteCount(
-                            (settings['awayTimeoutSec'] as int) ~/ 60,
+                if (!simulated) ...[
+                  const SizedBox(height: AppTokens.space12),
+                  _DeviceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                          child: Text(
+                            AppStrings.profileSettings,
+                            style: theme.textTheme.titleSmall,
                           ),
                         ),
-                        onTap: _busy
-                            ? null
-                            : () async {
-                                final raw = await _deviceInput(
-                                  context,
-                                  AppStrings.deviceAway,
-                                  '${(settings['awayTimeoutSec'] as int) ~/ 60}',
-                                  numeric: true,
-                                );
-                                final minutes = int.tryParse(raw ?? '');
-                                if (mounted &&
-                                    minutes != null &&
-                                    minutes >= 1 &&
-                                    minutes <= 10) {
-                                  await _run(
-                                    () => updateConfig(
-                                      'awayTimeoutSec',
-                                      minutes * 60,
-                                    ),
+                        ListTile(
+                          title: const Text(AppStrings.deviceAway),
+                          subtitle: const Text(AppStrings.deviceAwayHint),
+                          trailing: Text(
+                            AppStrings.sessionMinuteCount(
+                              (settings['awayTimeoutSec'] as int) ~/ 60,
+                            ),
+                          ),
+                          onTap: _busy
+                              ? null
+                              : () async {
+                                  final raw = await _deviceInput(
+                                    context,
+                                    AppStrings.deviceAway,
+                                    '${(settings['awayTimeoutSec'] as int) ~/ 60}',
+                                    numeric: true,
                                   );
-                                }
-                              },
-                      ),
-                      ListTile(
-                        title: const Text(AppStrings.deviceLux),
-                        subtitle: const Text(AppStrings.deviceLuxHint),
-                        trailing: Text('${settings['luxThreshold']} lux'),
-                        onTap: _busy
-                            ? null
-                            : () async {
-                                final raw = await _deviceInput(
-                                  context,
-                                  AppStrings.deviceLux,
-                                  '${settings['luxThreshold']}',
-                                  numeric: true,
-                                );
-                                final lux = int.tryParse(raw ?? '');
-                                if (mounted &&
-                                    lux != null &&
-                                    lux >= 0 &&
-                                    lux <= 10000) {
-                                  await _run(
-                                    () => updateConfig('luxThreshold', lux),
+                                  final minutes = int.tryParse(raw ?? '');
+                                  if (mounted &&
+                                      minutes != null &&
+                                      minutes >= 1 &&
+                                      minutes <= 10) {
+                                    await _run(
+                                      () => updateConfig(
+                                        'awayTimeoutSec',
+                                        minutes * 60,
+                                      ),
+                                    );
+                                  }
+                                },
+                        ),
+                        ListTile(
+                          title: const Text(AppStrings.deviceLux),
+                          subtitle: const Text(AppStrings.deviceLuxHint),
+                          trailing: Text('${settings['luxThreshold']} lux'),
+                          onTap: _busy
+                              ? null
+                              : () async {
+                                  final raw = await _deviceInput(
+                                    context,
+                                    AppStrings.deviceLux,
+                                    '${settings['luxThreshold']}',
+                                    numeric: true,
                                   );
-                                }
-                              },
-                      ),
-                      SwitchListTile(
-                        title: const Text(AppStrings.deviceWelcome),
-                        value: settings['welcomeEnabled'] == true,
-                        onChanged: _busy
-                            ? null
-                            : (value) => _run(
-                                () => updateConfig('welcomeEnabled', value),
-                              ),
-                      ),
-                    ],
+                                  final lux = int.tryParse(raw ?? '');
+                                  if (mounted &&
+                                      lux != null &&
+                                      lux >= 0 &&
+                                      lux <= 10000) {
+                                    await _run(
+                                      () => updateConfig('luxThreshold', lux),
+                                    );
+                                  }
+                                },
+                        ),
+                        SwitchListTile(
+                          title: const Text(AppStrings.deviceWelcome),
+                          value: settings['welcomeEnabled'] == true,
+                          onChanged: _busy
+                              ? null
+                              : (value) => _run(
+                                  () => updateConfig('welcomeEnabled', value),
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                ListTile(
-                  title: const Text(AppStrings.deviceRename),
-                  onTap: _busy
-                      ? null
-                      : () async {
-                          final name = await _deviceInput(
-                            context,
-                            AppStrings.deviceName,
-                            device.name,
-                          );
-                          if (name != null && mounted) {
-                            await _run(
-                              () => repo.update(device.id, name: name),
-                            );
-                          }
-                        },
-                ),
-                if (!widget.admin &&
-                    current != null &&
-                    current.settings.defaultDeviceId != device.id)
                   ListTile(
-                    title: const Text(AppStrings.deviceMakeDefault),
+                    title: const Text(AppStrings.deviceRename),
                     onTap: _busy
                         ? null
-                        : () => _run(() => _updateDefault(current, device.id)),
+                        : () async {
+                            final name = await _deviceInput(
+                              context,
+                              AppStrings.deviceName,
+                              device.name,
+                            );
+                            if (name != null && mounted) {
+                              await _run(
+                                () => repo!.update(device.id, name: name),
+                              );
+                            }
+                          },
                   ),
+                  if (!widget.admin &&
+                      current != null &&
+                      current.settings.defaultDeviceId != device.id)
+                    ListTile(
+                      title: const Text(AppStrings.deviceMakeDefault),
+                      onTap: _busy
+                          ? null
+                          : () =>
+                                _run(() => _updateDefault(current, device.id)),
+                    ),
+                ],
               ],
               if (device.ownerUid != null) ...[
                 const SizedBox(height: AppTokens.space12),
@@ -700,7 +753,7 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                           )) {
                             return;
                           }
-                          await repo.unlink(device.id);
+                          await repo!.unlink(device.id);
                           if (current != null &&
                               current.settings.defaultDeviceId == device.id) {
                             await _updateDefault(current, null);
@@ -731,7 +784,7 @@ class _DeviceDetailsScreenState extends ConsumerState<DeviceDetailsScreen> {
                           )) {
                             return;
                           }
-                          await repo.delete(device.id);
+                          await repo!.delete(device.id);
                           if (context.mounted) context.pop();
                         }),
                   label: const Text(AppStrings.deviceDelete),
@@ -882,6 +935,8 @@ String _modeLabel(LightMode mode) => switch (mode) {
 
 String _status(DeviceState state) => state.reconnecting
     ? AppStrings.deviceReconnecting
+    : state.connectionFailed
+    ? AppStrings.deviceConnectionFailed
     : !state.online
     ? AppStrings.deviceOffline
     : !state.presenceKnown

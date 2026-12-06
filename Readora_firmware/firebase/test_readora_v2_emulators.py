@@ -156,6 +156,7 @@ def family():
     _, outsider = fixture("outsider")
     invite = uuid.uuid4().hex[:20]
     expired = uuid.uuid4().hex[:20]
+    extra = uuid.uuid4().hex[:20]
     live_path = f"familyInvites/{invite}"
     expired_path = f"familyInvites/{expired}"
     link = f"familyLinks/{child}"
@@ -164,9 +165,16 @@ def family():
         "expiresAt": datetime.now(timezone.utc) + timedelta(hours=1), "claimedAt": None,
     }
     assert commit(ptoken, update(live_path, invitation)) == 200
+    assert commit(ptoken, update(f"familyInvites/{extra}", invitation)) == 200
+    assert commit(ptoken, update(f"familyInvites/{uuid.uuid4().hex[:20]}",
+                                {**invitation, "childId": parent})) == 403
+    assert get(f"familyInvites/{uuid.uuid4().hex[:20]}", ctoken) == 404
+    assert get(link, ctoken) == 404
+    assert get(f"familyLinks/{parent}", ptoken) == 404
     seed(expired_path, fields({**invitation, "expiresAt": datetime.now(timezone.utc) - timedelta(minutes=1)}))
     assert get(live_path, outsider) == 403
     assert get(live_path, ctoken) == 200
+    assert commit(ctoken, update(live_path, {}, ("claimedAt",), [])) == 403
     def accept(path, code):
         return commit(ctoken,
                       update(path, {}, ("claimedAt",), []),
@@ -174,6 +182,11 @@ def family():
                                     "childName": "child", "inviteId": code}, ("createdAt",)))
     assert accept(expired_path, expired) == 403
     assert accept(live_path, invite) == 200
+    assert get(link, ctoken) == 200
+    assert get(link, ptoken) == 200
+    assert accept(f"familyInvites/{extra}", extra) == 403
+    assert commit(ctoken, delete(f"users/{child}")) == 403
+    assert commit(ptoken, delete(f"users/{child}")) == 403
     assert query("", "familyLinks", ptoken, [eq("parentId", parent)]) == 200
     assert get(link, outsider) == 403
 
@@ -212,6 +225,7 @@ def family():
     assert get(assigned, ctoken) == 403
     assert get(assigned, ptoken) == 403
     assert accept(live_path, invite) == 403
+    assert accept(f"familyInvites/{extra}", extra) == 200
     print("FAMILY-01/04: one-time invite, expiry, outsider and private data denied, reminder roles")
 
 

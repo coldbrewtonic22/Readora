@@ -111,58 +111,105 @@ class FamilyRepository {
       .where((snapshot) => !snapshot.metadata.isFromCache)
       .map((result) => result.docs.map(_link).toList());
 
-  Future<String> invite(String child) async {
+  Future<String> invite(String child) => _familyRequest(() async {
     final target = child.trim();
-    if (target == uid || !RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(target)) {
-      throw const AppException(AppStrings.familyInvalidInvite);
+    if (target == uid) throw const AppException(AppStrings.familyInviteSelf);
+    if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(target)) {
+      throw const AppException(AppStrings.familyAccountCodeInvalid);
     }
     final ref = _invites.doc();
-    final profile = await _db
-        .doc(FirestorePaths.user(uid))
-        .get(const GetOptions(source: Source.server));
-    await ref.set({
-      'parentId': uid,
-      'parentName': profile.data()!['displayName'],
-      'childId': target,
-      'expiresAt': Timestamp.fromDate(
-        DateTime.now().add(const Duration(hours: 1)),
-      ),
-      'claimedAt': null,
-    });
+    await _db.runTransaction((transaction) async {
+      final profile = await transaction.get(_db.doc(FirestorePaths.user(uid)));
+      final name = profile.data()?['displayName'];
+      if (name is! String) {
+        throw const AppException(AppStrings.familyInvitePermission);
+      }
+      transaction.set(ref, {
+        'parentId': uid,
+        'parentName': name,
+        'childId': target,
+        'expiresAt': Timestamp.fromDate(
+          DateTime.now().add(const Duration(hours: 1)),
+        ),
+        'claimedAt': null,
+      });
+    }, timeout: const Duration(seconds: 15));
     return ref.id;
-  }
+  });
 
-  Future<void> accept(String code) async {
+  Future<void> accept(String code) => _familyRequest(() async {
     final id = code.trim();
     if (!RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(id)) {
-      throw const AppException(AppStrings.familyInvalidInvite);
+      throw const AppException(AppStrings.familyInviteFormat);
     }
     final invitation = _invites.doc(id);
     final link = _links.doc(uid);
     await _db.runTransaction((transaction) async {
       final invite = (await transaction.get(invitation)).data();
+      if (invite == null) {
+        throw const AppException(AppStrings.familyInviteUnknown);
+      }
+      if (invite['parentId'] == uid) {
+        throw const AppException(AppStrings.familyInviteSelf);
+      }
+      if (invite['childId'] != uid) {
+        throw const AppException(AppStrings.familyInvitePermission);
+      }
+      if (invite['claimedAt'] != null) {
+        throw const AppException(AppStrings.familyInviteUsed);
+      }
+      if (!(invite['expiresAt'] as Timestamp).toDate().isAfter(
+        DateTime.now(),
+      )) {
+        throw const AppException(AppStrings.familyInviteExpired);
+      }
       final existing = await transaction.get(link);
+      if (existing.exists) {
+        throw const AppException(AppStrings.familyAlreadyLinked);
+      }
       final profile = await transaction.get(_db.doc(FirestorePaths.user(uid)));
-      if (existing.exists ||
-          invite == null ||
-          invite['childId'] != uid ||
-          invite['claimedAt'] != null ||
-          !(invite['expiresAt'] as Timestamp).toDate().isAfter(
-            DateTime.now(),
-          )) {
-        throw const AppException(AppStrings.familyInvalidInvite);
+      final name = profile.data()?['displayName'];
+      if (name is! String) {
+        throw const AppException(AppStrings.familyInvitePermission);
       }
       transaction.set(link, {
         'parentId': invite['parentId'],
         'parentName': invite['parentName'],
-        'childName': profile.data()!['displayName'],
+        'childName': name,
         'inviteId': id,
         'createdAt': FieldValue.serverTimestamp(),
       });
       transaction.update(invitation, {
         'claimedAt': FieldValue.serverTimestamp(),
       });
-    });
+    }, timeout: const Duration(seconds: 15));
+  });
+
+  Future<void> checkSelfDeletionAllowed() => _familyRequest(() async {
+    final link = await _links
+        .doc(uid)
+        .get(const GetOptions(source: Source.server))
+        .timeout(familyInitialSyncTimeout);
+    if (link.exists) {
+      throw const AppException(AppStrings.familyManagedDeletionDenied);
+    }
+  });
+
+  Future<T> _familyRequest<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on TimeoutException {
+      throw const AppException(AppStrings.familyInviteNetwork);
+    } on FirebaseException catch (error) {
+      throw AppException(switch (error.code) {
+        'permission-denied' ||
+        'unauthenticated' => AppStrings.familyInvitePermission,
+        'unavailable' ||
+        'deadline-exceeded' ||
+        'cancelled' => AppStrings.familyInviteNetwork,
+        _ => AppStrings.familyInviteFailed,
+      }, cause: error);
+    }
   }
 
   Future<void> unlink(FamilyLink link) async {

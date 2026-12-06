@@ -137,7 +137,8 @@ service cloud.firestore {
 
     match /familyInvites/{code} {
       allow get: if communityReader()
-        && (owner(resource.data.parentId) || owner(resource.data.childId));
+        && code.matches('^[A-Za-z0-9]{20}$')
+        && (resource == null || owner(resource.data.parentId) || owner(resource.data.childId));
       allow create: if communityReader() && code.matches('^[A-Za-z0-9]{20}$')
         && request.resource.data.keys().hasOnly(['parentId', 'parentName', 'childId', 'expiresAt', 'claimedAt'])
         && owner(request.resource.data.parentId)

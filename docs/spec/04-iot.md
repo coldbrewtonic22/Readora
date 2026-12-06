@@ -161,6 +161,8 @@ Khi nạp bo thật, sao chép nguyên mã thiết bị từ A11 vào `DEVICE_ID
 ## 6. Không có phần cứng thì sao?
 
 - `FakeMqttService` (bật trong màn debug, chỉ ở bản dev): nút giả lập "Có người / Vắng / Offline".
+- Khi bản thử cho phép mô phỏng, **Thiết bị của tôi → Góc đọc thử** mở thiết bị cục bộ riêng, dùng `FakeMqttService` để thử chế độ đèn và độ sáng. Thiết bị đăng ký trên Firebase dùng gateway thật dù có tên giống mục mô phỏng.
+- Chi tiết thiết bị thật phân biệt đang kết nối, lỗi gateway và bo ngoại tuyến. Màn hình có nút **Thử lại** và chỉ bật điều khiển khi gateway xác nhận bo trực tuyến.
 - Phiên đọc vẫn chạy đầy đủ với tạm dừng thủ công.
 - Firmware có thể test độc lập bằng MQTTX.
 

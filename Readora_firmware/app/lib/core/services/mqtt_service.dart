@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
 import '../../features/auth/application/auth_providers.dart';
+import '../../features/auth/application/preview_session.dart';
 import '../firebase/firebase_setup.dart';
 
 enum LightMode { off, welcome, reading, auto, test }
@@ -14,6 +15,7 @@ class DeviceState {
   const DeviceState({
     this.online = false,
     this.reconnecting = false,
+    this.connectionFailed = false,
     bool? present,
     this.presentSince,
     this.lux,
@@ -21,7 +23,7 @@ class DeviceState {
     this.brightness,
     this.firmware,
   }) : _presence = present;
-  final bool online, reconnecting;
+  final bool online, reconnecting, connectionFailed;
   final bool? _presence;
   bool get present => _presence == true;
   bool get presenceKnown => _presence != null;
@@ -84,10 +86,82 @@ final mqttServiceProvider = Provider<MqttService>((ref) {
 
 final deviceStateProvider = StreamProvider.autoDispose
     .family<DeviceState, String>((ref, id) {
-      final service = ref.watch(mqttServiceProvider);
+      final service = ref.watch(deviceMqttServiceProvider(id));
       unawaited(service.connect().catchError((Object error) {}));
       return service.watch(id);
     });
+
+const simulatedDeviceId = 'readora-local-simulation';
+
+final deviceSimulationProvider = Provider<bool>(
+  (_) => previewEnabled && (!FirebaseSetup.requested || FirebaseSetup.emulator),
+);
+
+final deviceMqttServiceProvider = Provider.autoDispose
+    .family<MqttService, String>((ref, id) {
+      if (id != simulatedDeviceId || !ref.watch(deviceSimulationProvider)) {
+        return ref.watch(mqttServiceProvider);
+      }
+      final service = FakeMqttService();
+      ref.onDispose(() => unawaited(service.disconnect()));
+      return service;
+    });
+
+class FakeMqttService implements MqttService {
+  final _events = StreamController<DeviceState>.broadcast();
+  var _state = const DeviceState(
+    online: true,
+    present: false,
+    lightMode: LightMode.auto,
+    brightness: 180,
+  );
+
+  @override
+  Future<void> connect() async {}
+
+  @override
+  Future<void> disconnect() => _events.close();
+
+  @override
+  Stream<DeviceState> watch(String deviceId) => Stream.multi((sink) {
+    final subscription = _events.stream.listen(sink.add, onDone: sink.close);
+    sink.onCancel = subscription.cancel;
+    sink.add(_state);
+  });
+
+  @override
+  Stream<Map<String, bool>> watchAllOnline() =>
+      watch(simulatedDeviceId)
+          .map((state) => {simulatedDeviceId: state.online});
+
+  @override
+  Future<void> publishSession(
+    String deviceId, {
+    required String state,
+    String? sessionId,
+    String? bookTitle,
+  }) async {}
+
+  @override
+  Future<void> setLight(
+    String deviceId,
+    LightMode mode, {
+    int? brightness,
+  }) async {
+    _state = _state.apply('light/state', {
+      'mode': mode.name,
+      'brightness': brightness ?? _state.brightness,
+    });
+    _events.add(_state);
+  }
+
+  @override
+  Future<void> pushConfig(String deviceId, Map<String, dynamic> config) async {
+    if (config['readingBrightness'] case final int level) {
+      await setLight(deviceId, _state.lightMode!, brightness: level);
+    }
+  }
+}
 
 class ReadoraMqttService implements MqttService {
   ReadoraMqttService({
@@ -119,6 +193,7 @@ class ReadoraMqttService implements MqttService {
   @override
   Future<void> connect() async {
     if (_closed || !_configured) return;
+    _timer?.cancel();
     _schedule(Duration.zero);
   }
 
@@ -176,7 +251,7 @@ class ReadoraMqttService implements MqttService {
         final devices = result['devices'] as Map<String, dynamic>;
         final connected = result['connected'] == true;
         failed |= !connected;
-        return devices.map((id, value) {
+        final states = devices.map((id, value) {
           final row = value as Map<String, dynamic>;
           return MapEntry(
             id,
@@ -195,22 +270,31 @@ class ReadoraMqttService implements MqttService {
               lightMode: LightMode.values
                   .where((mode) => mode.name == row['mode'])
                   .firstOrNull,
-              reconnecting: !connected,
+              connectionFailed: !connected,
             ),
           );
         });
+        if (!connected && id != null) {
+          states.putIfAbsent(
+            id,
+            () => const DeviceState(connectionFailed: true),
+          );
+        }
+        return states;
       } on _GatewayError catch (error) {
-        // A revoked link clears cached telemetry immediately.
-        if ([401, 403, 404].contains(error.status)) return const {};
         failed = true;
+        // A revoked link clears cached telemetry immediately.
+        if ([401, 403, 404].contains(error.status)) {
+          return {?id: const DeviceState(connectionFailed: true)};
+        }
       } on Exception {
         failed = true;
       }
       return {
-        ?id: const DeviceState(reconnecting: true),
+        ?id: const DeviceState(connectionFailed: true),
         if (id == null)
           for (final key in _adminState.keys)
-            key: const DeviceState(reconnecting: true),
+            key: const DeviceState(connectionFailed: true),
       };
     }
 
@@ -243,23 +327,30 @@ class ReadoraMqttService implements MqttService {
   }
 
   @override
-  Stream<DeviceState> watch(String deviceId) async* {
+  Stream<DeviceState> watch(String deviceId) => Stream.multi((sink) {
     _watchers.update(deviceId, (count) => count + 1, ifAbsent: () => 1);
+    final subscription = _updates.stream.listen(
+      (_) => sink.add(_state[deviceId] ?? const DeviceState()),
+      onDone: sink.close,
+    );
+    sink.add(
+      _state[deviceId] ??
+          DeviceState(
+            reconnecting: _configured,
+            connectionFailed: !_configured,
+          ),
+    );
     _schedule(Duration.zero);
-    try {
-      yield _state[deviceId] ?? DeviceState(reconnecting: _configured);
-      yield* _updates.stream.map(
-        (_) => _state[deviceId] ?? const DeviceState(),
-      );
-    } finally {
+    sink.onCancel = () {
       if (_watchers[deviceId] == 1) {
         _watchers.remove(deviceId);
         _state.remove(deviceId);
       } else {
         _watchers.update(deviceId, (count) => count - 1);
       }
-    }
-  }
+      return subscription.cancel();
+    };
+  });
 
   Stream<Map<String, DeviceState>> watchAdminStatus() async* {
     _watchAll++;
