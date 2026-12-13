@@ -1,6 +1,6 @@
 # Readora v2 — Đặc tả nghiệm thu
 
-**Nghiệm thu:** 14/12/2026 · **Trạng thái:** Phạm vi và mockup đã được nhóm duyệt để triển khai
+**Nghiệm thu:** 14/12/2026 · **Tài liệu:** Tổng kết phạm vi và phân công Readora V2
 
 V2 bổ sung đọc và nghe ebook trong app, quản lý giờ sử dụng góc học tập cho gia đình, và chia sẻ nội dung trong cộng đồng đọc sách. Tài liệu này cập nhật phạm vi v1 về ebook, đọc thành tiếng, quyền phụ huynh và chia sẻ. Nền tảng vẫn là Android minSdk 26, Flutter, Firebase Auth + Firestore và gateway IoT hiện có. [Spec v1](SPEC.md) · [Hợp đồng module](spec/09-module-contracts.md) · [Triển khai IoT](spec/12-release.md)
 
@@ -91,8 +91,13 @@ Dùng component, token và tiếng Việt của Readora. Nối prototype theo ba
 2. **Góc học:** liên kết hai tài khoản, xác nhận hai lượt đã ghi khi app con đóng, đặt lịch lặp và xem cả hai phía sau khi đồng bộ. Dùng hai lượt đã ghi trên bo thật để minh họa báo cáo tháng/quý.
 3. **Cộng đồng:** A chia sẻ sách cho người theo dõi, B xem và thêm vào thư viện của mình, C bị từ chối. A tạo thẻ trích đoạn và mở Instagram hoặc lưu ảnh theo trạng thái tích hợp đã kiểm chứng.
 
-## 7. Thứ tự triển khai
+## 7. Phân công báo cáo và bàn giao V2
 
-1. **EBOOK-01/02.** Nối luồng nhập tệp từ Thêm sách vào chi tiết và trình đọc. Chốt cách đọc PDF/EPUB trên Android theo thử nghiệm ở §2. Tiếp theo, nối EBOOK-03/04 qua tầng dịch vụ giọng đọc và kiểm tra vòng đời phiên khi đổi giữa đọc và nghe.
-2. **FAMILY-01/02.** Triển khai liên kết và kiểm quyền trước khi hiển thị báo cáo. Chốt thông điệp hiện diện và cách lưu các lượt với chủ module IoT, rồi kiểm tra trên bo thật khi app con đóng. Tiếp theo, triển khai lịch và xác nhận đồng bộ cho FAMILY-03/04.
-3. **SOCIAL-01/02.** Kiểm quyền bài viết và tương tác bằng Emulator trước khi ghép UI. Tiếp theo, nối SOCIAL-03 với luồng lưu sách và chống trùng hiện có. Với SOCIAL-04, kiểm tra xuất ảnh 9:16 trên máy trước khi nối sang trình soạn Instagram.
+| Thành viên | Phần phụ trách | Phạm vi bàn giao |
+| --- | --- | --- |
+| **Lộc** | **Ebook** · EBOOK-01 đến EBOOK-04 | Nhập PDF và EPUB, đọc và khôi phục vị trí, gắn lại tệp, đọc thành tiếng khi tệp có văn bản, đồng bộ phiên khi chuyển giữa đọc và nghe. |
+| **Huy** | **Góc học tập và Gia đình** · FAMILY-01 đến FAMILY-04 | Liên kết tài khoản phụ huynh và con, gán ESP32 cho góc học, xem báo cáo ngày/tháng/quý và chi tiết lượt, tạo và theo dõi việc đồng bộ lịch nhắc. |
+| **Quân** | **Cộng đồng và tương tác bài viết** · SOCIAL-01 và SOCIAL-02 | Bảng tin, hồ sơ và tìm người dùng, theo dõi, đăng sách/trích đoạn/cảm nghĩ, chọn đối tượng xem, cảm xúc, bình luận và mở bài qua liên kết. |
+| **Nhi** | **Thêm sách từ Cộng đồng và tạo Story** · SOCIAL-03 và SOCIAL-04 | Lưu sách được chia sẻ vào thư viện riêng, nhận biết sách trùng, tạo ảnh Story từ bìa hoặc đoạn chữ, chọn đoạn và lưu ảnh 9:16. Bàn giao ảnh sang Instagram theo điều kiện tích hợp ở mục 4. |
+
+Quân và Nhi cùng bàn giao nhóm **Cộng đồng và chia sẻ**. Quân phụ trách luồng đăng, truy cập và tương tác với bài viết. Nhi phụ trách luồng đưa sách từ bài viết vào thư viện riêng và xuất ảnh Story. Phân công này áp dụng cho phần bổ sung V2, theo các mã yêu cầu ở mục 2 đến mục 4.
