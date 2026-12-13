@@ -98,7 +98,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             ref.read(onboardingProvider) == false) {
           return '/onboarding';
         }
-        return publicForm || allowedPreview || current == '/onboarding'
+        return publicForm ||
+                allowedPreview ||
+                current == '/onboarding' ||
+                current == OnboardingScreen.replayPath
             ? null
             : '/login';
       }
@@ -115,6 +118,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+      GoRoute(
+        path: OnboardingScreen.replayPath,
+        builder: (_, _) => const OnboardingScreen(replay: true),
+      ),
 
       GoRoute(path: '/splash', builder: (_, _) => const AuthLoadingScreen()),
       GoRoute(

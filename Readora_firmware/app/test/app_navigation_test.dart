@@ -8,6 +8,7 @@ import 'package:readora/app/app.dart';
 import 'package:readora/app/router.dart';
 import 'package:readora/core/services/nfc_service.dart';
 import 'package:readora/core/strings/app_strings.dart';
+import 'package:readora/features/auth/presentation/onboarding_screen.dart';
 import 'package:readora/features/books/domain/book.dart';
 import 'package:readora/features/books/application/books_providers.dart';
 import 'package:readora/features/devices/data/devices_repository.dart';
@@ -17,6 +18,19 @@ class _TestNfcService extends NfcService {
   final tags = StreamController<String>();
   @override
   Stream<String> launchTagIds() => tags.stream;
+}
+
+class _TestOnboarding extends OnboardingController {
+  int completions = 0;
+
+  @override
+  bool? build() => false;
+
+  @override
+  Future<void> complete() async {
+    completions++;
+    state = true;
+  }
 }
 
 void main() {
@@ -69,6 +83,74 @@ void main() {
     await tester.tap(find.text(AppStrings.openLibrary));
     await tester.pumpAndSettle();
     expect(find.text('Chưa có cuốn nào ở đây'), findsOneWidget);
+  });
+
+  testWidgets('Reader can replay all introductions and return to Home', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await openApp(tester);
+    await tester.tap(find.text(AppStrings.continueAsReader));
+    await tester.pumpAndSettle();
+    final replay = find.byTooltip(AppStrings.onboardingReplay);
+    await tester.tap(replay);
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.onboardingLibrary), findsOneWidget);
+    await tester.tap(find.text(AppStrings.ocrNext));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.onboardingNfc), findsOneWidget);
+    await tester.tap(find.text(AppStrings.ocrNext));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.onboardingStats), findsOneWidget);
+    await tester.tap(
+      find.widgetWithText(FilledButton, AppStrings.onboardingClose),
+    );
+    await tester.pumpAndSettle();
+    expect(replay, findsOneWidget);
+    await tester.tap(replay);
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.onboardingLibrary), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.library));
+    await tester.pumpAndSettle();
+    expect(find.text('Đang đọc 0'), findsOneWidget);
+  });
+
+  testWidgets('Sign-in replay preserves the form and first-run preference', (
+    tester,
+  ) async {
+    final onboarding = _TestOnboarding();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [onboardingProvider.overrideWith(() => onboarding)],
+        child: const App(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'reader@example.test',
+    );
+    await tester.tap(find.text(AppStrings.onboardingReplay));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.onboardingClose));
+    await tester.pumpAndSettle();
+    expect(find.text('reader@example.test'), findsOneWidget);
+    expect(onboarding.completions, 0);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(App)),
+    );
+    container.read(routerProvider).go('/onboarding');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.onboardingSkip));
+    await tester.pumpAndSettle();
+    expect(onboarding.completions, 1);
+    expect(find.text(AppStrings.onboardingReplay), findsOneWidget);
   });
 
   testWidgets('Admin can switch to reading mode and return to admin', (

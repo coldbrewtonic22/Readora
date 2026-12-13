@@ -8,6 +8,7 @@ import 'package:readora/core/services/mqtt_service.dart';
 import 'package:readora/core/strings/app_strings.dart';
 import 'package:readora/core/widgets/readora_panel.dart';
 import 'package:readora/features/auth/application/auth_providers.dart';
+import 'package:readora/features/auth/presentation/onboarding_screen.dart';
 import 'package:readora/features/books/application/books_providers.dart';
 import 'package:readora/features/books/domain/book.dart';
 import 'package:readora/features/books/presentation/book_visuals.dart';
@@ -115,6 +116,12 @@ class ReaderHomeScreen extends ConsumerWidget {
                             ),
                           ],
                         ),
+                      ),
+                      IconButton(
+                        tooltip: AppStrings.onboardingReplay,
+                        icon: const Icon(Symbols.menu_book_rounded),
+                        onPressed: () =>
+                            context.push(OnboardingScreen.replayPath),
                       ),
                       IconButton(
                         tooltip: AppStrings.entriesSearch,

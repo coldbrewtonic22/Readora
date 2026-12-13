@@ -177,7 +177,7 @@ Chi tiết từng người: [11-team-assignments.md](spec/11-team-assignments.md
 
 | Mã | Module | Chủ | Ưu tiên |
 |---|---|---|---|
-| AUTH | Đăng ký/đăng nhập, phân quyền, khoá; Hồ sơ/Cài đặt (AUTH-06, 08: Huy) | **Quân** | P0 |
+| AUTH | Đăng ký/đăng nhập, phân quyền, khoá; Hồ sơ/Cài đặt và xem lại giới thiệu (AUTH-06, 08, 10: Huy) | **Quân** | P0 |
 | BOOK | Quản lý sách, trạng thái, đánh giá sao, phân loại định dạng/thể loại/tác giả, Trang chủ | **Huy** | P0 |
 | LOOKUP | ISBN scanner, Google Books, OpenLibrary, danh mục chung | **Quân** | P0 |
 | CHK | Check-in hằng ngày, streak | **Huy** | P0 |

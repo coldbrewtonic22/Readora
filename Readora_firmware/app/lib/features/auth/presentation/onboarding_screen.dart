@@ -33,7 +33,10 @@ class OnboardingController extends Notifier<bool?> {
 }
 
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.replay = false});
+
+  static const replayPath = '/introduction';
+  final bool replay;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -67,6 +70,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _finish() async {
+    if (widget.replay) {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/splash');
+      }
+      return;
+    }
     await ref.read(onboardingProvider.notifier).complete();
     if (mounted) context.go('/login');
   }
@@ -74,13 +85,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final finishLabel = widget.replay
+        ? AppStrings.onboardingClose
+        : AppStrings.onboardingStart;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         actions: [
           TextButton(
             onPressed: _finish,
-            child: const Text(AppStrings.onboardingSkip),
+            child: Text(
+              widget.replay
+                  ? AppStrings.onboardingClose
+                  : AppStrings.onboardingSkip,
+            ),
           ),
         ],
       ),
@@ -139,9 +157,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                 icon: const Icon(Symbols.chevron_right_rounded),
                 label: Text(
-                  _page == pages.length - 1
-                      ? AppStrings.onboardingStart
-                      : AppStrings.ocrNext,
+                  _page == pages.length - 1 ? finishLabel : AppStrings.ocrNext,
                 ),
               ),
             ],

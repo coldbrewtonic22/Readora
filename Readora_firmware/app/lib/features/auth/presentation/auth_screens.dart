@@ -13,6 +13,7 @@ import '../application/auth_actions.dart';
 import '../application/auth_providers.dart';
 import '../application/preview_session.dart';
 import '../domain/auth_validation.dart';
+import 'onboarding_screen.dart';
 
 enum AuthFormMode { signIn, admin, register, reset }
 
@@ -176,7 +177,19 @@ class _AuthFormScreenState extends ConsumerState<AuthFormScreen> {
             ]
           : [
               if (_login || _admin) ...[
-                const SizedBox(height: AppTokens.space32 + AppTokens.space8),
+                if (_login)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _busy
+                          ? null
+                          : () => context.push(OnboardingScreen.replayPath),
+                      icon: const Icon(Symbols.menu_book_rounded),
+                      label: const Text(AppStrings.onboardingReplay),
+                    ),
+                  )
+                else
+                  const SizedBox(height: AppTokens.space32 + AppTokens.space8),
                 Text(
                   AppStrings.appName,
                   style: theme.textTheme.headlineMedium?.copyWith(

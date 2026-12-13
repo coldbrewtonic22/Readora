@@ -1111,6 +1111,8 @@ abstract final class AppStrings {
   static const finishBookBookmark = 'Chuyển bookmark sang sách khác?';
   static const onboardingSkip = 'Bỏ qua';
   static const onboardingStart = 'Bắt đầu';
+  static const onboardingReplay = 'Xem giới thiệu';
+  static const onboardingClose = 'Đóng';
   static const onboardingLibrary = 'Tủ sách và trích đoạn trong túi';
   static const onboardingLibraryDetail =
       'Ghi lại sách giấy, ebook, sách nói. Chụp một trang sách là có ngay trích đoạn.';

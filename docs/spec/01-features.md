@@ -18,7 +18,7 @@
 
 ---
 
-## 1. AUTH — Xác thực & phân quyền (Quân; AUTH-06, 08: Huy)
+## 1. AUTH — Xác thực & phân quyền (Quân; AUTH-06, 08, 10: Huy)
 
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
@@ -31,6 +31,7 @@
 | AUTH-07 | Onboarding 3 trang lần đầu mở app (C02) — có nhắc "mở khoá màn hình khi chạm bookmark" | P2 |
 | AUTH-08 | Cài đặt (U28): Switch tự tạm dừng phiên đọc (`users.settings.autoPause`); dòng "Tạm dừng sau" là **lối tắt** hiện `awayTimeoutSec` của góc đọc mặc định ("2 phút · Góc đọc phòng ngủ"), chạm → U26 (giá trị chỉ lưu ở `devices.settings`); chưa liên kết góc đọc → Switch disabled kèm dòng "Liên kết góc đọc để dùng", ẩn dòng "Tạm dừng sau". Mục tiêu đọc mỗi ngày (5–240 phút), nhắc check-in, giao diện sáng/tối/hệ thống, phiên bản app (chạm 7 lần trong 3 giây → màn debug, chỉ bản dev) | P1 |
 | AUTH-09 | C03 mở C07 Đăng nhập quản trị bằng email/mật khẩu. Chỉ Admin đã được cấp quyền theo UID được vào A01. App đọc quyền từ Firestore máy chủ trước khi mở phân hệ. Tài khoản thường hoặc thiếu hồ sơ nhận thông báo "Tài khoản chưa được cấp quyền quản trị" và bị đăng xuất. Admin bị khoá đi C06. C07 dùng C05 để đặt lại mật khẩu và trở về C07. Admin đầu tiên cấp qua Firebase Console, các Admin tiếp theo cấp/thu ở A03. | P0 |
+| AUTH-10 | **Huy · Xem lại giới thiệu.** Mở **Xem giới thiệu** từ đầu Trang chủ hoặc màn Đăng nhập để xem lại ba trang C02 từ trang đầu. Nút **Đóng** hoặc Quay lại đưa người dùng về màn trước, giữ phiên đăng nhập, dữ liệu đã nhập và cờ hoàn tất lần đầu. Luồng tự hiện C02 lần đầu tiếp tục theo AUTH-07. | P2 |
 
 **AC:**
 - Gọi trực tiếp Firestore để tự sửa `role` của mình → bị Security Rules từ chối.

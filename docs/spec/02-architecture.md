@@ -153,6 +153,7 @@ class LibraryScreen extends ConsumerWidget {
 |---|---|---|---|
 | `/splash` | C01 | `/entries` | U15 |
 | `/onboarding` | C02 | `/entries/new?type=&bookId=` | U14 |
+| `/introduction` | C02 xem lại từ C03 hoặc U01 | | |
 | `/login` | C03 | `/entries/:id` | U16 |
 | `/login/admin` | C07 | `/forgot?from=admin` | C05, trở về C07 |
 | `/register` | C04 | `/ocr?bookId=` | U13 |

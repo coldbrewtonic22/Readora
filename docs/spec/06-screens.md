@@ -40,6 +40,7 @@ Splash ─► (lần đầu) Onboarding ─► Đăng nhập ⇄ Đăng ký / Qu
 |---|---|---|---|
 | C01 | Splash | Quân | Logo Readora + LED Ring nhỏ sáng dần; kiểm tra đăng nhập |
 | C02 | Onboarding (3 trang) | Quân | ① Tủ sách & trích đoạn trong túi ② Chạm bookmark để bắt đầu đọc (nhắc mở khoá màn hình) ③ Xem hành trình đọc và nghe; Bỏ qua / Tiếp / Bắt đầu |
+| C02 (xem lại) | Giới thiệu Readora | Huy | AUTH-10. Mở từ nút **Xem giới thiệu** ở góc trên C03 hoặc biểu tượng sách mở trên U01. Dùng lại ba trang C02, có nút **Đóng** để trở về màn trước. |
 | C03 | Đăng nhập | Quân | Email, mật khẩu (hiện/ẩn), Đăng nhập, Đăng nhập với Google, Quên mật khẩu, Tạo tài khoản, Đăng nhập quản trị → C07 |
 | C04 | Đăng ký | Quân | Tên hiển thị, email, mật khẩu, nhập lại mật khẩu; lỗi ngay dưới ô |
 | C05 | Quên mật khẩu | Quân | Email → Gửi liên kết; trạng thái đã gửi |
